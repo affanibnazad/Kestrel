@@ -1200,6 +1200,19 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     assert.ok(events.some((e) => e.job === "j3" && e.status === "error"));
   });
 
+  it("counts a 429 as error only once rate_limit_retries reaches the 10 cap (matches finish_ai_job 080)", async () => {
+    const claimed = [
+      { id: "r1", team_id: "t1", user_id: "u1", lead_id: "l1", offer_id: null, sequence_id: null, kind: "score", attempts: 3, max_attempts: 3, rate_limit_retries: 4, payload: {} },
+      { id: "r2", team_id: "t1", user_id: "u1", lead_id: "l2", offer_id: null, sequence_id: null, kind: "score", attempts: 1, max_attempts: 3, rate_limit_retries: 10, payload: {} },
+    ];
+    const sb = { rpc: async (fn) => (fn === "claim_ai_jobs" ? { data: claimed, error: null } : { data: null, error: null }) };
+    const res = await runDueAiJobs({
+      sb, secret: "s", phaseDeadlineMs: 12_000, maxJobs: 2,
+      runStep: async () => ({ status: "retry", error: "429 rate limit", retryAfterSec: 60, rateLimited: true }),
+    });
+    assert.deepEqual(res, { claimed: 2, done: 0, retried: 1, skipped: 0, error: 1 });
+  });
+
   it("checkKestrelAllowance with serverSecret calls ai_usage_this_month(server_secret, p_team_id) without my_account", async () => {
     let myAccountCalled = false;
     let passedSecret = "";

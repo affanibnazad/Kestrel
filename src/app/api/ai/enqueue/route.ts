@@ -14,7 +14,6 @@ const KIND_MAP = {
   score: "score",
   emails: "write",
   research: "research",
-  find_emails: "find_emails",
 } as const;
 
 export async function POST(req: Request) {
@@ -23,6 +22,11 @@ export async function POST(req: Request) {
 
   const body = (await req.json().catch(() => null)) as EnqueueBody | null;
   const rawTask = typeof body?.task === "string" ? body.task : "";
+  // The worker does not run find_emails (it needs the lead finder's keys and flow), so queuing it only made jobs that
+  // were skipped while the person was told "Queued". Callers fall back on this answer.
+  if (rawTask === "find_emails") {
+    return NextResponse.json({ fallback: true, error: "Find emails does not run in the background yet." }, { status: 501 });
+  }
   const kind = KIND_MAP[rawTask as keyof typeof KIND_MAP];
   if (!kind) return NextResponse.json({ error: "Invalid task." }, { status: 400 });
 

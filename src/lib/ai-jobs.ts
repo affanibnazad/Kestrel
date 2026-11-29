@@ -15,6 +15,7 @@ export type ClaimedAiJob = {
   kind: AiJobKind;
   attempts: number;
   max_attempts: number;
+  rate_limit_retries?: number;
   payload: Record<string, unknown>;
 };
 
@@ -288,7 +289,8 @@ export async function runDueAiJobs(opts: {
       summary.skipped++;
     } else {
       const rateLimited = Boolean(outcome.rateLimited);
-      const willExhaust = !rateLimited && job.attempts >= job.max_attempts;
+      // Same rule as finish_ai_job (080): a 429 requeues until rate_limit_retries hits 10, other retries until max_attempts.
+      const willExhaust = rateLimited ? (job.rate_limit_retries ?? 0) >= 10 : job.attempts >= job.max_attempts;
       await opts.sb.rpc("finish_ai_job", {
         server_secret: opts.secret,
         p_job_id: job.id,
