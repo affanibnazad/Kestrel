@@ -7,8 +7,8 @@ import http from "node:http";
 import { aiLeadError, aiAnswer, aiOne, writeChecked, NEEDS_RESEARCH } from "@/lib/lead-steps";
 import { runAiTask, AI_TASKS, checkKestrelAllowance } from "@/lib/ai-router";
 import { runDueAiJobs, executeClaimedJob } from "@/lib/ai-jobs";
-import { callProvider, ProviderCallError, costOf } from "@/lib/ai-router/providers";
-import { readJson, EMPTY_SENDER, assemble, emailSystem, emailPayload, qcSystem, cleanParts, cleanQc, hasObservations, cleanResearch, numbersNotInQuote } from "@/lib/ai";
+import { callProvider, ProviderCallError, costOf, jsonOnlyNote } from "@/lib/ai-router/providers";
+import { sequenceSchema, readJson, EMPTY_SENDER, assemble, emailSystem, emailPayload, qcSystem, cleanParts, cleanQc, hasObservations, cleanResearch, numbersNotInQuote } from "@/lib/ai";
 import { sortBestLeads, fillStepDefaults, looksLikeInlineColdEmail } from "@/lib/assistant";
 import { CHAT_SYSTEM, CHAT_TOOLS } from "@/lib/assistant-prompt";
 import { renderAll } from "@/lib/sequence";
@@ -2087,5 +2087,38 @@ describe("Assistant: sortBestLeads", () => {
     assert.equal(res.ok, true);
     assert.equal(res.result.qc.status, "hold");
     assert.deepEqual(res.result.qc.issues, ["AI check didn't run, review before sending."]);
+  });
+});
+
+describe("Writer fallback review fixes (29 Nov 2026)", () => {
+  it("json_object prompt names every required key, including follow-ups", () => {
+    const note = jsonOnlyNote(sequenceSchema(3));
+    for (const k of ["first_name", "subject", "icebreaker", "one_line", "question", "follow_up_1", "follow_up_2", "follow_up_3"]) {
+      assert.ok(note.includes(`"${k}"`), `missing ${k}`);
+    }
+    assert.equal(jsonOnlyNote(null), "Answer with JSON only.");
+  });
+
+  it("cleanQc ignores per-step pass verdicts but keeps real issues", () => {
+    const body = "Hi,\n\nYour site says Linear is a product development system.\n\nQuick question: is a faster web app on your plans this year?\n\nBest,\nAffan";
+    const res = cleanQc({ pass: false, issues: [
+      { step: "first email", status: "pass" },
+      "Follow-up 2 pitches a fix to the lead's issue triage.",
+      { step: "follow-up 3 (day 15)", status: "pass" },
+    ] }, body);
+    assert.equal(res?.pass, false);
+    assert.deepEqual(res?.issues, ["Follow-up 2 pitches a fix to the lead's issue triage."]);
+    const clean = cleanQc({ pass: true, issues: [{ step: "first email", status: "pass" }] }, body);
+    assert.equal(clean?.pass, true);
+  });
+
+  it("write job deadline never runs past the phase end", async () => {
+    let seenDeadline = 0;
+    const sb = { rpc: async (name) => (name === "claim_ai_jobs"
+      ? { data: [{ id: "j1", team_id: "t", user_id: null, lead_id: "l", offer_id: null, sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload: {} }], error: null }
+      : { data: null, error: null }) };
+    const before = Date.now();
+    await runDueAiJobs({ sb, secret: "s", phaseDeadlineMs: 15_000, runStep: async (_j, d) => { seenDeadline = d; return { status: "done", summary: "ok" }; } });
+    assert.ok(seenDeadline - before <= 15_500, `deadline ${seenDeadline - before}ms is past the 15s phase`);
   });
 });

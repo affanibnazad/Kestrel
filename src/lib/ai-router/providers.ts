@@ -688,7 +688,7 @@ async function callOpenAiStyle(params: ProviderCallParams): Promise<ProviderAnsw
   const body: Record<string, unknown> = {
     model,
     messages: [
-      { role: "system", content: schema ? `${system}\n\nAnswer with JSON only.` : system },
+      { role: "system", content: schema ? `${system}\n\n${jsonOnlyNote(schema)}` : system },
       { role: "user", content: user },
     ],
   };
@@ -773,4 +773,14 @@ function isAbortError(err: unknown): boolean {
 
 function errMsg(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+// json_object mode does not send the schema, so the model only knows the keys the prompt names. Without this, Groq's
+// gpt-oss writers left out follow_up_1..n on almost every first try, and each email cost a second full call (29 Nov 2026).
+export function jsonOnlyNote(schema: unknown): string {
+  const sc = (schema ?? {}) as { required?: unknown; properties?: Record<string, { description?: string }> };
+  const req = Array.isArray(sc.required) ? sc.required.filter((k): k is string => typeof k === "string") : [];
+  if (!req.length) return "Answer with JSON only.";
+  const lines = req.map((k) => `- "${k}"${sc.properties?.[k]?.description ? `: ${sc.properties[k].description}` : ""}`);
+  return `Answer with JSON only: one object with exactly these keys, every one filled in:\n${lines.join("\n")}`;
 }

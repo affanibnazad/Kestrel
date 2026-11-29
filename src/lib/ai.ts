@@ -387,7 +387,12 @@ export function cleanQc(d: Record<string, unknown> | null, draftText = "", voice
     .map((x) => {
       if (typeof x === "object" && x !== null) {
         const obj = x as Record<string, unknown>;
-        return String(obj.issue || obj.message || obj.text || obj.note || obj.reason || JSON.stringify(x));
+        const text = obj.issue || obj.message || obj.text || obj.note || obj.reason;
+        // Some models list a verdict per step ({"step":"first email","status":"pass"}): a passing step is not an issue.
+        // Before, these were stringified and counted as issues, so a clean step forced a hold.
+        const verdict = String(obj.status ?? obj.result ?? (obj.pass === true ? "pass" : "")).toLowerCase();
+        if (!text && /^(pass|passed|ok)$/.test(verdict)) return "";
+        return String(text || JSON.stringify(x));
       }
       return String(x ?? "");
     })
