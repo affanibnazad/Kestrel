@@ -199,21 +199,16 @@ export async function executeClaimedJob(
     return { status: "retry", error: why, retryAfterSec: 60, ...(rateLimited ? { rateLimited: true } : {}) };
   }
 
+  // A QC hold already keeps the draft out of campaigns (campaign.ts isHeld). It must not touch outreach_approved:
+  // that is the person's approval of the opportunity report, and clearing it would block every later rewrite job.
   const qcStatus = (res.result as { qc?: { status?: string } } | undefined)?.qc?.status;
   const heldForReview = task === "emails" && qcStatus === "hold";
-  const savePatch = heldForReview
-    ? {
-        ...res.patch,
-        outreach_approved: false,
-        data: { ...((res.patch.data as Record<string, unknown>) ?? {}), outreach_approved: false },
-      }
-    : res.patch;
 
   const { error: updErr } = await sb.rpc("ai_job_save_lead", {
     server_secret: secret,
     p_team_id: job.team_id,
     p_lead_id: lead.id,
-    p_patch: savePatch,
+    p_patch: res.patch,
   });
   if (updErr) return { status: "retry", error: updErr.message || "Could not save lead patch", retryAfterSec: 60 };
 
@@ -248,9 +243,11 @@ export async function runDueAiJobs(opts: {
 
   await Promise.allSettled(jobs.map(async (job) => {
     const startedAt = Date.now();
+    // Write jobs (writer + QC + fix rounds) get up to 60 s, but never past the phase end: the tick runs on Vercel with
+    // maxDuration 60 s for the whole request, so a fixed 60 s from here would be killed mid-job in production.
     const jobDeadlineMs =
       job.kind === "write"
-        ? startedAt + 60_000
+        ? startedAt + Math.min(60_000, Math.max(2_000, phaseEnd - startedAt))
         : startedAt + Math.min(12_000, Math.max(2_000, phaseEnd - startedAt));
     await logBrainEvent(opts.sb, opts.secret, job, "started", 0, `Running ${job.kind}`);
 

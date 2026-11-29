@@ -1354,7 +1354,7 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     assert.equal(out1.status, "done");
     assert.equal(savedPatches[0]?.data?.outreach?.qc?.status, "passed");
 
-    // 2. QC holds (always fails) -> job still done (not skipped), outreach.qc.status === "hold", outreach_approved === false
+    // 2. QC holds (always fails) -> job still done (not skipped), outreach.qc.status === "hold", opportunity approval untouched
     let holdCalls = 0;
     const out2 = await executeClaimedJob(sb, job, Date.now() + 20_000, "srv-sec", async () => {
       holdCalls++;
@@ -1365,8 +1365,8 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     });
     assert.equal(out2.status, "done");
     assert.equal(savedPatches[1]?.data?.outreach?.qc?.status, "hold");
-    assert.equal(savedPatches[1]?.outreach_approved, false);
-    assert.equal(savedPatches[1]?.data?.outreach_approved, false);
+    assert.notEqual(savedPatches[1]?.outreach_approved, false, "a QC hold must not revoke the opportunity approval");
+    assert.notEqual(savedPatches[1]?.data?.outreach_approved, false, "a QC hold must not revoke the opportunity approval");
   });
 
   it("renderAll keeps writer's {{SUBJECT}} instead of overriding with sequence variants", () => {
@@ -1473,7 +1473,7 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     assert.equal(seenModels[1], "openai/gpt-oss-120b");
   });
 
-  it("cleanQc never returns pass: false with empty issues[]", () => {
+  it("cleanQc keeps a QC fail with no usable issue as a fail (never turns it into a pass)", () => {
     const body = [
       "Hi,",
       "",
@@ -1488,9 +1488,11 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
       "",
       "Not relevant? Reply \"no\" and I won't write again.",
     ].join("\n");
+    // QC said fail without a usable issue: still a fail (writeChecked holds it with "Needs review before sending.").
     const res = cleanQc({ pass: false, issues: [] }, body);
-    assert.equal(res?.pass, true);
+    assert.equal(res?.pass, false);
     assert.deepEqual(res?.issues, []);
+    assert.equal(cleanQc({ pass: true, issues: [] }, body)?.pass, true);
   });
 
   it("writeChecked completes at least 1 rewrite round when QC finds a fixable issue", async () => {
