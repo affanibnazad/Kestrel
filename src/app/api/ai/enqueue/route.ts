@@ -14,7 +14,6 @@ const KIND_MAP = {
   score: "score",
   emails: "write",
   research: "research",
-  find_emails: "find_emails",
 } as const;
 
 export async function POST(req: Request) {
@@ -23,6 +22,11 @@ export async function POST(req: Request) {
 
   const body = (await req.json().catch(() => null)) as EnqueueBody | null;
   const rawTask = typeof body?.task === "string" ? body.task : "";
+  // The worker does not run find_emails (it needs the lead finder's keys and flow), so queuing it only made jobs that
+  // were skipped while the person was told "Queued". Callers fall back on this answer.
+  if (rawTask === "find_emails") {
+    return NextResponse.json({ fallback: true, error: "Find emails does not run in the background yet." }, { status: 501 });
+  }
   const kind = KIND_MAP[rawTask as keyof typeof KIND_MAP];
   if (!kind) return NextResponse.json({ error: "Invalid task." }, { status: 400 });
 
@@ -34,6 +38,8 @@ export async function POST(req: Request) {
 
   const offerId = typeof body?.offerId === "string" && UUID_RE.test(body.offerId) ? body.offerId : null;
   const sequenceId = typeof body?.sequence === "string" && UUID_RE.test(body.sequence) ? body.sequence : null;
+  // "default" = Kestrel's sequence (first email + day 5, 10, 15). It has no id, so it travels in the job payload (082).
+  const defaultSequence = kind === "write" && body?.sequence === "default";
 
   const sb = await supabaseServer();
   const { data: acc, error: accErr } = await sb.rpc("my_account");
@@ -46,6 +52,7 @@ export async function POST(req: Request) {
     p_kind: kind,
     p_offer_id: offerId,
     p_sequence_id: sequenceId,
+    p_payload: defaultSequence ? { sequence: "default" } : {},
   });
 
   if (error) {

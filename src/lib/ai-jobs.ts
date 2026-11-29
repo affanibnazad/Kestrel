@@ -15,6 +15,7 @@ export type ClaimedAiJob = {
   kind: AiJobKind;
   attempts: number;
   max_attempts: number;
+  rate_limit_retries?: number;
   payload: Record<string, unknown>;
 };
 
@@ -153,7 +154,11 @@ export async function executeClaimedJob(
   const cleanAb = ctx.about ? cleanAbout(ctx.about) : null;
   const settings: Record<string, unknown> | null = ctx.settings ? { ...ctx.settings, about: aboutForAi(cleanAb) } : null;
   const key = typeof ctx.key === "string" ? ctx.key : "";
-  const seq = Array.isArray(ctx.sequence) ? { steps: ctx.sequence, ...(job.sequence_id ? { id: job.sequence_id } : {}) } : null;
+  // A team sequence comes by id; Kestrel's default sequence has no id and comes as payload.sequence = "default" (082).
+  // Neither = first email only, the same as /api/ai without a sequence.
+  const seq = Array.isArray(ctx.sequence)
+    ? { steps: ctx.sequence, ...(job.sequence_id ? { id: job.sequence_id } : {}) }
+    : job.payload?.sequence === "default" ? ("default" as const) : null;
 
   const rawPlan = aiPlan(task, ctx.offer, settings, key, seq, [], cleanAb?.voice_notes, cleanAb);
   if ("error" in rawPlan) return { status: "skipped", error: rawPlan.error };
@@ -288,7 +293,8 @@ export async function runDueAiJobs(opts: {
       summary.skipped++;
     } else {
       const rateLimited = Boolean(outcome.rateLimited);
-      const willExhaust = !rateLimited && job.attempts >= job.max_attempts;
+      // Same rule as finish_ai_job (080): a 429 requeues until rate_limit_retries hits 10, other retries until max_attempts.
+      const willExhaust = rateLimited ? (job.rate_limit_retries ?? 0) >= 10 : job.attempts >= job.max_attempts;
       await opts.sb.rpc("finish_ai_job", {
         server_secret: opts.secret,
         p_job_id: job.id,

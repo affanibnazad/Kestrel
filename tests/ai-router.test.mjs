@@ -1200,6 +1200,19 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     assert.ok(events.some((e) => e.job === "j3" && e.status === "error"));
   });
 
+  it("counts a 429 as error only once rate_limit_retries reaches the 10 cap (matches finish_ai_job 080)", async () => {
+    const claimed = [
+      { id: "r1", team_id: "t1", user_id: "u1", lead_id: "l1", offer_id: null, sequence_id: null, kind: "score", attempts: 3, max_attempts: 3, rate_limit_retries: 4, payload: {} },
+      { id: "r2", team_id: "t1", user_id: "u1", lead_id: "l2", offer_id: null, sequence_id: null, kind: "score", attempts: 1, max_attempts: 3, rate_limit_retries: 10, payload: {} },
+    ];
+    const sb = { rpc: async (fn) => (fn === "claim_ai_jobs" ? { data: claimed, error: null } : { data: null, error: null }) };
+    const res = await runDueAiJobs({
+      sb, secret: "s", phaseDeadlineMs: 12_000, maxJobs: 2,
+      runStep: async () => ({ status: "retry", error: "429 rate limit", retryAfterSec: 60, rateLimited: true }),
+    });
+    assert.deepEqual(res, { claimed: 2, done: 0, retried: 1, skipped: 0, error: 1 });
+  });
+
   it("checkKestrelAllowance with serverSecret calls ai_usage_this_month(server_secret, p_team_id) without my_account", async () => {
     let myAccountCalled = false;
     let passedSecret = "";
@@ -1367,6 +1380,32 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     assert.equal(savedPatches[1]?.data?.outreach?.qc?.status, "hold");
     assert.notEqual(savedPatches[1]?.outreach_approved, false, "a QC hold must not revoke the opportunity approval");
     assert.notEqual(savedPatches[1]?.data?.outreach_approved, false, "a QC hold must not revoke the opportunity approval");
+  });
+
+  it("executeClaimedJob write uses Kestrel's default sequence when payload.sequence is \"default\" (082)", async () => {
+    const ctx = {
+      lead: { id: "lead-seq", team_id: "t1", email: "hello@linear.app", website: "https://linear.app", outreach_approved: true,
+        data: { name: "Linear", outreach_approved: true, research: { observations: [{ url: "linear.app", fact: "Product system", quote: "The product development system for teams and agents" }] } } },
+      offer: { id: "o1", name: "Web", offer: "Next.js web apps", customer: "B2B SaaS", good: "SaaS", bad: "None", one_line: "We build fast custom Next.js web apps." },
+      sequence: null,
+      settings: { provider: "groq", model: "openai/gpt-oss-120b", sender_name: "Affan", business: "Norven", address: "London, UK", signature: "Best" },
+      about: null, team_plan: { plan: "pro" }, key: "gsk-test", dnc_too_long: false, dnc: [],
+    };
+    const sb = {
+      from: (table) => { throw new Error(`Anon client blocked on ${table}`); },
+      rpc: async (fn) => (fn === "ai_job_context" ? { data: ctx, error: null } : { data: null, error: null }),
+    };
+    const firstPrompt = async (payload) => {
+      const seen = [];
+      const job = { id: "j-seq", team_id: "t1", user_id: null, lead_id: "lead-seq", offer_id: "o1", sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload };
+      await executeClaimedJob(sb, job, Date.now() + 5_000, "srv-sec", async (req) => {
+        seen.push(Object.keys(req?.schema?.properties ?? {}).join(","));
+        throw new Error("stop after first call");
+      });
+      return seen[0] ?? "";
+    };
+    assert.match(await firstPrompt({ sequence: "default" }), /follow_up_1/);
+    assert.doesNotMatch(await firstPrompt({}), /follow_up_1/);
   });
 
   it("renderAll keeps writer's {{SUBJECT}} instead of overriding with sequence variants", () => {
