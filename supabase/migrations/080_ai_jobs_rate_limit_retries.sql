@@ -5,6 +5,8 @@
 alter table public.ai_jobs
   add column if not exists rate_limit_retries integer not null default 0;
 
+drop function if exists public.finish_ai_job(text, uuid, text, text, integer);
+
 create or replace function public.finish_ai_job(
   server_secret text,
   p_job_id uuid,
