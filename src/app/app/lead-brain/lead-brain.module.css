@@ -24,9 +24,10 @@
   width: 100%;
   height: calc(100vh - 28px);
   min-height: 580px;
-  border-radius: var(--ds-radius-panel);
-  border: 1px solid var(--lb-tileb);
+  border-radius: var(--ds-radius-page);
+  border: 1px solid color-mix(in srgb, var(--lb-tileb) 60%, transparent);
   background: var(--lb-sky);
+  isolation: isolate;
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
   color: var(--lb-lbl);
@@ -41,16 +42,29 @@
   background: transparent;
 }
 
-/* Dark space: a slow nebula and a few stars (both empty in light and gradient). */
+/* Layered wash: four wide glows that fade to nothing, so there is depth but no hard edge.
+   Dark: a violet / blue nebula. Light: faint violet and blue light. Gradient: lavender, mint, peach and sky
+   corners like the campaign cards. A soft vignette darkens the outer edge a little. */
 .nebula {
   position: absolute;
   inset: -20%;
   pointer-events: none;
   background:
-    radial-gradient(40% 35% at 30% 35%, var(--ds-canvas-nebula), transparent 70%),
-    radial-gradient(35% 30% at 75% 65%, color-mix(in srgb, var(--ds-canvas-nebula) 75%, transparent), transparent 70%),
-    radial-gradient(30% 30% at 60% 15%, color-mix(in srgb, var(--ds-canvas-nebula) 45%, transparent), transparent 70%);
+    radial-gradient(45% 40% at 25% 20%, var(--ds-canvas-wash-a), transparent 72%),
+    radial-gradient(45% 45% at 80% 80%, var(--ds-canvas-wash-b), transparent 72%),
+    radial-gradient(35% 35% at 75% 18%, var(--ds-canvas-wash-c), transparent 72%),
+    radial-gradient(50% 45% at 22% 82%, var(--ds-canvas-wash-d), transparent 72%);
   animation: drift 30s ease-in-out infinite alternate;
+}
+
+.stagewrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: inherit;
+  background: radial-gradient(120% 110% at 50% 45%, transparent 60%, var(--ds-canvas-vignette) 100%);
 }
 
 @keyframes drift {
@@ -159,6 +173,14 @@
 .stat b {
   color: var(--lb-lbl);
   font-weight: var(--ds-font-weight-semibold);
+}
+
+.stat .aiChip {
+  color: var(--lb-sub);
+}
+
+.stat .aiChip svg {
+  color: var(--lb-ai);
 }
 
 .spacer {
@@ -430,7 +452,10 @@
   color: var(--lb-lbl);
   cursor: grab;
   user-select: none;
-  box-shadow: 0 6px 22px var(--ds-canvas-shadow);
+  /* Two-layer shadow: a tight contact shadow plus a wide soft one, so cards float above the wash */
+  box-shadow:
+    0 1px 2px var(--ds-canvas-shadow-contact),
+    0 8px 24px var(--ds-canvas-shadow);
   transition: box-shadow 0.2s, border-color 0.2s, opacity 0.2s;
 }
 

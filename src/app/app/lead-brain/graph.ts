@@ -81,9 +81,9 @@ export const N: BrainNodeDef[] = [
   { id: "qc", z: "write", x: 11, y: 0, n: "QC", ic: "shield-check", k: "ai", w: "Kestrel AI · QC + code", timeoutLabel: "15 s · 1 retry" },
   { id: "ready", z: "send", x: 12, y: 0, n: "Ready to send", ic: "mail-check", k: "done", w: "Checked emails" },
   { id: "camp", z: "send", x: 13, y: 0, n: "Campaign", ic: "send", k: "done", w: "Your schedule + mailboxes" },
-  { id: "m_fast", x: 4, y: 1.3, n: "Swift slot", ic: "zap", k: "ai sm sub", own: 1, w: "Owner → AI (Swift)" },
+  { id: "m_fast", x: 4, y: 1.3, n: "Fast model", ic: "zap", k: "ai sm sub", own: 1, w: "Reads, scores, explains and checks" },
   { id: "m_cat", x: 6, y: 1.3, n: "Offer weights", ic: "sliders-horizontal", k: "code sm sub", own: 1, w: "From Settings → Your business" },
-  { id: "m_strong", x: 10, y: 1.3, n: "Talon / Swift", ic: "cpu", k: "ai sm sub", own: 1, w: "Owner → AI (Team / Kestrel)" },
+  { id: "m_strong", x: 10, y: 1.3, n: "Writing model", ic: "cpu", k: "ai sm sub", own: 1, w: "Writes your emails" },
   { id: "m_voice", x: 11, y: 1.3, n: "Your voice", ic: "audio-lines", k: "code sm sub", own: 1, w: "Voice profile" },
 ];
 

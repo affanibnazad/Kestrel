@@ -30,6 +30,7 @@ import {
   GitMerge,
   Globe,
   Inbox,
+  KeyRound,
   LayoutGrid,
   MailCheck,
   MapPin,
@@ -52,6 +53,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { LeadRow } from "@/lib/leads";
+import { PROVIDERS, type Provider } from "@/lib/ai";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import {
   E,
@@ -466,6 +468,34 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
     };
   }, [teamId, demo]);
 
+  // Which AI runs the AI steps. Same rule as the AI router (lib/ai-router/run.ts): research, explain, write and QC
+  // use the team's own key when Settings → Connections has a provider chosen AND a key saved for it; otherwise Kestrel AI.
+  const [aiSource, setAiSource] = useState<{ own: boolean; provider: string; model: string } | null>(null);
+  useEffect(() => {
+    if (!teamId || demo) return;
+    let alive = true;
+    const sb = supabaseBrowser();
+    Promise.all([sb.from("team_ai").select("provider,model").maybeSingle(), sb.rpc("list_team_keys")]).then(([t, k]) => {
+      if (!alive) return;
+      const row = (t.data as { provider?: string | null; model?: string | null } | null) ?? null;
+      const keys = (k.data as { service: string }[] | null) ?? [];
+      const provider = row?.provider ?? "";
+      const own = Boolean(provider && keys.some((x) => x.service === provider));
+      const info = PROVIDERS[provider as Provider];
+      const modelId = String(row?.model ?? "");
+      // Short model name for the owner view, e.g. "Auto by job" instead of the long "(Haiku 5.5 judges, …)".
+      const modelLabel = (info?.models.find((m) => m.id === modelId)?.label ?? modelId).replace(/\s*\(.*\)$/, "");
+      setAiSource({ own, provider: own ? info?.label ?? provider : "", model: own ? modelLabel : "" });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [teamId, demo]);
+  const aiLabel = aiSource?.own ? `Your ${aiSource.provider} key` : "Kestrel AI";
+  const aiModelLabel = aiSource?.own
+    ? `${aiSource.provider} · ${aiSource.model || "auto"}`
+    : "Kestrel AI";
+
   // Compute current lead positions from events, and keep leads without events visible in their zone.
   const brainLeads = useMemo<BrainLead[]>(() => {
     const latestByLead = new Map<string, BrainEvent>();
@@ -559,10 +589,12 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
       const ai = isAiNode(def);
       const subtitle = def.own
         ? effectiveOwnerView
-          ? def.w
+          ? ai
+            ? aiModelLabel
+            : def.w
           : ""
         : ai
-          ? "Kestrel AI"
+          ? aiLabel
           : def.k.includes("wait")
             ? "Waits for you"
             : def.k.includes("done")
@@ -625,6 +657,8 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
     traceNodeIds,
     effectiveOwnerView,
     flowingEdges,
+    aiLabel,
+    aiModelLabel,
     setNodes,
     setEdges,
   ]);
@@ -769,6 +803,10 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
           <span>
             Ready to send <b>{readyCount}</b>
           </span>
+          <span className={styles.aiChip} title={aiSource?.own ? "AI steps use your own key (Settings → Connections)" : "AI steps run on Kestrel AI"}>
+            {aiSource?.own ? <KeyRound size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}
+            AI <b>{aiLabel}</b>
+          </span>
         </div>
         <div className={styles.spacer} />
         <button type="button" className={styles.pill} onClick={handleResetLayout}>
@@ -873,7 +911,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
       <div className={styles.legend}>
         <span>
           <i className={`${styles.legendSwatch} ${styles.swatchAi}`} />
-          Kestrel AI
+          {aiSource?.own ? "AI (your key)" : "Kestrel AI"}
         </span>
         <span>
           <i className={`${styles.legendSwatch} ${styles.swatchCode}`} />
@@ -964,7 +1002,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
                         <div className={styles.eventMeta}>
                           {formatTime(ev.created_at)}
                           {ev.ms ? ` · ${(ev.ms / 1000).toFixed(1)} s` : ""} ·{" "}
-                          {ev.source === "code" ? "Code" : "Kestrel AI"}
+                          {ev.source === "code" ? "Code" : ev.source === "team_key" ? "Your key" : "Kestrel AI"}
                         </div>
                         <div className={styles.eventOut}>{ev.summary}</div>
                       </div>
@@ -1103,7 +1141,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
                           <div className={styles.eventMeta}>
                             {formatTime(ev.created_at)}
                             {ev.ms ? ` · ${(ev.ms / 1000).toFixed(1)} s` : ""} ·{" "}
-                            {ev.source === "code" ? "Code" : "Kestrel AI"}
+                            {ev.source === "code" ? "Code" : ev.source === "team_key" ? "Your key" : "Kestrel AI"}
                             {ev.tokens_in !== undefined && ev.tokens_out !== undefined
                               ? ` · ${ev.tokens_in} in / ${ev.tokens_out} out`
                               : ""}
@@ -1125,7 +1163,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
                         className={`${styles.whoPill} ${isAiNode(selectedDef) ? styles.whoAi : ""}`}
                       >
                         {isAiNode(selectedDef)
-                          ? "Kestrel AI"
+                          ? aiLabel
                           : selectedDef.k.includes("wait")
                             ? "You"
                             : "Code"}
