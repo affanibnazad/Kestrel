@@ -94,7 +94,7 @@ describe("AI Router Configuration & Logic", () => {
     assert.equal(AI_TASKS.write.slot, "talon");
     assert.equal(AI_TASKS.write.timeoutMs, 40_000);
     assert.equal(AI_TASKS.write.retries, 1);
-    assert.equal(AI_TASKS.write.fallback, "skip");
+    assert.equal(AI_TASKS.write.fallback, "nest");
 
     assert.equal(AI_TASKS.qc.slot, "talon");
     assert.equal(AI_TASKS.qc.timeoutMs, 15_000);
@@ -1611,7 +1611,7 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     assert.deepEqual(seenModels, ["openai/gpt-oss-120b", "openai/gpt-oss-120b", "openai/gpt-oss-120b"]);
   });
 
-  it("write 429 -> job requeued (retry), no nest fallback call; successful write stores qc.writer_model", async () => {
+  it("write 429 on talon AND nest -> job requeued (retry, rate limited) after trying nest", async () => {
     const rpcCalls = [];
     const savedPatches = [];
     const sb = {
@@ -1669,8 +1669,25 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     assert.equal(outcome.status, "retry");
     assert.match(outcome.error, /busy/i);
     assert.equal(outcome.rateLimited, true);
-    assert.ok(!seenModels.includes("qwen/qwen3.8-27b"), `Must not fall back to nest, saw: ${JSON.stringify(seenModels)}`);
-    assert.ok(!rpcCalls.some((c) => c.fn === "ai_slot_for_server" && c.args.p_slot === "nest"), "Nest slot must not be resolved for write");
+    assert.ok(seenModels.includes("qwen/qwen3.8-27b"), `Write must fall back to nest on a talon 429, saw: ${JSON.stringify(seenModels)}`);
+
+    // Talon 429, nest answers -> the email is written by nest, QC still runs (here QC's talon is also 429 -> code-checks hold),
+    // and qc.writer_model records nest's model.
+    const nestDraft = JSON.stringify({
+      first_name: "",
+      subject: "next js site",
+      icebreaker: "I saw your site says \"The product development system for teams and agents\" on your homepage.",
+      one_line: "We build fast custom Next.js web apps for growing B2B SaaS teams.",
+      question: "Quick question: is building a Next.js web app part of your plans this year?",
+    });
+    savedPatches.length = 0;
+    const out2 = await executeClaimedJob(sb, { ...job, id: "j-429-nest" }, Date.now() + 60_000, "srv-sec", async (p) => {
+      if (p.model === "openai/gpt-oss-120b") { const e = new Error("rate_limited"); e.status = 429; throw e; }
+      return { text: nestDraft, usage: { input_tokens: 10, output_tokens: 10 } };
+    });
+    assert.equal(out2.status, "done");
+    assert.equal(savedPatches[0]?.data?.outreach?.qc?.writer_model, "qwen/qwen3.8-27b");
+    assert.notEqual(savedPatches[0]?.data?.outreach?.qc?.status, "passed", "a nest draft is never passed without a real QC check");
 
     // Verify runDueAiJobs passes p_rate_limited=true to finish_ai_job even when attempts === max_attempts
     const finishCalls = [];
@@ -1694,6 +1711,7 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     assert.equal(finishCalls[0]?.p_rate_limited, true);
 
     // Also verify writer_model is stored in outreach.qc when write succeeds
+    savedPatches.length = 0;
     let calls = 0;
     const okOutcome = await executeClaimedJob(sb, job, Date.now() + 60_000, "srv-sec", async () => {
       calls++;
