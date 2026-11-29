@@ -73,8 +73,11 @@ export function stepsForFollowUps(steps: Step[], n: number) {
 
 // The job of each follow-up, from the class (Topics 8 and 10): soft check-in, a concrete way to help, polite close-out.
 const PURPOSE = {
-  checkin: "a soft check-in with one new, simple question about their own work. Do not repeat the first email's question or icebreaker.",
-  help: "one concrete, honest way the sender could help with something from this lead's own data, then ask if it is worth a short talk. Never promise results or free work.",
+  // Both jobs must fit QC rule 7: no guessing how the lead works inside, and no pitching a fix or change to the lead's own
+  // product. The old "help" job asked for exactly that ("a way the sender could help with something from this lead's own
+  // data"), so QC held follow-up 2 on every lead in the 29 Nov staging run.
+  checkin: "a soft check-in with one new, simple question about whether the seller's kind of work is on their plans, linked to a different verified fact than the first email. Never ask how they currently do something inside the company. Do not repeat the first email's question or icebreaker.",
+  help: "one concrete, honest example of the kind of work the sender does (only what the seller's offer or one line says), then ask if it is worth a short talk. Do not say the lead's product, site or platform needs fixing, changing, rebuilding, embedding or migrating. Never promise results or free work.",
   close: "a polite close-out: say you will stop writing so you don't fill their inbox, and leave the door open if it is ever useful.",
 };
 export function followUpPurposes(n: number) {
