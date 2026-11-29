@@ -13,6 +13,7 @@ import OwnerVerifier from "./owner-verifier";
 import OwnerOffers from "./owner-offers";
 import OwnerUsage from "./owner-usage";
 import OwnerHealth from "./owner-health";
+import OwnerKeys, { type OwnerTabTarget } from "./owner-keys";
 import { csvCell } from "@/lib/csv-cell";
 
 // The owner panel (Kestrel admins only): the business at a glance, everyone using Kestrel, access codes and messages.
@@ -40,6 +41,7 @@ const TABS = [
   ["assistant", "Assistant"],
   ["google", "Google sign-in"],
   ["verifier", "Email verifier"],
+  ["keys", "Keys"],
   ["messages", "Messages"],
 ] as const;
 const STATE_NAMES: Record<State, string> = { trial: "On trial", ended: "Trial ended", paid: "Paying", free: "Free access" };
@@ -202,19 +204,22 @@ export default function OwnerView({ toast, demo }: { toast: (t: string) => void;
     <div className="app-page">
       <header className="head"><div><h1>Owner <Tip text="Only you (Kestrel admins) can see this page: the business at a glance, everyone using Kestrel, access codes and contact messages." /></h1>
         <span className="sub">{t ? `${t.people} people · ${t.paid} paying · $${t.mrr} a month` : "Loading…"}</span></div></header>
-      <div className="owner-tabs seg" role="tablist" aria-label="Owner tabs">{TABS.filter(([id]) => !(allSlotsSet && id === "assistant")).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}{id === "messages" && t?.messages ? ` (${t.messages})` : ""}</button>)}</div>
+      {!errorMsg && (data || demo) ? (
+        <div className="owner-tabs seg" role="tablist" aria-label="Owner tabs">{TABS.filter(([id]) => !(allSlotsSet && id === "assistant")).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}{id === "messages" && t?.messages ? ` (${t.messages})` : ""}</button>)}</div>
+      ) : null}
 
-      {tab === "access" ? <AccessView toast={toast} embedded /> : null}
-      {tab === "ai" ? <OwnerAi toast={toast} demo={demo} onSlotsStatus={setAllSlotsSet} /> : null}
-      {tab === "assistant" ? <OwnerAssistant toast={toast} demo={demo} /> : null}
-      {tab === "google" ? <OwnerGoogle toast={toast} /> : null}
-      {tab === "creators" ? <CreatorsView toast={toast} /> : null}
-      {tab === "verifier" ? <OwnerVerifier toast={toast} /> : null}
-      {tab === "offers" ? <OwnerOffers toast={toast} /> : null}
-      {tab === "usage" ? <OwnerUsage toast={toast} /> : null}
-      {tab === "health" ? <OwnerHealth demo={demo} /> : null}
+      {tab === "access" && !errorMsg && (data || demo) ? <AccessView toast={toast} embedded /> : null}
+      {tab === "ai" && !errorMsg && (data || demo) ? <OwnerAi toast={toast} demo={demo} onSlotsStatus={setAllSlotsSet} /> : null}
+      {tab === "assistant" && !errorMsg && (data || demo) ? <OwnerAssistant toast={toast} demo={demo} /> : null}
+      {tab === "google" && !errorMsg && (data || demo) ? <OwnerGoogle toast={toast} /> : null}
+      {tab === "creators" && !errorMsg && (data || demo) ? <CreatorsView toast={toast} /> : null}
+      {tab === "verifier" && !errorMsg && (data || demo) ? <OwnerVerifier toast={toast} /> : null}
+      {tab === "offers" && !errorMsg && (data || demo) ? <OwnerOffers toast={toast} /> : null}
+      {tab === "usage" && !errorMsg && (data || demo) ? <OwnerUsage toast={toast} /> : null}
+      {tab === "health" && !errorMsg && (data || demo) ? <OwnerHealth demo={demo} /> : null}
+      {tab === "keys" && !errorMsg && (data || demo) ? <OwnerKeys toast={toast} demo={demo} onOpenTab={(t: OwnerTabTarget) => setTab(t)} /> : null}
 
-      {tab === "overview" && errorMsg ? (
+      {errorMsg ? (
         <div className="join-card" style={{ margin: "20px 0", padding: "24px", textAlign: "center" }}>
           <p className="plan-msg" style={{ margin: 0, color: "var(--bad, #dc2626)" }}><b>Access Denied:</b> {errorMsg}</p>
           <p className="sub" style={{ margin: "8px 0 0" }}>Only platform administrators have access to Kestrel overview metrics.</p>
