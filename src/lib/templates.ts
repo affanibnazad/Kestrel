@@ -26,8 +26,8 @@ export const TEMPLATES: Template[] = [
         day: 0,
         subject: "{{SUBJECT}}",
         variants: [
-          "video editing overflow for {{FIRST_NAME}}",
-          "quick question on your client video work"
+          "quick question for {{FIRST_NAME}}",
+          "extra hands at {{BUSINESS}}"
         ],
         body: "Hi {{FIRST_NAME}},\n\n{{ICEBREAKER}}\n\n{{ONE_LINE}}\n\n{{QUESTION}}"
       },
@@ -60,7 +60,7 @@ export const TEMPLATES: Template[] = [
         subject: "{{SUBJECT}}",
         variants: [
           "quick question on {{BUSINESS}}",
-          "creative work at {{BUSINESS}}"
+          "your plans at {{BUSINESS}}"
         ],
         body: "Hi {{FIRST_NAME}},\n\n{{ICEBREAKER}}\n\n{{ONE_LINE}}\n\n{{QUESTION}}"
       },

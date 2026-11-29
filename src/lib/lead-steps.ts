@@ -379,7 +379,7 @@ export async function qcOne(p: AiPlan, data: LeadData, draft: Draft): Promise<{ 
         serverTeamAi: p.serverTeamAi,
         providerFn: p.providerFn,
         onCodeChecksOnly: () => {
-          const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], p.voiceNotes, stepBodies);
+          const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], p.voiceNotes, stepBodies, p.offer);
           return { ...(codeQc ?? { pass: true, issues: [] }), codeChecksOnly: true } as Record<string, unknown>;
         },
       });
@@ -392,7 +392,7 @@ export async function qcOne(p: AiPlan, data: LeadData, draft: Draft): Promise<{ 
       }
       const parsed = readJson(res.text);
       const codeChecksOnly = Boolean((parsed as { codeChecksOnly?: boolean } | null)?.codeChecksOnly);
-      const q = cleanQc(parsed, stepBodies[0], p.voiceNotes, stepBodies);
+      const q = cleanQc(parsed, stepBodies[0], p.voiceNotes, stepBodies, p.offer);
       return q ? { ok: true, ...q, ...(codeChecksOnly ? { codeChecksOnly: true } : {}), cost: res.cost_usd } : { ok: false, cost: res.cost_usd };
     }
     return { ok: false, cost: 0, fatal: "Database connection not provided." };
@@ -437,7 +437,7 @@ export async function writeChecked(w: AiPlan, qc: AiPlan | null, l: LeadIn, dnc:
       const curDraft = draftOf(r);
       const emailSteps = (curDraft.steps || []).filter((s) => !("kind" in s) || (s as { kind?: string }).kind === "email").map((s) => s.body);
       const stepBodies = emailSteps.length ? emailSteps : [curDraft.body || ""];
-      const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], w.voiceNotes, stepBodies);
+      const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], w.voiceNotes, stepBodies, w.offer);
       if (codeQc && !codeQc.pass) {
         pass = false;
         issues = codeQc.issues;

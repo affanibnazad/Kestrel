@@ -1479,7 +1479,7 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
       "",
       "Your site says Linear is a product development system for teams and agents.",
       "",
-      "We build fast, scalable Next.js web apps for B2B SaaS companies.",
+      "We build fast, scalable Next.js web apps for B2B SaaS companies that load quickly and grow with them.",
       "",
       "Quick question: is full-stack Next.js development on your roadmap this year?",
       "",
@@ -2108,6 +2108,14 @@ describe("Assistant: sortBestLeads", () => {
   });
 });
 
+const LONG_BODY = [
+  "Hi,", "",
+  "Your site says Linear is the product development system for teams and agents.", "",
+  "We build fast, scalable Next.js web apps for B2B SaaS companies that load quickly and grow with them.", "",
+  "Quick question: is a faster Next.js web app part of your plans this year?", "",
+  "Best,", "Affan", "London, UK", "",
+  "Not relevant? Reply \"no\" and I won't write again.",
+].join("\n");
 describe("Writer fallback review fixes (29 Nov 2026)", () => {
   it("json_object prompt names every required key, including follow-ups", () => {
     const note = jsonOnlyNote(sequenceSchema(3));
@@ -2118,7 +2126,7 @@ describe("Writer fallback review fixes (29 Nov 2026)", () => {
   });
 
   it("cleanQc ignores per-step pass verdicts but keeps real issues", () => {
-    const body = "Hi,\n\nYour site says Linear is a product development system.\n\nQuick question: is a faster web app on your plans this year?\n\nBest,\nAffan";
+    const body = LONG_BODY;
     const res = cleanQc({ pass: false, issues: [
       { step: "first email", status: "pass" },
       "Follow-up 2 pitches a fix to the lead's issue triage.",
@@ -2161,6 +2169,26 @@ describe("Writer fallback review fixes (29 Nov 2026)", () => {
     assert.equal(out.status, "done");
     assert.equal(saved[0]?.data?.outreach?.qc?.status, "hold");
     assert.deepEqual(saved[0]?.data?.outreach?.qc?.issues, ["AI check didn't run, review before sending."]);
+  });
+
+
+  it("QC question rule follows the team's own offer, not a hard-coded Next.js list", () => {
+    const video = { offer: "Short-form video editing for marketing agencies", one_line: "We edit client videos when agencies are busy.", first_step: "" };
+    const web = { offer: "Next.js web apps for B2B SaaS", one_line: "We build fast Next.js web apps.", first_step: "" };
+    const videoBody = LONG_BODY.replace("Quick question: is a faster Next.js web app part of your plans this year?", "Quick question: is extra video editing help part of your plans this year?");
+    const qIssue = (r) => (r?.issues ?? []).some((x) => /question must ask about what the sender offers/.test(x));
+    assert.equal(qIssue(cleanQc({ pass: true, issues: [] }, videoBody, undefined, undefined, video)), false, "video question fits a video team");
+    assert.equal(qIssue(cleanQc({ pass: true, issues: [] }, LONG_BODY, undefined, undefined, web)), false, "Next.js question fits a web team");
+    assert.equal(qIssue(cleanQc({ pass: true, issues: [] }, LONG_BODY, undefined, undefined, video)), true, "Next.js question does not fit a video team");
+    assert.equal(qIssue(cleanQc({ pass: true, issues: [] }, videoBody)), false, "no offer -> no code check");
+  });
+
+  it("QC keeps the 50 to 90 word rule for the first email", () => {
+    const short = "Hi,\n\nYour site says Linear is a product system.\n\nIs a Next.js web app on your plans?\n\nBest,\nAffan";
+    const r = cleanQc({ pass: true, issues: [] }, short);
+    assert.equal(r?.pass, false);
+    assert.ok(r?.issues.some((x) => /too brief/.test(x)));
+    assert.equal(cleanQc({ pass: true, issues: [] }, LONG_BODY)?.pass, true);
   });
 
   it("write job deadline never runs past the phase end", async () => {
