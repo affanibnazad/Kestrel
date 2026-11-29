@@ -38,6 +38,8 @@ export async function POST(req: Request) {
 
   const offerId = typeof body?.offerId === "string" && UUID_RE.test(body.offerId) ? body.offerId : null;
   const sequenceId = typeof body?.sequence === "string" && UUID_RE.test(body.sequence) ? body.sequence : null;
+  // "default" = Kestrel's sequence (first email + day 5, 10, 15). It has no id, so it travels in the job payload (082).
+  const defaultSequence = kind === "write" && body?.sequence === "default";
 
   const sb = await supabaseServer();
   const { data: acc, error: accErr } = await sb.rpc("my_account");
@@ -50,6 +52,7 @@ export async function POST(req: Request) {
     p_kind: kind,
     p_offer_id: offerId,
     p_sequence_id: sequenceId,
+    p_payload: defaultSequence ? { sequence: "default" } : {},
   });
 
   if (error) {

@@ -154,7 +154,11 @@ export async function executeClaimedJob(
   const cleanAb = ctx.about ? cleanAbout(ctx.about) : null;
   const settings: Record<string, unknown> | null = ctx.settings ? { ...ctx.settings, about: aboutForAi(cleanAb) } : null;
   const key = typeof ctx.key === "string" ? ctx.key : "";
-  const seq = Array.isArray(ctx.sequence) ? { steps: ctx.sequence, ...(job.sequence_id ? { id: job.sequence_id } : {}) } : null;
+  // A team sequence comes by id; Kestrel's default sequence has no id and comes as payload.sequence = "default" (082).
+  // Neither = first email only, the same as /api/ai without a sequence.
+  const seq = Array.isArray(ctx.sequence)
+    ? { steps: ctx.sequence, ...(job.sequence_id ? { id: job.sequence_id } : {}) }
+    : job.payload?.sequence === "default" ? ("default" as const) : null;
 
   const rawPlan = aiPlan(task, ctx.offer, settings, key, seq, [], cleanAb?.voice_notes, cleanAb);
   if ("error" in rawPlan) return { status: "skipped", error: rawPlan.error };

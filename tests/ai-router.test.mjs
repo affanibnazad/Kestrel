@@ -1382,6 +1382,32 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     assert.notEqual(savedPatches[1]?.data?.outreach_approved, false, "a QC hold must not revoke the opportunity approval");
   });
 
+  it("executeClaimedJob write uses Kestrel's default sequence when payload.sequence is \"default\" (082)", async () => {
+    const ctx = {
+      lead: { id: "lead-seq", team_id: "t1", email: "hello@linear.app", website: "https://linear.app", outreach_approved: true,
+        data: { name: "Linear", outreach_approved: true, research: { observations: [{ url: "linear.app", fact: "Product system", quote: "The product development system for teams and agents" }] } } },
+      offer: { id: "o1", name: "Web", offer: "Next.js web apps", customer: "B2B SaaS", good: "SaaS", bad: "None", one_line: "We build fast custom Next.js web apps." },
+      sequence: null,
+      settings: { provider: "groq", model: "openai/gpt-oss-120b", sender_name: "Affan", business: "Norven", address: "London, UK", signature: "Best" },
+      about: null, team_plan: { plan: "pro" }, key: "gsk-test", dnc_too_long: false, dnc: [],
+    };
+    const sb = {
+      from: (table) => { throw new Error(`Anon client blocked on ${table}`); },
+      rpc: async (fn) => (fn === "ai_job_context" ? { data: ctx, error: null } : { data: null, error: null }),
+    };
+    const firstPrompt = async (payload) => {
+      const seen = [];
+      const job = { id: "j-seq", team_id: "t1", user_id: null, lead_id: "lead-seq", offer_id: "o1", sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload };
+      await executeClaimedJob(sb, job, Date.now() + 5_000, "srv-sec", async (req) => {
+        seen.push(Object.keys(req?.schema?.properties ?? {}).join(","));
+        throw new Error("stop after first call");
+      });
+      return seen[0] ?? "";
+    };
+    assert.match(await firstPrompt({ sequence: "default" }), /follow_up_1/);
+    assert.doesNotMatch(await firstPrompt({}), /follow_up_1/);
+  });
+
   it("renderAll keeps writer's {{SUBJECT}} instead of overriding with sequence variants", () => {
     const steps = [
       {
