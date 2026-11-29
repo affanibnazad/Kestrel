@@ -313,6 +313,13 @@
   --ds-canvas-shadow: rgba(0, 0, 0, 0.16);
   --ds-canvas-shadow-strong: rgba(20, 20, 40, 0.18);
   --ds-canvas-nebula: transparent;
+  /* Layered wash behind the canvas: four soft, wide glows that fade to nothing (no hard edges) */
+  --ds-canvas-wash-a: rgba(91, 84, 232, 0.12);
+  --ds-canvas-wash-b: rgba(47, 107, 255, 0.1);
+  --ds-canvas-wash-c: rgba(52, 199, 89, 0.05);
+  --ds-canvas-wash-d: rgba(255, 255, 255, 0.7);
+  --ds-canvas-vignette: rgba(20, 20, 40, 0.05);
+  --ds-canvas-shadow-contact: rgba(20, 20, 40, 0.06);
   --ds-canvas-ai: #7c74ff;
   --ds-canvas-ai-deep: #5b54e8;
   --ds-canvas-ai-blue: #2f6bff;
@@ -336,6 +343,13 @@
   --ds-canvas-port: #16161d;
   --ds-canvas-glow: 0.9;
   --ds-canvas-nebula: rgba(91, 84, 232, 0.16);
+  --ds-canvas-wash-a: rgba(91, 84, 232, 0.16);
+  --ds-canvas-wash-b: rgba(47, 107, 255, 0.12);
+  --ds-canvas-wash-c: rgba(52, 199, 89, 0.07);
+  --ds-canvas-wash-d: rgba(124, 116, 255, 0.05);
+  --ds-canvas-vignette: rgba(0, 0, 0, 0.35);
+  --ds-canvas-shadow-contact: rgba(0, 0, 0, 0.35);
+  --ds-canvas-shadow: rgba(0, 0, 0, 0.4);
 }
 
 .ds-root[data-theme="gradient"],
@@ -345,6 +359,13 @@
   --ds-canvas-star: rgba(91, 84, 232, 0);
   --ds-canvas-edge: #cfc9ef;
   --ds-canvas-tile: rgba(255, 255, 255, 0.9);
+  --ds-canvas-wash-a: rgba(214, 198, 255, 0.75);
+  --ds-canvas-wash-b: rgba(190, 237, 202, 0.6);
+  --ds-canvas-wash-c: rgba(255, 221, 173, 0.6);
+  --ds-canvas-wash-d: rgba(194, 219, 255, 0.6);
+  --ds-canvas-vignette: rgba(91, 84, 232, 0.05);
+  --ds-canvas-shadow-contact: rgba(60, 50, 140, 0.06);
+  --ds-canvas-shadow: rgba(60, 50, 140, 0.12);
   --ds-canvas-tile-border: #e2ddf6;
   --ds-canvas-label: #1d1d22;
   --ds-canvas-sub: #6b7080;
