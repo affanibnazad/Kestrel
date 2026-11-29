@@ -3,7 +3,7 @@
 // Pure functions only: used by the App's server (with the team key) and by the browser (job files, no key).
 // Mail phase 2: with a sequence, the same call also writes one personal text per follow-up (follow_up_1..3).
 import { AUTO, modelForTask } from "./ai-models";
-import { greetName, nameFromEmail } from "./email-check";
+import { greetName, resolveGreetingTarget } from "./email-check";
 import { variantCount, variantFor, followUpCount, followUpPurposes, followUpSteps, renderAll, type Step } from "./sequence";
 import type { VoiceNotes } from "./about";
 import type { ChosenAngle } from "./angles";
@@ -35,7 +35,7 @@ export type Sender = { sender_name: string; business: string; address: string; s
 export type Provider = "anthropic" | "openai" | "gemini" | "openrouter" | "groq" | "nvidia";
 export type LeadData = Record<string, unknown> & {
   name?: string; category?: string; address?: string; location?: string; city?: string; website?: string; description?: string; rating?: number; reviews?: number;
-  socials?: Record<string, string>; hiring?: { jobs?: { title?: string }[] }; contacts?: { name?: string; position?: string; role?: string }[];
+  socials?: Record<string, string>; hiring?: { jobs?: { title?: string }[] }; contacts?: { name?: string; first_name?: string; position?: string; role?: string; email?: string }[];
   ai?: { verdict?: string; reason?: string; fit?: number | string; profile?: string; by?: string; at?: number; matched_service_id?: string; matched_service_name?: string; buying_trigger?: string };
   outreach?: Draft;
   research?: Research;   // Phase 4B: what the Research bot read on the lead's website
@@ -719,14 +719,14 @@ export function leadPayload(l: LeadData) {
 export const hasObservations = (l: LeadData | null | undefined) =>
   (l?.research?.observations ?? []).some((o) => String(o?.quote || "").trim().length > 0);
 export function emailPayload(l: LeadData) {
-  const person = (l.contacts || []).find((c) => c && c.name);
-  const fromEmail = person?.name ? "" : nameFromEmail(typeof l.email === "string" ? l.email : "", l.name);
+  const email = typeof l.email === "string" ? l.email : "";
+  const target = resolveGreetingTarget({ name: l.name, email, contacts: l.contacts });
   const r = l.research;
   return {
     ...leadPayload(l),
     // The writer gets each observation's exact quote only: the "fact" is the AI's own rewording and can add things.
     ...(r ? { evidence: { observations: (r.observations || []).filter((o) => String(o?.quote || "").trim()).map((o) => ({ quote: o.quote })) } } : {}),
-    contact_name: person?.name || "", contact_role: person ? person.position || person.role || "" : "", name_from_email: fromEmail,
+    contact_name: target.contactName, contact_role: target.contactRole, name_from_email: target.nameFromEmail,
     // AI guesses (fit reason, research problem / how / detail): never facts. The writer and QC are told so.
     unverified_notes: { fit_reason: l.ai?.reason || "", ...(r ? { website_detail: r.detail, likely_problem: r.problem, how_they_work: r.how } : {}) },
   };
