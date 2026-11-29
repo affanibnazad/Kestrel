@@ -1,4 +1,4 @@
-import { aiOne, aiPlan, writeChecked, type LeadIn } from "./lead-steps";
+import { aiOne, aiPlan, writeChecked, type AiPlan, type LeadIn } from "./lead-steps";
 import { cleanAbout, aboutForAi } from "./about";
 import { dncBlocks, dncIndex } from "./dnc";
 import type { Offer } from "./ai";
@@ -20,7 +20,7 @@ export type ClaimedAiJob = {
 
 export type JobStepOutcome =
   | { status: "done"; summary: string; aiRunId?: number | null }
-  | { status: "retry"; error: string; retryAfterSec?: number; aiRunId?: number | null }
+  | { status: "retry"; error: string; retryAfterSec?: number; rateLimited?: boolean; aiRunId?: number | null }
   | { status: "skipped"; error: string; aiRunId?: number | null };
 
 export type AiJobsSummary = {
@@ -93,11 +93,16 @@ async function logBrainEvent(
  * Never uses anon `.from()` table queries — reads & saves strictly via security definer RPCs
  * gated by `mail_server_ok(server_secret)` and scoped to `job.team_id`.
  */
+// A fix round (rewrite + QC of the rewrite) only starts with this much time left. Before, a rewrite could start with
+// seconds to spare and its QC then ran with a 1 ms timeout (staging run, 29 Nov 2026).
+const REWRITE_ROOM_MS = 20_000;
+
 export async function executeClaimedJob(
   sb: RpcLike,
   job: ClaimedAiJob,
   deadlineMs: number,
-  secret = ""
+  secret = "",
+  providerFn?: AiPlan["providerFn"]
 ): Promise<JobStepOutcome> {
   if (!job.lead_id) return { status: "skipped", error: "Missing lead_id" };
   if (job.kind === "find_emails") return { status: "skipped", error: "find_emails runs via lead finder" };
@@ -166,7 +171,20 @@ export async function executeClaimedJob(
     userId: job.user_id,
     deadlineMs,
     ...(secret ? { serverSecret: secret, serverTeamAi } : {}),
+    ...(providerFn ? { providerFn } : {}),
   };
+  const qcRaw = task === "emails" ? aiPlan("qc", ctx.offer, settings, key, null, [], cleanAb?.voice_notes, cleanAb) : null;
+  const qcPlan = qcRaw && !("error" in qcRaw)
+    ? {
+        ...qcRaw,
+        sb: sb as never,
+        teamId: job.team_id,
+        userId: job.user_id,
+        deadlineMs,
+        ...(secret ? { serverSecret: secret, serverTeamAi } : {}),
+        ...(providerFn ? { providerFn } : {}),
+      }
+    : null;
 
   const preparedLead: LeadIn =
     task === "research" && lead.website && !(lead.data as { website?: string } | null)?.website
@@ -175,15 +193,20 @@ export async function executeClaimedJob(
 
   const res =
     task === "emails"
-      ? await writeChecked(plan, null, preparedLead, dnc, 1, () => Date.now() < deadlineMs - 2_000)
+      ? await writeChecked(plan, qcPlan, preparedLead, dnc, 2, () => Date.now() < deadlineMs - REWRITE_ROOM_MS)
       : await aiOne(plan, preparedLead, dnc);
 
   if (!res.ok) {
     const why = res.why || "AI job failed";
-    return isPermanentJobError(why)
-      ? { status: "skipped", error: why }
-      : { status: "retry", error: why, retryAfterSec: 60 };
+    if (isPermanentJobError(why)) return { status: "skipped", error: why };
+    const rateLimited = /busy|rate.?limit|\b429\b/i.test(why);
+    return { status: "retry", error: why, retryAfterSec: 60, ...(rateLimited ? { rateLimited: true } : {}) };
   }
+
+  // A QC hold already keeps the draft out of campaigns (campaign.ts isHeld). It must not touch outreach_approved:
+  // that is the person's approval of the opportunity report, and clearing it would block every later rewrite job.
+  const qcStatus = (res.result as { qc?: { status?: string } } | undefined)?.qc?.status;
+  const heldForReview = task === "emails" && qcStatus === "hold";
 
   const { error: updErr } = await sb.rpc("ai_job_save_lead", {
     server_secret: secret,
@@ -193,7 +216,7 @@ export async function executeClaimedJob(
   });
   if (updErr) return { status: "retry", error: updErr.message || "Could not save lead patch", retryAfterSec: 60 };
 
-  return { status: "done", summary: `${job.kind} completed` };
+  return { status: "done", summary: heldForReview ? `${job.kind} completed (needs review)` : `${job.kind} completed` };
 }
 
 /**
@@ -224,7 +247,12 @@ export async function runDueAiJobs(opts: {
 
   await Promise.allSettled(jobs.map(async (job) => {
     const startedAt = Date.now();
-    const jobDeadlineMs = startedAt + Math.min(12_000, Math.max(2_000, phaseEnd - startedAt));
+    // Write jobs (writer + QC + fix rounds) get up to 60 s, but never past the phase end: the tick runs on Vercel with
+    // maxDuration 60 s for the whole request, so a fixed 60 s from here would be killed mid-job in production.
+    const jobDeadlineMs =
+      job.kind === "write"
+        ? startedAt + Math.min(60_000, Math.max(2_000, phaseEnd - startedAt))
+        : startedAt + Math.min(12_000, Math.max(2_000, phaseEnd - startedAt));
     await logBrainEvent(opts.sb, opts.secret, job, "started", 0, `Running ${job.kind}`);
 
     let outcome: JobStepOutcome;
@@ -259,13 +287,15 @@ export async function runDueAiJobs(opts: {
       await logBrainEvent(opts.sb, opts.secret, job, "skipped", ms, outcome.error, outcome.aiRunId ?? null);
       summary.skipped++;
     } else {
-      const willExhaust = job.attempts >= job.max_attempts;
+      const rateLimited = Boolean(outcome.rateLimited);
+      const willExhaust = !rateLimited && job.attempts >= job.max_attempts;
       await opts.sb.rpc("finish_ai_job", {
         server_secret: opts.secret,
         p_job_id: job.id,
         p_status: "retry",
         p_error: outcome.error,
         p_retry_after_sec: outcome.retryAfterSec ?? 60,
+        p_rate_limited: rateLimited,
       });
       await logBrainEvent(opts.sb, opts.secret, job, "error", ms, outcome.error, outcome.aiRunId ?? null);
       if (willExhaust) summary.error++;

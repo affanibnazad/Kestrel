@@ -71,7 +71,7 @@ export function aiPlan(task: "score" | "emails" | "research" | "qc", offer: Offe
 
 export type LeadIn = { id: string; email: string | null; data: LeadData | null; outreach_approved?: boolean };
 export type AiResult =
-  | { ok: true; patch: Record<string, unknown>; result: Record<string, unknown>; cost: number | null; warning?: string }
+  | { ok: true; patch: Record<string, unknown>; result: Record<string, unknown>; cost: number | null; warning?: string; writerModel?: string }
   | { ok: false; why: string; cost: number | null; fatal?: string; stop?: boolean; missingFollowUps?: string[]; retryIssue?: string };
 
 // One lead: asks the AI and returns the database change to save (or why it was skipped). A key or quota problem is "fatal".
@@ -137,7 +137,7 @@ export async function aiOne(p: AiPlan, l: LeadIn, dnc: DncIndex, fix: string[] =
         const totalCost = ans.cost === null || again.cost === null ? null : ans.cost + again.cost;
         return { ...again, cost: totalCost };
       }
-      return ans;
+      return ans.ok ? { ...ans, writerModel: res.model } : ans;
     }
     return { ok: false, why: "error", cost: 0, fatal: "Database connection not provided." };
   } catch (e) {
@@ -379,16 +379,20 @@ export async function qcOne(p: AiPlan, data: LeadData, draft: Draft): Promise<{ 
         serverTeamAi: p.serverTeamAi,
         providerFn: p.providerFn,
         onCodeChecksOnly: () => {
-          const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], p.voiceNotes, stepBodies);
+          const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], p.voiceNotes, stepBodies, p.offer);
           return { ...(codeQc ?? { pass: true, issues: [] }), codeChecksOnly: true } as Record<string, unknown>;
         },
       });
       if (!res.ok) {
-        return { ok: false, cost: res.cost_usd ?? null, fatal: res.error, stop: KESTREL_STOP_CODES.has(String(res.lastError ?? "")) };
+        const stop = KESTREL_STOP_CODES.has(String(res.lastError ?? ""));
+        // Out of time (timeout / "no time left"): QC simply did not run. Not fatal: writeChecked keeps the draft it has and
+        // holds it with "AI check didn't run". Before, this threw away a finished rewrite and restarted the job next tick.
+        if (!stop && (res.status === "timeout" || res.status === "skipped") && !res.refused) return { ok: false, cost: res.cost_usd ?? null };
+        return { ok: false, cost: res.cost_usd ?? null, fatal: res.error, stop };
       }
       const parsed = readJson(res.text);
       const codeChecksOnly = Boolean((parsed as { codeChecksOnly?: boolean } | null)?.codeChecksOnly);
-      const q = cleanQc(parsed, stepBodies[0], p.voiceNotes, stepBodies);
+      const q = cleanQc(parsed, stepBodies[0], p.voiceNotes, stepBodies, p.offer);
       return q ? { ok: true, ...q, ...(codeChecksOnly ? { codeChecksOnly: true } : {}), cost: res.cost_usd } : { ok: false, cost: res.cost_usd };
     }
     return { ok: false, cost: 0, fatal: "Database connection not provided." };
@@ -433,7 +437,7 @@ export async function writeChecked(w: AiPlan, qc: AiPlan | null, l: LeadIn, dnc:
       const curDraft = draftOf(r);
       const emailSteps = (curDraft.steps || []).filter((s) => !("kind" in s) || (s as { kind?: string }).kind === "email").map((s) => s.body);
       const stepBodies = emailSteps.length ? emailSteps : [curDraft.body || ""];
-      const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], w.voiceNotes, stepBodies);
+      const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], w.voiceNotes, stepBodies, w.offer);
       if (codeQc && !codeQc.pass) {
         pass = false;
         issues = codeQc.issues;
@@ -461,23 +465,23 @@ export async function writeChecked(w: AiPlan, qc: AiPlan | null, l: LeadIn, dnc:
       break;
     }
     if (round >= rounds || !more()) {
+      const safeIssues = issues.length ? issues : ["Needs review before sending."];
       const whyStop = round >= rounds ? "round_limit" : "more_false";
-      console.log(`[writeChecked] lead=${l.id} round=${round} qc_issues=${JSON.stringify(issues)} stop_reason=${whyStop}`);
-      qcState = { status: "hold", issues, rounds: round, at: Date.now(), ...(fixed.length ? { fixed } : {}) };
-      events.push({ who: "qc", kind: "hold", text: issues.join(" ") });
+      console.log(`[writeChecked] lead=${l.id} round=${round} qc_issues=${JSON.stringify(safeIssues)} stop_reason=${whyStop}`);
+      qcState = { status: "hold", issues: safeIssues, rounds: round, at: Date.now(), ...(fixed.length ? { fixed } : {}) };
+      events.push({ who: "qc", kind: "hold", text: safeIssues.join(" ") });
       break;
     }
     console.log(`[writeChecked] lead=${l.id} round=${round} qc_issues=${JSON.stringify(issues)} stop_reason=rewriting`);
     events.push({ who: "qc", kind: "issue", text: issues.join(" ") });
     let again = await aiOne(w, l, dnc, issues);
     add(again.cost);
-    if (!again.ok && /busy/i.test(again.why) && more()) {
-      console.log(`[writeChecked] lead=${l.id} round=${round} rewrite_rate_limited -> waiting 10s to retry`);
-      await new Promise((res) => setTimeout(res, 10_000));
-      if (more()) {
-        again = await aiOne(w, l, dnc, issues);
-        add(again.cost);
-      }
+    for (let waitAttempt = 0; !again.ok && /busy/i.test(again.why) && more() && waitAttempt < 2; waitAttempt++) {
+      console.log(`[writeChecked] lead=${l.id} round=${round} rewrite_rate_limited -> waiting 15s to retry (${waitAttempt + 1}/2)`);
+      await new Promise((res) => setTimeout(res, 15_000));
+      if (!more()) break;
+      again = await aiOne(w, l, dnc, issues);
+      add(again.cost);
     }
     if (!again.ok) {
       if (again.fatal) {
@@ -506,9 +510,11 @@ export async function writeChecked(w: AiPlan, qc: AiPlan | null, l: LeadIn, dnc:
     events.push({ who: "writer", kind: "fix", text: "Rewrote it with QC's notes." });
   }
   const d = draftOf(r);
-  const finalQc: Qc = d.qc?.status === "hold" && d.qc.issues.length
+  const writerModel = (r as Extract<AiResult, { ok: true }>).writerModel;
+  const baseQc: Qc = d.qc?.status === "hold" && d.qc.issues.length
     ? { ...qcState, status: "hold", issues: [...new Set([...d.qc.issues, ...qcState.issues])] }
     : qcState;
+  const finalQc: Qc = writerModel ? { ...baseQc, writer_model: writerModel } : baseQc;
   const outreach = { ...d, qc: finalQc };
   const done = r as Extract<AiResult, { ok: true }>;
   const patch = { ...done.patch, data: { ...(done.patch.data as Record<string, unknown>), outreach } };

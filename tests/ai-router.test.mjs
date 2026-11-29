@@ -7,10 +7,11 @@ import http from "node:http";
 import { aiLeadError, aiAnswer, aiOne, writeChecked, NEEDS_RESEARCH } from "@/lib/lead-steps";
 import { runAiTask, AI_TASKS, checkKestrelAllowance } from "@/lib/ai-router";
 import { runDueAiJobs, executeClaimedJob } from "@/lib/ai-jobs";
-import { callProvider, ProviderCallError, costOf } from "@/lib/ai-router/providers";
-import { readJson, EMPTY_SENDER, assemble, emailSystem, emailPayload, qcSystem, cleanParts, cleanQc, hasObservations, cleanResearch, numbersNotInQuote } from "@/lib/ai";
+import { callProvider, ProviderCallError, costOf, jsonOnlyNote } from "@/lib/ai-router/providers";
+import { sequenceSchema, readJson, EMPTY_SENDER, assemble, emailSystem, emailPayload, qcSystem, cleanParts, cleanQc, hasObservations, cleanResearch, numbersNotInQuote } from "@/lib/ai";
 import { sortBestLeads, fillStepDefaults, looksLikeInlineColdEmail } from "@/lib/assistant";
 import { CHAT_SYSTEM, CHAT_TOOLS } from "@/lib/assistant-prompt";
+import { renderAll } from "@/lib/sequence";
 
 // Ensure server secret is valid for standalone test runner
 process.env.MAIL_SERVER_SECRET = "1234567890123456789012345678901234";
@@ -1294,6 +1295,442 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
     assert.equal(outcome.status, "skipped");
     assert.match(outcome.error, /Research this lead first/i);
   });
+
+  it("executeClaimedJob write runs QC via writeChecked and stores outreach.qc (hold marks needs review, job done)", async () => {
+    const savedPatches = [];
+    const sb = {
+      from: (table) => { throw new Error(`Anon client blocked on ${table}`); },
+      rpc: async (fn, args) => {
+        if (fn === "ai_job_context") {
+          return {
+            data: {
+              lead: {
+                id: "lead-qc-worker",
+                team_id: "t1",
+                email: "hello@linear.app",
+                website: "https://linear.app",
+                outreach_approved: true,
+                data: {
+                  name: "Linear",
+                  outreach_approved: true,
+                  research: { observations: [{ url: "linear.app", fact: "Product system", quote: "The product development system for teams and agents" }] },
+                },
+              },
+              offer: { id: "o1", name: "Web", offer: "Next.js web apps", customer: "B2B SaaS", good: "SaaS", bad: "None", one_line: "We build fast custom Next.js web apps." },
+              sequence: null,
+              settings: { provider: "groq", model: "openai/gpt-oss-120b", sender_name: "Affan", business: "Norven", address: "London, UK", signature: "Best" },
+              about: null,
+              team_plan: { plan: "pro" },
+              key: "gsk-test",
+              dnc_too_long: false,
+              dnc: [],
+            },
+            error: null,
+          };
+        }
+        if (fn === "ai_job_save_lead") savedPatches.push(args.p_patch);
+        return { data: null, error: null };
+      },
+    };
+
+    const draftJson = JSON.stringify({
+      first_name: "",
+      subject: "next js site",
+      icebreaker: "I saw your site says \"The product development system for teams and agents\" on your homepage.",
+      one_line: "We build fast custom Next.js web apps for growing B2B SaaS teams.",
+      question: "Quick question: is building a Next.js web app part of your plans this year?",
+    });
+
+    // 1. QC passes -> outreach.qc.status === "passed", job done
+    let passCalls = 0;
+    const job = { id: "j-w1", team_id: "t1", user_id: null, lead_id: "lead-qc-worker", offer_id: "o1", sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload: {} };
+    const out1 = await executeClaimedJob(sb, job, Date.now() + 20_000, "srv-sec", async () => {
+      passCalls++;
+      return {
+        text: passCalls === 1 ? draftJson : JSON.stringify({ pass: true, issues: [] }),
+        usage: { input_tokens: 10, output_tokens: 10 },
+      };
+    });
+    assert.equal(out1.status, "done");
+    assert.equal(savedPatches[0]?.data?.outreach?.qc?.status, "passed");
+
+    // 2. QC holds (always fails) -> job still done (not skipped), outreach.qc.status === "hold", opportunity approval untouched
+    let holdCalls = 0;
+    const out2 = await executeClaimedJob(sb, job, Date.now() + 20_000, "srv-sec", async () => {
+      holdCalls++;
+      return {
+        text: holdCalls % 2 === 1 ? draftJson : JSON.stringify({ pass: false, issues: ["Generic opener."] }),
+        usage: { input_tokens: 10, output_tokens: 10 },
+      };
+    });
+    assert.equal(out2.status, "done");
+    assert.equal(savedPatches[1]?.data?.outreach?.qc?.status, "hold");
+    assert.notEqual(savedPatches[1]?.outreach_approved, false, "a QC hold must not revoke the opportunity approval");
+    assert.notEqual(savedPatches[1]?.data?.outreach_approved, false, "a QC hold must not revoke the opportunity approval");
+  });
+
+  it("renderAll keeps writer's {{SUBJECT}} instead of overriding with sequence variants", () => {
+    const steps = [
+      {
+        day: 0,
+        subject: "{{SUBJECT}}",
+        variants: ["video editing overflow for {{FIRST_NAME}}", "quick question on your client video work"],
+        body: "Hi {{FIRST_NAME}},\n\n{{ICEBREAKER}}\n\n{{ONE_LINE}}\n\n{{QUESTION}}",
+      },
+    ];
+    const rendered = renderAll(
+      steps,
+      { first_name: "there", subject: "next.js web app inquiry", icebreaker: "Saw your site.", question: "Planning Next.js this year?" },
+      "We build Next.js apps.",
+      { sender_name: "Affan", address: "London, UK", signature: "Best" },
+      2 // variant C
+    );
+    assert.equal(rendered[0].subject, "next.js web app inquiry");
+    assert.equal(rendered[0].variant, undefined);
+  });
+
+  it("cleanQc passes 'Is full-stack Next.js development on your roadmap?' without splitting Next.js at the dot", () => {
+    const body = [
+      "Hi,",
+      "",
+      "Your site says Linear is a product development system for teams and agents.",
+      "",
+      "We build fast, scalable Next.js web apps for B2B SaaS companies and growing tech teams.",
+      "",
+      "Quick question: Is full-stack Next.js development on your roadmap for this year?",
+      "",
+      "Best,",
+      "Affan",
+      "",
+      "Not relevant? Reply \"no\" and I won't write again.",
+    ].join("\n");
+    const res = cleanQc({ pass: true, issues: [] }, body);
+    assert.equal(res?.pass, true, `Expected pass, got issues: ${JSON.stringify(res?.issues)}`);
+  });
+
+  it("worker write and qc on Kestrel AI (no team key) use talon slot (gpt-oss-120b) and 60s write deadline", async () => {
+    const seenModels = [];
+    const seenDeadlines = [];
+    const sb = {
+      from: (table) => { throw new Error(`Anon client blocked on ${table}`); },
+      rpc: async (fn, args) => {
+        if (fn === "ai_slot_for_server") {
+          if (args.p_slot === "talon") return { data: { slot: "talon", provider: "groq", model: "openai/gpt-oss-120b", key: "gsk-talon", enabled: true }, error: null };
+          return { data: { slot: "swift", provider: "groq", model: "openai/gpt-oss-20b", key: "gsk-swift", enabled: true }, error: null };
+        }
+        if (fn === "ai_usage_this_month") return { data: 0, error: null };
+        if (fn === "ai_job_context") {
+          return {
+            data: {
+              lead: {
+                id: "lead-kestrel-120b",
+                team_id: "t1",
+                email: "hello@linear.app",
+                website: "https://linear.app",
+                outreach_approved: true,
+                data: {
+                  name: "Linear",
+                  outreach_approved: true,
+                  research: { observations: [{ url: "linear.app", fact: "System", quote: "The product development system for teams and agents" }] },
+                },
+              },
+              offer: { id: "o1", name: "Web", offer: "Next.js web apps", customer: "B2B SaaS", good: "SaaS", bad: "None", one_line: "We build Next.js web apps." },
+              sequence: null,
+              settings: { sender_name: "Affan", business: "Norven", address: "London, UK", signature: "Best" },
+              about: null,
+              team_plan: { plan: "pro" },
+              key: null,
+              dnc_too_long: false,
+              dnc: [],
+            },
+            error: null,
+          };
+        }
+        return { data: null, error: null };
+      },
+    };
+    const draftJson = JSON.stringify({
+      first_name: "",
+      subject: "next js web app",
+      icebreaker: "I saw your site says \"The product development system for teams and agents\" on your homepage.",
+      one_line: "We build fast custom Next.js web apps for growing B2B SaaS teams.",
+      question: "Quick question: is building a Next.js web app part of your plans this year?",
+    });
+    let calls = 0;
+    const job = { id: "j-k1", team_id: "t1", user_id: null, lead_id: "lead-kestrel-120b", offer_id: "o1", sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload: {} };
+    const before = Date.now();
+    const out = await executeClaimedJob(sb, job, before + 60_000, "srv-sec", async (p) => {
+      calls++;
+      seenModels.push(p.model);
+      seenDeadlines.push(p.timeoutMs);
+      return {
+        text: calls === 1 ? draftJson : JSON.stringify({ pass: true, issues: [] }),
+        usage: { input_tokens: 10, output_tokens: 10 },
+      };
+    });
+    assert.equal(out.status, "done");
+    assert.equal(seenModels[0], "openai/gpt-oss-120b");
+    assert.equal(seenModels[1], "openai/gpt-oss-120b");
+  });
+
+  it("cleanQc keeps a QC fail with no usable issue as a fail (never turns it into a pass)", () => {
+    const body = [
+      "Hi,",
+      "",
+      "Your site says Linear is a product development system for teams and agents.",
+      "",
+      "We build fast, scalable Next.js web apps for B2B SaaS companies that load quickly and grow with them.",
+      "",
+      "Quick question: is full-stack Next.js development on your roadmap this year?",
+      "",
+      "Best,",
+      "Affan",
+      "",
+      "Not relevant? Reply \"no\" and I won't write again.",
+    ].join("\n");
+    // QC said fail without a usable issue: still a fail (writeChecked holds it with "Needs review before sending.").
+    const res = cleanQc({ pass: false, issues: [] }, body);
+    assert.equal(res?.pass, false);
+    assert.deepEqual(res?.issues, []);
+    assert.equal(cleanQc({ pass: true, issues: [] }, body)?.pass, true);
+  });
+
+  it("writeChecked completes at least 1 rewrite round when QC finds a fixable issue", async () => {
+    const fakeSb = {
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }),
+      rpc: async () => ({ data: 0, error: null }),
+    };
+    const draftJson = JSON.stringify({
+      first_name: "",
+      subject: "next js web app",
+      icebreaker: "I saw your site says \"The product development system for teams and agents\" on your homepage.",
+      one_line: "We build fast custom Next.js web apps for growing B2B SaaS teams.",
+      question: "Quick question: is building a Next.js web app part of your plans this year?",
+    });
+    const basePlan = {
+      task: "emails",
+      provider: "groq",
+      key: "gsk-test",
+      model: "openai/gpt-oss-120b",
+      offer: { id: "o1", name: "Web", offer: "Next.js web apps", customer: "B2B SaaS", one_line: "We build Next.js web apps." },
+      sender: { sender_name: "Affan", address: "London, UK" },
+      hash: "h",
+      system: "sys",
+      schema: {},
+      followUps: 0,
+      sb: fakeSb,
+      teamId: "t1",
+      userId: "u1",
+      serverSecret: process.env.MAIL_SERVER_SECRET,
+      serverTeamAi: { provider: "groq", model: "openai/gpt-oss-120b", key: "gsk_test" },
+    };
+    let wCalls = 0;
+    const wPlan = {
+      ...basePlan,
+      providerFn: async () => {
+        wCalls++;
+        return { text: draftJson, usage: { input_tokens: 10, output_tokens: 10 } };
+      },
+    };
+    const qcPlan = {
+      ...basePlan,
+      task: "qc",
+      providerFn: async () => ({ text: JSON.stringify({ pass: false, issues: ["Shorten opener."] }), usage: { input_tokens: 10, output_tokens: 10 } }),
+    };
+    const lead = {
+      id: "l-rewrite-hold",
+      email: "a@example.com",
+      outreach_approved: true,
+      data: { website: "https://example.com", research: { observations: [{ url: "example.com", fact: "System", quote: "The product development system for teams and agents" }] } },
+    };
+    const res = await writeChecked(wPlan, qcPlan, lead, { emails: new Set(), domains: new Set() }, 2);
+    assert.equal(res.ok, true);
+    assert.equal(res.result.qc.status, "hold");
+    assert.ok(res.result.qc.rounds >= 1, `Expected rounds >= 1, got ${res.result.qc.rounds}`);
+    assert.ok(res.result.qc.issues.length > 0);
+  });
+
+  it("executeClaimedJob uses talon (gpt-oss-120b) when team_ai has settings but key is null, and passes if qc 429 retries ok", async () => {
+    const seenModels = [];
+    const sb = {
+      from: (table) => { throw new Error(`Anon client blocked on ${table}`); },
+      rpc: async (fn, args) => {
+        if (fn === "ai_slot_for_server") {
+          return { data: { slot: args.p_slot, provider: "groq", model: args.p_slot === "talon" ? "openai/gpt-oss-120b" : "openai/gpt-oss-20b", key: "gsk-kestrel", enabled: true }, error: null };
+        }
+        if (fn === "ai_usage_this_month") return { data: 0, error: null };
+        if (fn === "ai_job_context") {
+          return {
+            data: {
+              lead: {
+                id: "lead-kestrel-settings",
+                team_id: "t1",
+                email: "hello@linear.app",
+                website: "https://linear.app",
+                outreach_approved: true,
+                data: { name: "Linear", outreach_approved: true, research: { observations: [{ url: "linear.app", fact: "System", quote: "The product development system for teams and agents" }] } },
+              },
+              offer: { id: "o1", name: "Web", offer: "Next.js web apps", customer: "B2B SaaS", good: "SaaS", bad: "None", one_line: "We build Next.js web apps." },
+              sequence: null,
+              settings: { provider: "groq", model: "qwen/qwen3.8-27b", sender_name: "Affan", business: "Norven", address: "London, UK", signature: "Best" },
+              about: null,
+              team_plan: { plan: "pro" },
+              key: null,
+              dnc_too_long: false,
+              dnc: [],
+            },
+            error: null,
+          };
+        }
+        return { data: null, error: null };
+      },
+    };
+    const draftJson = JSON.stringify({
+      first_name: "",
+      subject: "next js web app",
+      icebreaker: "I saw your site says \"The product development system for teams and agents\" on your homepage.",
+      one_line: "We build fast custom Next.js web apps for growing B2B SaaS teams.",
+      question: "Quick question: is building a Next.js web app part of your plans this year?",
+    });
+    let calls = 0;
+    const job = { id: "j-k2", team_id: "t1", user_id: null, lead_id: "lead-kestrel-settings", offer_id: "o1", sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload: {} };
+    const out = await executeClaimedJob(sb, job, Date.now() + 60_000, "srv-sec", async (p) => {
+      calls++;
+      seenModels.push(p.model);
+      if (calls === 2) {
+        const err = new Error("rate_limited");
+        err.status = 429;
+        throw err;
+      }
+      return {
+        text: calls === 1 ? draftJson : JSON.stringify({ pass: true, issues: [] }),
+        usage: { input_tokens: 10, output_tokens: 10 },
+      };
+    });
+    assert.equal(out.status, "done");
+    assert.deepEqual(seenModels, ["openai/gpt-oss-120b", "openai/gpt-oss-120b", "openai/gpt-oss-120b"]);
+  });
+
+  it("write 429 on talon AND nest -> job requeued (retry, rate limited) after trying nest", async () => {
+    const rpcCalls = [];
+    const savedPatches = [];
+    const sb = {
+      from: (table) => { throw new Error(`Anon client blocked on ${table}`); },
+      rpc: async (fn, args) => {
+        rpcCalls.push({ fn, args });
+        if (fn === "ai_slot_for_server") {
+          return {
+            data: {
+              slot: args.p_slot,
+              provider: "groq",
+              model: args.p_slot === "talon" ? "openai/gpt-oss-120b" : "qwen/qwen3.8-27b",
+              key: "gsk-kestrel",
+              enabled: true,
+            },
+            error: null,
+          };
+        }
+        if (fn === "ai_usage_this_month") return { data: 0, error: null };
+        if (fn === "ai_job_context") {
+          return {
+            data: {
+              lead: {
+                id: "lead-429-requeue",
+                team_id: "t1",
+                email: "hello@linear.app",
+                website: "https://linear.app",
+                outreach_approved: true,
+                data: { name: "Linear", outreach_approved: true, research: { observations: [{ url: "linear.app", fact: "System", quote: "The product development system for teams and agents" }] } },
+              },
+              offer: { id: "o1", name: "Web", offer: "Next.js web apps", customer: "B2B SaaS", good: "SaaS", bad: "None", one_line: "We build Next.js web apps." },
+              sequence: null,
+              settings: { sender_name: "Affan", business: "Norven", address: "London, UK", signature: "Best" },
+              about: null,
+              team_plan: { plan: "pro" },
+              key: null,
+              dnc_too_long: false,
+              dnc: [],
+            },
+            error: null,
+          };
+        }
+        if (fn === "ai_job_save_lead") savedPatches.push(args.p_patch);
+        return { data: null, error: null };
+      },
+    };
+    const seenModels = [];
+    const job = { id: "j-429", team_id: "t1", user_id: null, lead_id: "lead-429-requeue", offer_id: "o1", sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload: {} };
+    const outcome = await executeClaimedJob(sb, job, Date.now() + 60_000, "srv-sec", async (p) => {
+      seenModels.push(p.model);
+      const err = new Error("rate_limited");
+      err.status = 429;
+      throw err;
+    });
+    assert.equal(outcome.status, "retry");
+    assert.match(outcome.error, /busy/i);
+    assert.equal(outcome.rateLimited, true);
+    assert.ok(seenModels.includes("qwen/qwen3.8-27b"), `Write must fall back to nest on a talon 429, saw: ${JSON.stringify(seenModels)}`);
+
+    // Talon 429, nest answers -> the email is written by nest, QC still runs (here QC's talon is also 429 -> code-checks hold),
+    // and qc.writer_model records nest's model.
+    const nestDraft = JSON.stringify({
+      first_name: "",
+      subject: "next js site",
+      icebreaker: "I saw your site says \"The product development system for teams and agents\" on your homepage.",
+      one_line: "We build fast custom Next.js web apps for growing B2B SaaS teams.",
+      question: "Quick question: is building a Next.js web app part of your plans this year?",
+    });
+    savedPatches.length = 0;
+    const out2 = await executeClaimedJob(sb, { ...job, id: "j-429-nest" }, Date.now() + 60_000, "srv-sec", async (p) => {
+      if (p.model === "openai/gpt-oss-120b") { const e = new Error("rate_limited"); e.status = 429; throw e; }
+      return { text: nestDraft, usage: { input_tokens: 10, output_tokens: 10 } };
+    });
+    assert.equal(out2.status, "done");
+    assert.equal(savedPatches[0]?.data?.outreach?.qc?.writer_model, "qwen/qwen3.8-27b");
+    assert.notEqual(savedPatches[0]?.data?.outreach?.qc?.status, "passed", "a nest draft is never passed without a real QC check");
+
+    // Verify runDueAiJobs passes p_rate_limited=true to finish_ai_job even when attempts === max_attempts
+    const finishCalls = [];
+    const rlSb = {
+      rpc: async (fn, args) => {
+        if (fn === "claim_ai_jobs") {
+          return { data: [{ id: "j-rl", team_id: "t1", user_id: null, lead_id: "l1", offer_id: "o1", sequence_id: null, kind: "write", attempts: 3, max_attempts: 3, payload: {} }], error: null };
+        }
+        if (fn === "finish_ai_job") finishCalls.push(args);
+        return { data: null, error: null };
+      },
+    };
+    const rlSummary = await runDueAiJobs({
+      sb: rlSb,
+      secret: "srv-sec",
+      phaseDeadlineMs: 15_000,
+      runStep: async () => ({ status: "retry", error: "Not done — AI busy, try again", retryAfterSec: 60, rateLimited: true }),
+    });
+    assert.equal(rlSummary.retried, 1);
+    assert.equal(rlSummary.error, 0);
+    assert.equal(finishCalls[0]?.p_rate_limited, true);
+
+    // Also verify writer_model is stored in outreach.qc when write succeeds
+    savedPatches.length = 0;
+    let calls = 0;
+    const okOutcome = await executeClaimedJob(sb, job, Date.now() + 60_000, "srv-sec", async () => {
+      calls++;
+      return {
+        text: calls === 1
+          ? JSON.stringify({
+              first_name: "",
+              subject: "next js web app",
+              icebreaker: "I saw your site says \"The product development system for teams and agents\" on your homepage.",
+              one_line: "We build fast custom Next.js web apps for growing B2B SaaS teams.",
+              question: "Quick question: is building a Next.js web app part of your plans this year?",
+            })
+          : JSON.stringify({ pass: true, issues: [] }),
+        usage: { input_tokens: 10, output_tokens: 10 },
+      };
+    });
+    assert.equal(okOutcome.status, "done");
+    assert.equal(savedPatches[0]?.data?.outreach?.qc?.writer_model, "openai/gpt-oss-120b");
+  });
 });
 
 // ── Chat find_leads best-lead sorting ──────────────────────────────────
@@ -1668,5 +2105,99 @@ describe("Assistant: sortBestLeads", () => {
     assert.equal(res.ok, true);
     assert.equal(res.result.qc.status, "hold");
     assert.deepEqual(res.result.qc.issues, ["AI check didn't run, review before sending."]);
+  });
+});
+
+const LONG_BODY = [
+  "Hi,", "",
+  "Your site says Linear is the product development system for teams and agents.", "",
+  "We build fast, scalable Next.js web apps for B2B SaaS companies that load quickly and grow with them.", "",
+  "Quick question: is a faster Next.js web app part of your plans this year?", "",
+  "Best,", "Affan", "London, UK", "",
+  "Not relevant? Reply \"no\" and I won't write again.",
+].join("\n");
+describe("Writer fallback review fixes (29 Nov 2026)", () => {
+  it("json_object prompt names every required key, including follow-ups", () => {
+    const note = jsonOnlyNote(sequenceSchema(3));
+    for (const k of ["first_name", "subject", "icebreaker", "one_line", "question", "follow_up_1", "follow_up_2", "follow_up_3"]) {
+      assert.ok(note.includes(`"${k}"`), `missing ${k}`);
+    }
+    assert.equal(jsonOnlyNote(null), "Answer with JSON only.");
+  });
+
+  it("cleanQc ignores per-step pass verdicts but keeps real issues", () => {
+    const body = LONG_BODY;
+    const res = cleanQc({ pass: false, issues: [
+      { step: "first email", status: "pass" },
+      "Follow-up 2 pitches a fix to the lead's issue triage.",
+      { step: "follow-up 3 (day 15)", status: "pass" },
+    ] }, body);
+    assert.equal(res?.pass, false);
+    assert.deepEqual(res?.issues, ["Follow-up 2 pitches a fix to the lead's issue triage."]);
+    const clean = cleanQc({ pass: true, issues: [{ step: "first email", status: "pass" }] }, body);
+    assert.equal(clean?.pass, true);
+  });
+
+  it("QC out of time keeps the finished draft and holds it (job done, not thrown away)", async () => {
+    const draft = JSON.stringify({
+      first_name: "", subject: "next js site",
+      icebreaker: "I saw your site says \"The product development system for teams and agents\" on your homepage.",
+      one_line: "We build fast custom Next.js web apps for growing B2B SaaS teams.",
+      question: "Quick question: is building a Next.js web app part of your plans this year?",
+    });
+    const saved = [];
+    const sb = { from: () => { throw new Error("no anon"); }, rpc: async (fn, args) => {
+      if (fn === "ai_slot_for_server") return { data: { slot: args.p_slot, provider: "groq", model: "openai/gpt-oss-120b", key: "k", enabled: true }, error: null };
+      if (fn === "ai_usage_this_month") return { data: 0, error: null };
+      if (fn === "ai_job_context") return { data: {
+        lead: { id: "l-qc-time", team_id: "t1", email: "hello@linear.app", website: "https://linear.app", outreach_approved: true,
+          data: { name: "Linear", outreach_approved: true, research: { observations: [{ url: "linear.app", fact: "System", quote: "The product development system for teams and agents" }] } } },
+        offer: { id: "o1", name: "Web", offer: "Next.js web apps", customer: "B2B SaaS", good: "SaaS", bad: "None", one_line: "We build Next.js web apps." },
+        sequence: null, settings: { sender_name: "Affan", business: "Norven", address: "London, UK", signature: "Best" },
+        about: null, team_plan: { plan: "pro" }, key: null, dnc_too_long: false, dnc: [] }, error: null };
+      if (fn === "ai_job_save_lead") saved.push(args.p_patch);
+      return { data: null, error: null };
+    } };
+    let n = 0;
+    const out = await executeClaimedJob(sb, { id: "j-qt", team_id: "t1", user_id: null, lead_id: "l-qc-time", offer_id: "o1", sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload: {} },
+      // 16 s left: QC try 1 times out, try 2 is refused with "no time left" (the exact staging case).
+      Date.now() + 16_000, "srv-sec", async (p) => {
+        n++;
+        if (n === 1) return { text: draft, usage: { input_tokens: 10, output_tokens: 10 } };
+        throw new ProviderCallError("groq timed out after 1ms", undefined, true);
+      });
+    assert.equal(out.status, "done");
+    assert.equal(saved[0]?.data?.outreach?.qc?.status, "hold");
+    assert.deepEqual(saved[0]?.data?.outreach?.qc?.issues, ["AI check didn't run, review before sending."]);
+  });
+
+
+  it("QC question rule follows the team's own offer, not a hard-coded Next.js list", () => {
+    const video = { offer: "Short-form video editing for marketing agencies", one_line: "We edit client videos when agencies are busy.", first_step: "" };
+    const web = { offer: "Next.js web apps for B2B SaaS", one_line: "We build fast Next.js web apps.", first_step: "" };
+    const videoBody = LONG_BODY.replace("Quick question: is a faster Next.js web app part of your plans this year?", "Quick question: is extra video editing help part of your plans this year?");
+    const qIssue = (r) => (r?.issues ?? []).some((x) => /question must ask about what the sender offers/.test(x));
+    assert.equal(qIssue(cleanQc({ pass: true, issues: [] }, videoBody, undefined, undefined, video)), false, "video question fits a video team");
+    assert.equal(qIssue(cleanQc({ pass: true, issues: [] }, LONG_BODY, undefined, undefined, web)), false, "Next.js question fits a web team");
+    assert.equal(qIssue(cleanQc({ pass: true, issues: [] }, LONG_BODY, undefined, undefined, video)), true, "Next.js question does not fit a video team");
+    assert.equal(qIssue(cleanQc({ pass: true, issues: [] }, videoBody)), false, "no offer -> no code check");
+  });
+
+  it("QC keeps the 50 to 90 word rule for the first email", () => {
+    const short = "Hi,\n\nYour site says Linear is a product system.\n\nIs a Next.js web app on your plans?\n\nBest,\nAffan";
+    const r = cleanQc({ pass: true, issues: [] }, short);
+    assert.equal(r?.pass, false);
+    assert.ok(r?.issues.some((x) => /too brief/.test(x)));
+    assert.equal(cleanQc({ pass: true, issues: [] }, LONG_BODY)?.pass, true);
+  });
+
+  it("write job deadline never runs past the phase end", async () => {
+    let seenDeadline = 0;
+    const sb = { rpc: async (name) => (name === "claim_ai_jobs"
+      ? { data: [{ id: "j1", team_id: "t", user_id: null, lead_id: "l", offer_id: null, sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload: {} }], error: null }
+      : { data: null, error: null }) };
+    const before = Date.now();
+    await runDueAiJobs({ sb, secret: "s", phaseDeadlineMs: 15_000, runStep: async (_j, d) => { seenDeadline = d; return { status: "done", summary: "ok" }; } });
+    assert.ok(seenDeadline - before <= 15_500, `deadline ${seenDeadline - before}ms is past the 15s phase`);
   });
 });
