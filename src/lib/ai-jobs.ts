@@ -93,6 +93,10 @@ async function logBrainEvent(
  * Never uses anon `.from()` table queries — reads & saves strictly via security definer RPCs
  * gated by `mail_server_ok(server_secret)` and scoped to `job.team_id`.
  */
+// A fix round (rewrite + QC of the rewrite) only starts with this much time left. Before, a rewrite could start with
+// seconds to spare and its QC then ran with a 1 ms timeout (staging run, 29 Nov 2026).
+const REWRITE_ROOM_MS = 20_000;
+
 export async function executeClaimedJob(
   sb: RpcLike,
   job: ClaimedAiJob,
@@ -189,7 +193,7 @@ export async function executeClaimedJob(
 
   const res =
     task === "emails"
-      ? await writeChecked(plan, qcPlan, preparedLead, dnc, 2, () => Date.now() < deadlineMs - 2_000)
+      ? await writeChecked(plan, qcPlan, preparedLead, dnc, 2, () => Date.now() < deadlineMs - REWRITE_ROOM_MS)
       : await aiOne(plan, preparedLead, dnc);
 
   if (!res.ok) {

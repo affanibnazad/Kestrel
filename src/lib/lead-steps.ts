@@ -384,7 +384,11 @@ export async function qcOne(p: AiPlan, data: LeadData, draft: Draft): Promise<{ 
         },
       });
       if (!res.ok) {
-        return { ok: false, cost: res.cost_usd ?? null, fatal: res.error, stop: KESTREL_STOP_CODES.has(String(res.lastError ?? "")) };
+        const stop = KESTREL_STOP_CODES.has(String(res.lastError ?? ""));
+        // Out of time (timeout / "no time left"): QC simply did not run. Not fatal: writeChecked keeps the draft it has and
+        // holds it with "AI check didn't run". Before, this threw away a finished rewrite and restarted the job next tick.
+        if (!stop && (res.status === "timeout" || res.status === "skipped") && !res.refused) return { ok: false, cost: res.cost_usd ?? null };
+        return { ok: false, cost: res.cost_usd ?? null, fatal: res.error, stop };
       }
       const parsed = readJson(res.text);
       const codeChecksOnly = Boolean((parsed as { codeChecksOnly?: boolean } | null)?.codeChecksOnly);

@@ -2130,6 +2130,39 @@ describe("Writer fallback review fixes (29 Nov 2026)", () => {
     assert.equal(clean?.pass, true);
   });
 
+  it("QC out of time keeps the finished draft and holds it (job done, not thrown away)", async () => {
+    const draft = JSON.stringify({
+      first_name: "", subject: "next js site",
+      icebreaker: "I saw your site says \"The product development system for teams and agents\" on your homepage.",
+      one_line: "We build fast custom Next.js web apps for growing B2B SaaS teams.",
+      question: "Quick question: is building a Next.js web app part of your plans this year?",
+    });
+    const saved = [];
+    const sb = { from: () => { throw new Error("no anon"); }, rpc: async (fn, args) => {
+      if (fn === "ai_slot_for_server") return { data: { slot: args.p_slot, provider: "groq", model: "openai/gpt-oss-120b", key: "k", enabled: true }, error: null };
+      if (fn === "ai_usage_this_month") return { data: 0, error: null };
+      if (fn === "ai_job_context") return { data: {
+        lead: { id: "l-qc-time", team_id: "t1", email: "hello@linear.app", website: "https://linear.app", outreach_approved: true,
+          data: { name: "Linear", outreach_approved: true, research: { observations: [{ url: "linear.app", fact: "System", quote: "The product development system for teams and agents" }] } } },
+        offer: { id: "o1", name: "Web", offer: "Next.js web apps", customer: "B2B SaaS", good: "SaaS", bad: "None", one_line: "We build Next.js web apps." },
+        sequence: null, settings: { sender_name: "Affan", business: "Norven", address: "London, UK", signature: "Best" },
+        about: null, team_plan: { plan: "pro" }, key: null, dnc_too_long: false, dnc: [] }, error: null };
+      if (fn === "ai_job_save_lead") saved.push(args.p_patch);
+      return { data: null, error: null };
+    } };
+    let n = 0;
+    const out = await executeClaimedJob(sb, { id: "j-qt", team_id: "t1", user_id: null, lead_id: "l-qc-time", offer_id: "o1", sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload: {} },
+      // 16 s left: QC try 1 times out, try 2 is refused with "no time left" (the exact staging case).
+      Date.now() + 16_000, "srv-sec", async (p) => {
+        n++;
+        if (n === 1) return { text: draft, usage: { input_tokens: 10, output_tokens: 10 } };
+        throw new ProviderCallError("groq timed out after 1ms", undefined, true);
+      });
+    assert.equal(out.status, "done");
+    assert.equal(saved[0]?.data?.outreach?.qc?.status, "hold");
+    assert.deepEqual(saved[0]?.data?.outreach?.qc?.issues, ["AI check didn't run, review before sending."]);
+  });
+
   it("write job deadline never runs past the phase end", async () => {
     let seenDeadline = 0;
     const sb = { rpc: async (name) => (name === "claim_ai_jobs"
