@@ -768,3 +768,10 @@
 .kchat-pagePanel .kchat-starters { grid-template-columns: minmax(0, 1fr); }
 .kchat-pagePanel .kchat-empty { padding-top: 2vh; }
 .kchat-pagePanel .kchat-emptyTitle { font-size: 22px; }
+
+/* Phase 4: the chat's own "keep going" after an answer ran out of time: a quiet line, not a question bubble. */
+.kchat-msgAuto {
+  align-self: center;
+  font-size: 12.5px;
+  color: var(--k-muted);
+}

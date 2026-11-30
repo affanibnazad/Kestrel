@@ -12,6 +12,9 @@ export const ASSISTANT_PAGES: Record<string, string> = {
 // clicked). The server checks every id itself and reads the real data; this only says where to look.
 export type AskContext = { view: string; open_lead?: string | null; selected?: string[]; brain_node?: string | null; campaign_id?: string | null; conversation_id?: string | null };
 
+// Phase 4: what the chat sends by itself when an answer ran out of time with work done (the route then carries on).
+export const KEEP_GOING_Q = "Keep going from where you stopped.";
+
 // Changes Kestrel AI may suggest. Nothing changes until the person clicks Confirm in the chat; the App then runs it
 // with that person's own permissions (the same buttons they could press themselves).
 export type ActionKind = "pause_campaign" | "resume_campaign" | "stop_campaign" | "set_lead_status" | "mark_reply_done" | "add_do_not_contact" | "remember_fact" | "forget_fact"
@@ -50,6 +53,7 @@ export type AssistantTurn = {
   text: string;                 // the final answer, for display
   activity: string[];           // what it looked at ("Looked at your campaigns")
   actions: ProposedAction[];    // changes waiting for the person's Confirm
+  more?: boolean;               // not finished: time ran out with work done; the chat may ask it to keep going (Phase 4)
   navigate?: string | null;     // a page to open
   usage?: { used: number; limit: number } | null;
   ai?: string;                  // which AI answered ("Claude (included)", "ChatGPT (your team's key)")
