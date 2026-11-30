@@ -227,7 +227,7 @@ async function main() {
     { width: 1440, height: 900 },
     { width: 2560, height: 1440 }
   ];
-  const THEMES = ["light", "dark", "gradient"];
+  const THEMES = ["light", "dark"];
 
   for (const vp of VIEWPORTS) {
     await page.setViewportSize(vp);

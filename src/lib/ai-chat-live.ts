@@ -16,7 +16,8 @@ import type { Step } from "@/lib/ai-chat-script";
 export type LiveMessage = { role: "user" | "assistant"; content: string; sig?: string };
 
 export type LiveResult =
-  | { kind: "live"; text: string; steps: Step[]; thoughts: string[]; thoughtAt: number[]; ai: string; usage: { used: number; limit: number } | null; sig?: string; actions?: ProposedAction[] }
+  // more: time ran out with work done; the text is a progress note and the chat may ask it to keep going.
+  | { kind: "live"; text: string; steps: Step[]; thoughts: string[]; thoughtAt: number[]; ai: string; usage: { used: number; limit: number } | null; sig?: string; actions?: ProposedAction[]; more?: boolean }
   | { kind: "fallback" }
   // partial: the answer text that had already been written when it failed (shown above the error).
   | { kind: "error"; error: string; partial?: string; thoughts?: string[]; thoughtAt?: number[] };
@@ -176,7 +177,7 @@ export async function liveTurn(history: LiveMessage[], listener: LiveListener | 
   for (let i = 0; i < steps.length; i++) if (steps[i].state !== "done") steps[i] = { ...steps[i], state: "done" };
   if (failure) return { kind: "error", error: failure, partial: written.trim() || undefined, thoughts: thoughtsOut, thoughtAt: thoughtAtOut };
   // The route filled this in from inside the stream callback.
-  const answer = turn as { text?: unknown; messages?: unknown; ai?: unknown; usage?: unknown; actions?: unknown } | null;
+  const answer = turn as { text?: unknown; messages?: unknown; ai?: unknown; usage?: unknown; actions?: unknown; more?: unknown } | null;
   const text = answer && typeof answer.text === "string" ? answer.text : "";
   if (!text) return { kind: "error", error: "Kestrel AI could not answer just now. Try again." };
 
@@ -197,6 +198,7 @@ export async function liveTurn(history: LiveMessage[], listener: LiveListener | 
     usage: counted,
     sig: last && typeof last.sig === "string" ? last.sig : undefined,
     ...(actions?.length ? { actions } : {}),
+    ...(answer?.more === true ? { more: true } : {}),
   };
 }
 

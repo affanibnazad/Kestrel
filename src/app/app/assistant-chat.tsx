@@ -18,9 +18,10 @@
 // working, the wing beats and little stars spin around the mark.
 
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { DOUBLE_CHECK, toBlocks, type AskContext, type ProposedAction } from "@/lib/assistant";
+import { DOUBLE_CHECK, KEEP_GOING_Q, toBlocks, type AskContext, type ProposedAction } from "@/lib/assistant";
 import { scriptedTurn, STARTERS, type Receipt, type Turn } from "@/lib/ai-chat-script";
 import { liveTurn, runProposedAction, type LiveMessage } from "@/lib/ai-chat-live";
+import { loadThread, saveThread } from "@/lib/ai-threads";
 import { Line, MARK_PATHS } from "@/components/ui";
 import { Check, ChevronDown, CircleAlert, LoaderCircle, RotateCcw } from "lucide-react";
 import "./ai-chat.css";
@@ -46,7 +47,12 @@ type Msg = {
   error?: string;      // it stopped partway: shown under what was written, with Try again
   retryQ?: string;     // the question, for Try again
   actions?: ProposedAction[];
+  auto?: boolean;      // "keep going", sent by the chat itself after an answer ran out of time (Phase 4)
 };
+
+// A long task keeps going by itself at most this many times (each one a new answer, with its own time and one of
+// the day's messages), so it can work for about four minutes in all.
+const KEEP_GOING_MAX = 3;
 
 const SAVE_KEY = "kestrel-ai-chat-v1";
 
@@ -54,24 +60,40 @@ const SAVE_KEY = "kestrel-ai-chat-v1";
 // again mounts a new chat, so the answer is handed to whichever chat is open now, or written into the saved
 // copy when none is. Before (30 Nov 2026) the answer went to the closed chat and was lost, and the saved
 // copy kept the question on "Thinking" forever.
-const bridge: {
+// Each conversation has its own bridge: the main chat, and one per place it is asked from (Lead Brain, a lead...),
+// so a question on Lead Brain never waits for, or lands in, the main chat.
+type Bridge = {
   set: ((fn: (all: Msg[]) => Msg[]) => void) | null;   // the open chat's setMsgs, once its saved copy is back
   setBusy: ((b: boolean) => void) | null;
-  busy: { current: boolean };                           // one question at a time, across chats
+  busy: { current: boolean };                           // one question at a time in this conversation
   running: Set<string>;                                 // answers still being worked out (bot message ids)
-} = { set: null, setBusy: null, busy: { current: false }, running: new Set() };
+};
+const bridges = new Map<string, Bridge>();
+function bridgeFor(key: string): Bridge {
+  let b = bridges.get(key);
+  if (!b) { b = { set: null, setBusy: null, busy: { current: false }, running: new Set() }; bridges.set(key, b); }
+  return b;
+}
 
-function updateSaved(fn: (all: Msg[]) => Msg[]) {
+// This browser's copy: the messages, when they last changed (at, ms) and the saved conversation's id (thread).
+type LocalCopy = { msgs: Msg[]; at?: number; thread?: string | null };
+function updateSaved(key: string, fn: (all: Msg[]) => Msg[]) {
   try {
-    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-    if (saved && Array.isArray(saved.msgs)) localStorage.setItem(SAVE_KEY, JSON.stringify({ msgs: fn(saved.msgs as Msg[]) }));
+    const saved = JSON.parse(localStorage.getItem(key) || "null") as LocalCopy | null;
+    if (saved && Array.isArray(saved.msgs)) localStorage.setItem(key, JSON.stringify({ ...saved, msgs: fn(saved.msgs), at: Date.now() }));
   } catch { /* private window */ }
+}
+
+// The name a saved conversation shows in Kestrel AI → Conversations: its first question.
+function titleOf(msgs: Msg[]): string {
+  const q = msgs.find((m) => m.role === "user" && m.text)?.text ?? "";
+  return q.replace(/\s+/g, " ").trim().slice(0, 120) || "Conversation";
 }
 
 // A saved answer still on "Thinking" that nothing is working on (the page was reloaded or closed mid-answer)
 // becomes a stopped answer with Try again, instead of a timer that counts up forever.
 const STOPPED = "This answer stopped because the page was closed or reloaded. Try again.";
-function settleOrphans(all: Msg[]): Msg[] {
+function settleOrphans(all: Msg[], bridge: Bridge): Msg[] {
   return all.map((m, i) => {
     if (m.role !== "bot" || bridge.running.has(m.id) || (m.phase !== "thinking" && !m.live)) return m;
     const q = all[i - 1]?.role === "user" ? all[i - 1].text : undefined;
@@ -88,7 +110,7 @@ function settleOrphans(all: Msg[]): Msg[] {
 // never returns, a stream that never ends). The route itself stops at about 50s.
 const ANSWER_WATCHDOG_MS = 80_000;
 
-type ChatTheme = "light" | "dark" | "gradient";
+type ChatTheme = "light" | "dark";
 
 const KIND_ICON: Record<Receipt["kind"], string> = {
   leads: "people", replies: "inbox", campaigns: "folder", accounts: "mail",
@@ -123,7 +145,7 @@ const calm = () => typeof window !== "undefined" && window.matchMedia("(prefers-
 // with no work at all.
 function appLook(): ChatTheme {
   const t = document.documentElement.dataset.theme;
-  if (t === "dark" || t === "light" || t === "gradient") return t;
+  if (t === "dark" || t === "light") return t;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
@@ -156,27 +178,13 @@ function GemStar({ size = 9, delay = 0, x = "0px", y = "0px", className }: {
 }
 
 // The Kestrel mark, drawn as ink only (no tile around it). The three feathers
-// are the wing: while Kestrel is thinking or searching, the wing beats. In the
-// Gradient look the mark is painted with the brand gradient, and little motes
-// drift around it.
-function KMark({ size = 20, busy = false, theme = "light" }: { size?: number; busy?: boolean; theme?: ChatTheme }) {
-  // Each mark paints its own gradient, so two marks on one page never fight
-  // over the same gradient.
-  const uid = useId();
-  const gid = `kGrad${uid.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const paint = theme === "gradient" ? `url(#${gid})` : "currentColor";
+// are the wing: while Kestrel is thinking or searching, the wing beats, and
+// little motes drift around it. It takes the text colour of the App's theme.
+function KMark({ size = 20, busy = false }: { size?: number; busy?: boolean; theme?: ChatTheme }) {
+  const paint = "currentColor";
   return (
     <span className={`${styles.kWrap} ${busy ? styles.kBusy : ""}`}>
       <svg className={styles.kmark} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-        {theme === "gradient" ? (
-          <defs>
-            <linearGradient id={gid} x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0%" stopColor="#7EA5DE" />
-              <stop offset="52%" stopColor="#8B5CF6" />
-              <stop offset="100%" stopColor="#F472B6" />
-            </linearGradient>
-          </defs>
-        ) : null}
         <rect {...MARK_PATHS.stem} fill={paint} />
         {MARK_PATHS.feathers.map((f, i) => (
           <path key={f.d} d={f.d} fill={paint} opacity={f.opacity} className={styles.feather} style={{ animationDelay: `${i * 140}ms` }} />
@@ -558,10 +566,23 @@ function Receipts({ receipts }: { receipts: Receipt[] }) {
 // context: where it was asked (Lead Brain, an open lead...). The chat keeps it for the follow-ups too, until New chat.
 export type ChatQuestion = { text: string; id: number; context?: AskContext | null };
 
-export default function AiChat({ question, onAsked }: {
+// A conversation that belongs to one place in the App (Lead Brain, one lead...). It is saved on its own, always
+// sends that place's context, and shows as a compact panel (no Context rail).
+export type ChatPlace = { key: string; context: AskContext; starters?: { q: string; hint: string }[] };
+
+export default function AiChat({ question, onAsked, place, threadId }: {
   question?: ChatQuestion | null;
   onAsked?: () => void;         // called once the question has been sent
+  place?: ChatPlace;
+  threadId?: string | null;     // open this saved conversation (Kestrel AI → Conversations)
 }) {
+  const placeKey = place?.key ?? "main";
+  const saveKey = threadId ? `kestrel-ai-thread-v1:${threadId}` : place ? `kestrel-ai-place-v1:${place.key}` : SAVE_KEY;
+  // The saved conversation (database) this chat writes to; null until the first save, and again after New chat.
+  const savedId = useRef<string | null>(null);
+  // Right after loading, the conversation is already saved: the first change to msgs is the load itself.
+  const skipSave = useRef(true);
+  const bridge = bridgeFor(saveKey);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -583,7 +604,12 @@ export default function AiChat({ question, onAsked }: {
   // when the person scrolls up to read, and taken again when they come back.
   const stick = useRef(true);
   // Where the conversation was started from (see ChatQuestion). Sent with every question of this chat.
-  const where = useRef<AskContext | null>(null);
+  const where = useRef<AskContext | null>(place?.context ?? null);
+  // Phase 4: the next "keep going" round to send (its number), set when an answer ran out of time with work done.
+  const [keepGoing, setKeepGoing] = useState(0);
+  // In a place, the context follows the page (another step clicked, another lead traced).
+  const placeContext = place?.context;
+  useEffect(() => { if (placeContext) where.current = placeContext; }, [placeContext]);
 
   // The App's look. The chat only reads it, so a change in Profile →
   // Appearance reaches the chat too.
@@ -602,13 +628,28 @@ export default function AiChat({ question, onAsked }: {
     };
   }, []);
 
-  // Keep the conversation in this browser.
+  // The conversation comes back from this browser's copy and from the saved one (every device), whichever is newer.
+  // A question handed in waits for this (it is asked only once loaded is true), so it is never wiped by the load.
   useEffect(() => {
-    const t = setTimeout(() => {
-      try {
-        const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-        if (saved && Array.isArray(saved.msgs)) setMsgs(settleOrphans(saved.msgs as Msg[]));
-      } catch { /* private window: start empty */ }
+    const bridge = bridgeFor(saveKey);
+    let alive = true;
+    const t = setTimeout(async () => {
+      let local: LocalCopy | null = null;
+      try { local = JSON.parse(localStorage.getItem(saveKey) || "null") as LocalCopy | null; } catch { /* private window */ }
+      if (local && !Array.isArray(local.msgs)) local = null;
+      const remote = await loadThread(placeKey, threadId);
+      if (!alive) return;
+      const remoteAt = remote ? Date.parse(remote.updated_at) || 0 : 0;
+      let start: Msg[] = local?.msgs ?? [];
+      savedId.current = local?.thread ?? null;
+      // Newer here (an answer that came in after the person left, or New chat): keep it, and save it.
+      skipSave.current = !(local && (local.at ?? 0) > remoteAt + 2_000);
+      if (remote && Array.isArray(remote.msgs) && (threadId || !local || (local.at ?? 0) <= remoteAt + 2_000)) {
+        start = remote.msgs as Msg[];
+        savedId.current = remote.id;
+        skipSave.current = true;
+      }
+      setMsgs(settleOrphans(start, bridge));
       // From now on, answers still being worked out (maybe asked before the person left) land here.
       bridge.set = setMsgs;
       bridge.setBusy = setBusy;
@@ -616,15 +657,39 @@ export default function AiChat({ question, onAsked }: {
       setLoaded(true);
     }, 0);
     return () => {
+      alive = false;
       clearTimeout(t);
       if (bridge.set === setMsgs) bridge.set = null;
       if (bridge.setBusy === setBusy) bridge.setBusy = null;
     };
-  }, []);
+  }, [saveKey, placeKey, threadId]);
+  // Every change is kept in this browser at once, and saved for every device once no answer is still coming in.
   useEffect(() => {
     if (!loaded) return;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ msgs })); } catch { /* private window */ }
-  }, [msgs, loaded]);
+    const skip = skipSave.current;
+    skipSave.current = false;
+    const keep = (at: number) => {
+      try { localStorage.setItem(saveKey, JSON.stringify({ msgs, at, thread: savedId.current })); } catch { /* private window */ }
+    };
+    if (skip) {
+      // Just loaded: keep the copy here, with the time it was saved, so the newer one still wins next time.
+      try {
+        const was = JSON.parse(localStorage.getItem(saveKey) || "null") as LocalCopy | null;
+        keep(was?.at && was.thread === savedId.current ? was.at : Date.now() - 5_000);
+      } catch { /* private window */ }
+      return;
+    }
+    keep(Date.now());
+    if (!msgs.length || msgs.some((m) => m.role === "bot" && (m.phase === "thinking" || m.live))) return;
+    const timer = setTimeout(() => {
+      void saveThread({ id: savedId.current, placeKey, title: titleOf(msgs), context: where.current, msgs }).then((id) => {
+        if (!id) return;
+        savedId.current = id;
+        keep(Date.now());
+      });
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [msgs, loaded, saveKey, placeKey]);
 
   // The conversation follows the newest message, unless the person has
   // scrolled up to read something.
@@ -638,13 +703,14 @@ export default function AiChat({ question, onAsked }: {
   // Goes to whichever chat is open now, or to the saved copy when the person has left Kestrel AI.
   const patch = useCallback((id: string, fn: (m: Msg) => Msg) => {
     const apply = (all: Msg[]) => all.map((m) => (m.id === id ? fn(m) : m));
-    if (bridge.set) bridge.set(apply); else updateSaved(apply);
-  }, []);
+    const bridge = bridgeFor(saveKey);
+    if (bridge.set) bridge.set(apply); else updateSaved(saveKey, apply);
+  }, [saveKey]);
 
   // Asks a question. It says whether the question actually started, so a
   // question that arrives while Kestrel is busy can wait instead of being lost.
   // `replace` (Try again) takes the failed question and answer out first and asks again.
-  const ask = useCallback((question: string, replace?: string[]): boolean => {
+  const ask = useCallback((question: string, replace?: string[], round = 0): boolean => {
     const q = question.trim();
     if (!q || busyRef.current) return false;
     const gone = new Set(replace ?? []);
@@ -665,7 +731,7 @@ export default function AiChat({ question, onAsked }: {
 
     setMsgs((all) => [
       ...all.filter((m) => !gone.has(m.id)),
-      { id: userId, role: "user", text: q, files: sent },
+      { id: userId, role: "user", text: q, files: sent, ...(round ? { auto: true } : {}) },
       { id: botId, role: "bot", phase: "thinking", startedAt: t0, thoughts: [], turn: { steps: [], answer: "", receipts: [], context: { title: "What I am looking at", rows: [] } } },
     ]);
 
@@ -729,6 +795,8 @@ export default function AiChat({ question, onAsked }: {
         }));
         setWritingId(botId);
         idle();
+        // Not finished, but work was done: carry on by itself, while this chat is still open.
+        if (live.more && round < KEEP_GOING_MAX && bridgeFor(saveKey).set) setKeepGoing(round + 1);
         return;
       }
 
@@ -767,7 +835,7 @@ export default function AiChat({ question, onAsked }: {
     })();
 
     return true;
-  }, [patch, files, msgs]);
+  }, [patch, files, msgs, bridge, busyRef, saveKey]);
 
   // A question handed in from the App (the search box at the top) or from the
   // address bar (?q=) is asked once. It waits for the saved conversation to come
@@ -783,6 +851,15 @@ export default function AiChat({ question, onAsked }: {
     askRef.current = ask;
     onAskedRef.current = onAsked;
   });
+  // Sends "keep going" once the finished note is on screen (the chat is free again by then).
+  useEffect(() => {
+    if (!keepGoing) return;
+    const t = setTimeout(() => {
+      setKeepGoing(0);
+      askRef.current(KEEP_GOING_Q, undefined, keepGoing);
+    }, 600);
+    return () => clearTimeout(t);
+  }, [keepGoing]);
   useEffect(() => {
     if (!loaded) return;
     const urlQuestion = () => {
@@ -831,7 +908,8 @@ export default function AiChat({ question, onAsked }: {
   }
 
   function newChat() {
-    where.current = null;
+    where.current = place?.context ?? null;
+    savedId.current = null;   // the next question starts a new saved conversation; the old one stays in Conversations
     setMsgs([]);
     setText("");
     setFiles([]);
@@ -891,7 +969,7 @@ export default function AiChat({ question, onAsked }: {
   );
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page}${place ? ` ${styles.pagePanel}` : ""}`}>
       <div className={styles.body}>
         <main className={styles.main}>
           <div
@@ -908,9 +986,9 @@ export default function AiChat({ question, onAsked }: {
                 <div className={styles.empty}>
                   <div className={styles.emptyMark} aria-hidden="true"><KMark size={30} busy theme={theme} /></div>
                   <h1 className={styles.emptyTitle}>Ask Kestrel</h1>
-                  <p className={styles.emptySub}>Your leads, campaigns, replies and sending — one question away.</p>
+                  <p className={styles.emptySub}>{place ? "About what is on this page. Kestrel reads it for you." : "Your leads, campaigns, replies and sending — one question away."}</p>
                   <div className={styles.starters}>
-                    {STARTERS.map((s) => (
+                    {(place ? place.starters ?? [] : STARTERS).map((s) => (
                       <button type="button" className={styles.starter} key={s.q} onClick={() => ask(s.q)}>
                         <span className={styles.starterQ}>{s.q}</span>
                         <span className={styles.starterHint}>{s.hint}</span>
@@ -921,6 +999,9 @@ export default function AiChat({ question, onAsked }: {
               ) : null}
 
               {msgs.map((m) => {
+                if (m.role === "user" && m.auto) return (
+                  <div className={styles.msgAuto} key={m.id}>Not finished yet, so Kestrel kept working…</div>
+                );
                 if (m.role === "user") return (
                   <div className={styles.msgUser} key={m.id}>
                     <span>{m.text}</span>
@@ -995,7 +1076,7 @@ export default function AiChat({ question, onAsked }: {
                 className={styles.composerInput}
                 rows={1}
                 value={text}
-                placeholder="Ask Kestrel anything, or type / for commands…"
+                placeholder={place ? "Ask about this page…" : "Ask Kestrel anything, or type / for commands…"}
                 aria-label="Ask Kestrel"
                 onChange={(e) => { setText(e.target.value); grow(e.target); }}
                 onKeyDown={(e) => {
@@ -1081,6 +1162,7 @@ export default function AiChat({ question, onAsked }: {
           </div>
         </main>
 
+        {place ? null : <>
         {railOpen ? <div className={styles.scrim} onClick={() => setRailOpen(false)} aria-hidden="true" /> : null}
         <aside className={`${styles.rail} ${railOpen ? styles.railOpen : ""}`} aria-label="Context" data-lenis-prevent>
           <button type="button" className={styles.railClose} onClick={() => setRailOpen(false)} aria-label="Close context">
@@ -1128,6 +1210,7 @@ export default function AiChat({ question, onAsked }: {
             )}
           </div>
         </aside>
+        </>}
       </div>
     </div>
   );

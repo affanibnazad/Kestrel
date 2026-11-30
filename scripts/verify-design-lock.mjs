@@ -249,7 +249,7 @@ async function main() {
     { name: "connections", path: "/app?view=settings&tab=connections", selector: ".u-list-group, .u-group" },
   ];
 
-  const THEMES = ["light", "dark", "gradient"];
+  const THEMES = ["light", "dark"];
   let passed = 0;
   let failed = 0;
 

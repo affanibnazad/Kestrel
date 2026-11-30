@@ -71,7 +71,7 @@ import {
 } from "./graph";
 import styles from "./lead-brain.module.css";
 
-export type LeadBrainTheme = "auto" | "light" | "dark" | "gradient";
+export type LeadBrainTheme = "auto" | "light" | "dark";
 
 type Props = {
   teamId: string | null;
@@ -758,7 +758,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
   useEffect(() => {
     const read = () => {
       const t = document.documentElement.dataset.theme;
-      setShownTheme(t === "dark" || t === "gradient" ? t : "light");
+      setShownTheme(t === "dark" ? "dark" : "light");
     };
     read();
     const watch = new MutationObserver(read);
@@ -827,7 +827,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
       </div>
 
       <div className={styles.themeBar} role="group" aria-label="Theme">
-        {(["light", "dark", "gradient"] as const).map((t) => (
+        {(["light", "dark"] as const).map((t) => (
           <button
             key={t}
             type="button"
@@ -835,7 +835,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
             aria-pressed={shownTheme === t}
             onClick={() => onTheme?.(t)}
           >
-            {t === "light" ? "Light" : t === "dark" ? "Dark" : "Gradient"}
+            {t === "light" ? "Light" : "Dark"}
           </button>
         ))}
       </div>
@@ -946,7 +946,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
             className={styles.chatInput}
             value={ask}
             onChange={(e) => setAsk(e.target.value)}
-            placeholder="Ask Kestrel AI — e.g. “research 40 video agencies in Texas”"
+            placeholder="Ask about this map — e.g. “why did leads fail at Read?”"
             aria-label="Ask Kestrel AI"
           />
           <button type="submit" aria-label="Send" disabled={!ask.trim() || !onAsk}>
