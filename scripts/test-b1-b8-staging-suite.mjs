@@ -37,7 +37,6 @@ async function main() {
     process.exit(1);
   }
 
-  const teamId = authData.user.user_metadata?.team_id || "36d85765-d04c-487a-a515-dc062bd3123a";
 
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });

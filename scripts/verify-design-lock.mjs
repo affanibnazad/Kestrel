@@ -259,7 +259,7 @@ async function main() {
     if (screen.selector) {
       try {
         await page.waitForSelector(screen.selector, { state: "visible", timeout: 15000 });
-      } catch (e) {
+      } catch {
         console.warn(`Selector timeout for ${screen.name}: ${screen.selector}`);
       }
     }

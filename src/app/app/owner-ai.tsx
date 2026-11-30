@@ -177,9 +177,7 @@ export default function OwnerAi({
     }
   }, [demo, toast, onSlotsStatus]);
 
-  useEffect(() => {
-    void load(true);
-  }, [load]);
+  useEffect(() => { Promise.resolve().then(() => load(true)); }, [load]);
 
   function patchSlot(id: AiSlotId, patch: Partial<SlotFormState>) {
     setSlots((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
