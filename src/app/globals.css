@@ -10034,6 +10034,23 @@ main#content:focus {
   width: min(760px, 100%);
 }
 
+/* Ask Kestrel AI on a page: the chat fills the panel, its conversation scrolls inside, the composer stays at the bottom. */
+.drawer.ask-drawer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 16px;
+}
+.ask-head { margin-bottom: 6px; }
+.dr-head-actions { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+.ask-head h2 { font-size: 20px; }
+.ask-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .acct-bar {
   display: flex;
   gap: 10px;

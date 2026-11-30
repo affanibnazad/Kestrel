@@ -54,24 +54,32 @@ const SAVE_KEY = "kestrel-ai-chat-v1";
 // again mounts a new chat, so the answer is handed to whichever chat is open now, or written into the saved
 // copy when none is. Before (30 Nov 2026) the answer went to the closed chat and was lost, and the saved
 // copy kept the question on "Thinking" forever.
-const bridge: {
+// Each conversation has its own bridge: the main chat, and one per place it is asked from (Lead Brain, a lead...),
+// so a question on Lead Brain never waits for, or lands in, the main chat.
+type Bridge = {
   set: ((fn: (all: Msg[]) => Msg[]) => void) | null;   // the open chat's setMsgs, once its saved copy is back
   setBusy: ((b: boolean) => void) | null;
-  busy: { current: boolean };                           // one question at a time, across chats
+  busy: { current: boolean };                           // one question at a time in this conversation
   running: Set<string>;                                 // answers still being worked out (bot message ids)
-} = { set: null, setBusy: null, busy: { current: false }, running: new Set() };
+};
+const bridges = new Map<string, Bridge>();
+function bridgeFor(key: string): Bridge {
+  let b = bridges.get(key);
+  if (!b) { b = { set: null, setBusy: null, busy: { current: false }, running: new Set() }; bridges.set(key, b); }
+  return b;
+}
 
-function updateSaved(fn: (all: Msg[]) => Msg[]) {
+function updateSaved(key: string, fn: (all: Msg[]) => Msg[]) {
   try {
-    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-    if (saved && Array.isArray(saved.msgs)) localStorage.setItem(SAVE_KEY, JSON.stringify({ msgs: fn(saved.msgs as Msg[]) }));
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    if (saved && Array.isArray(saved.msgs)) localStorage.setItem(key, JSON.stringify({ msgs: fn(saved.msgs as Msg[]) }));
   } catch { /* private window */ }
 }
 
 // A saved answer still on "Thinking" that nothing is working on (the page was reloaded or closed mid-answer)
 // becomes a stopped answer with Try again, instead of a timer that counts up forever.
 const STOPPED = "This answer stopped because the page was closed or reloaded. Try again.";
-function settleOrphans(all: Msg[]): Msg[] {
+function settleOrphans(all: Msg[], bridge: Bridge): Msg[] {
   return all.map((m, i) => {
     if (m.role !== "bot" || bridge.running.has(m.id) || (m.phase !== "thinking" && !m.live)) return m;
     const q = all[i - 1]?.role === "user" ? all[i - 1].text : undefined;
@@ -558,10 +566,17 @@ function Receipts({ receipts }: { receipts: Receipt[] }) {
 // context: where it was asked (Lead Brain, an open lead...). The chat keeps it for the follow-ups too, until New chat.
 export type ChatQuestion = { text: string; id: number; context?: AskContext | null };
 
-export default function AiChat({ question, onAsked }: {
+// A conversation that belongs to one place in the App (Lead Brain, one lead...). It is saved on its own, always
+// sends that place's context, and shows as a compact panel (no Context rail).
+export type ChatPlace = { key: string; context: AskContext; starters?: { q: string; hint: string }[] };
+
+export default function AiChat({ question, onAsked, place }: {
   question?: ChatQuestion | null;
   onAsked?: () => void;         // called once the question has been sent
+  place?: ChatPlace;
 }) {
+  const saveKey = place ? `kestrel-ai-place-v1:${place.key}` : SAVE_KEY;
+  const bridge = bridgeFor(saveKey);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -583,7 +598,10 @@ export default function AiChat({ question, onAsked }: {
   // when the person scrolls up to read, and taken again when they come back.
   const stick = useRef(true);
   // Where the conversation was started from (see ChatQuestion). Sent with every question of this chat.
-  const where = useRef<AskContext | null>(null);
+  const where = useRef<AskContext | null>(place?.context ?? null);
+  // In a place, the context follows the page (another step clicked, another lead traced).
+  const placeContext = place?.context;
+  useEffect(() => { if (placeContext) where.current = placeContext; }, [placeContext]);
 
   // The App's look. The chat only reads it, so a change in Profile →
   // Appearance reaches the chat too.
@@ -604,10 +622,11 @@ export default function AiChat({ question, onAsked }: {
 
   // Keep the conversation in this browser.
   useEffect(() => {
+    const bridge = bridgeFor(saveKey);
     const t = setTimeout(() => {
       try {
-        const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-        if (saved && Array.isArray(saved.msgs)) setMsgs(settleOrphans(saved.msgs as Msg[]));
+        const saved = JSON.parse(localStorage.getItem(saveKey) || "null");
+        if (saved && Array.isArray(saved.msgs)) setMsgs(settleOrphans(saved.msgs as Msg[], bridge));
       } catch { /* private window: start empty */ }
       // From now on, answers still being worked out (maybe asked before the person left) land here.
       bridge.set = setMsgs;
@@ -620,11 +639,11 @@ export default function AiChat({ question, onAsked }: {
       if (bridge.set === setMsgs) bridge.set = null;
       if (bridge.setBusy === setBusy) bridge.setBusy = null;
     };
-  }, []);
+  }, [saveKey]);
   useEffect(() => {
     if (!loaded) return;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ msgs })); } catch { /* private window */ }
-  }, [msgs, loaded]);
+    try { localStorage.setItem(saveKey, JSON.stringify({ msgs })); } catch { /* private window */ }
+  }, [msgs, loaded, saveKey]);
 
   // The conversation follows the newest message, unless the person has
   // scrolled up to read something.
@@ -638,8 +657,9 @@ export default function AiChat({ question, onAsked }: {
   // Goes to whichever chat is open now, or to the saved copy when the person has left Kestrel AI.
   const patch = useCallback((id: string, fn: (m: Msg) => Msg) => {
     const apply = (all: Msg[]) => all.map((m) => (m.id === id ? fn(m) : m));
-    if (bridge.set) bridge.set(apply); else updateSaved(apply);
-  }, []);
+    const bridge = bridgeFor(saveKey);
+    if (bridge.set) bridge.set(apply); else updateSaved(saveKey, apply);
+  }, [saveKey]);
 
   // Asks a question. It says whether the question actually started, so a
   // question that arrives while Kestrel is busy can wait instead of being lost.
@@ -767,7 +787,7 @@ export default function AiChat({ question, onAsked }: {
     })();
 
     return true;
-  }, [patch, files, msgs]);
+  }, [patch, files, msgs, bridge, busyRef]);
 
   // A question handed in from the App (the search box at the top) or from the
   // address bar (?q=) is asked once. It waits for the saved conversation to come
@@ -831,7 +851,7 @@ export default function AiChat({ question, onAsked }: {
   }
 
   function newChat() {
-    where.current = null;
+    where.current = place?.context ?? null;
     setMsgs([]);
     setText("");
     setFiles([]);
@@ -891,7 +911,7 @@ export default function AiChat({ question, onAsked }: {
   );
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page}${place ? ` ${styles.pagePanel}` : ""}`}>
       <div className={styles.body}>
         <main className={styles.main}>
           <div
@@ -908,9 +928,9 @@ export default function AiChat({ question, onAsked }: {
                 <div className={styles.empty}>
                   <div className={styles.emptyMark} aria-hidden="true"><KMark size={30} busy theme={theme} /></div>
                   <h1 className={styles.emptyTitle}>Ask Kestrel</h1>
-                  <p className={styles.emptySub}>Your leads, campaigns, replies and sending — one question away.</p>
+                  <p className={styles.emptySub}>{place ? "About what is on this page. Kestrel reads it for you." : "Your leads, campaigns, replies and sending — one question away."}</p>
                   <div className={styles.starters}>
-                    {STARTERS.map((s) => (
+                    {(place ? place.starters ?? [] : STARTERS).map((s) => (
                       <button type="button" className={styles.starter} key={s.q} onClick={() => ask(s.q)}>
                         <span className={styles.starterQ}>{s.q}</span>
                         <span className={styles.starterHint}>{s.hint}</span>
@@ -995,7 +1015,7 @@ export default function AiChat({ question, onAsked }: {
                 className={styles.composerInput}
                 rows={1}
                 value={text}
-                placeholder="Ask Kestrel anything, or type / for commands…"
+                placeholder={place ? "Ask about this page…" : "Ask Kestrel anything, or type / for commands…"}
                 aria-label="Ask Kestrel"
                 onChange={(e) => { setText(e.target.value); grow(e.target); }}
                 onKeyDown={(e) => {
@@ -1081,6 +1101,7 @@ export default function AiChat({ question, onAsked }: {
           </div>
         </main>
 
+        {place ? null : <>
         {railOpen ? <div className={styles.scrim} onClick={() => setRailOpen(false)} aria-hidden="true" /> : null}
         <aside className={`${styles.rail} ${railOpen ? styles.railOpen : ""}`} aria-label="Context" data-lenis-prevent>
           <button type="button" className={styles.railClose} onClick={() => setRailOpen(false)} aria-label="Close context">
@@ -1128,6 +1149,7 @@ export default function AiChat({ question, onAsked }: {
             )}
           </div>
         </aside>
+        </>}
       </div>
     </div>
   );

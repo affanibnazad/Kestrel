@@ -36,6 +36,19 @@ import { parseMoney, type ConvStage } from "@/lib/pipeline";
 import AiView from "./ai-view";
 import AssistantView from "./assistant-view";
 import type { ChatQuestion } from "./assistant-chat";
+import AskPanel, { type AskPlace } from "./ask-panel";
+
+// What to ask first, on each page with its own Kestrel AI panel.
+const BRAIN_STARTERS = [
+  { q: "Where are my leads stuck right now?", hint: "The steps with failed or waiting leads" },
+  { q: "Why did leads fail? Explain it simply.", hint: "The latest failures, in plain words" },
+  { q: "Explain the step I clicked.", hint: "What it does and how it went" },
+];
+const LEAD_STARTERS = [
+  { q: "Is this lead a good fit for my offer? Why?", hint: "Its fit, signals and research" },
+  { q: "What angle should I use with this lead?", hint: "From its research and website" },
+  { q: "What should I do next with this lead?", hint: "Its status and the next step" },
+];
 import ConnectionsKeys from "./connections-keys";
 import SideDrawer from "./side-drawer";
 import { SpamCheckPanel } from "./spam-check";
@@ -290,6 +303,9 @@ export default function AppShell({ email, loading = false, preview = false, acco
   // A question sent from the search box at the top: it opens the AI chat in the
   // App and asks it there. The id keeps two identical questions apart.
   const [chatAsk, setChatAsk] = useState<ChatQuestion | null>(null);
+  // Kestrel AI on the page itself (Lead Brain, a lead): where it was opened, and the question it was opened with.
+  const [askPlace, setAskPlace] = useState<AskPlace | null>(null);
+  const [placeAsk, setPlaceAsk] = useState<ChatQuestion | null>(null);
   const chatAskId = useRef(0);
   // True while the AI chat tab is open: then the App is exactly one screen tall,
   // the conversation scrolls inside the chat and the composer sits at the bottom.
@@ -1217,7 +1233,12 @@ export default function AppShell({ email, loading = false, preview = false, acco
               onApproveLead={(leadId) => approveForOutreach([leadId])}
               theme={look.theme}
               onTheme={(t) => { const l = { ...look, theme: t }; setLook(l); saveLook(l); }}
-              onAsk={(q, at) => { chatAskId.current += 1; setChatAsk({ text: q, id: chatAskId.current, context: { view: "lead-brain", brain_node: at.node, open_lead: at.lead } }); pick("ai"); }}
+              onAsk={(q, at) => {
+                chatAskId.current += 1;
+                const context = { view: "lead-brain", brain_node: at.node, open_lead: at.lead };
+                setAskPlace({ key: "lead-brain", title: "Lead Brain", context, starters: BRAIN_STARTERS });
+                setPlaceAsk({ text: q, id: chatAskId.current, context });
+              }}
             />
           ) : (view === "ai" || view === "assistant") ? <AssistantView account={account} demo={Boolean(demo)} editable={editable} toast={setToast} go={pick} addDnc={addDnc} onChanged={reload} dnc={dnc}
             question={chatAsk} onAsked={() => setChatAsk(null)} onChatFrame={setChatFrame}
@@ -1547,8 +1568,13 @@ export default function AppShell({ email, loading = false, preview = false, acco
           onChange={(patch) => setLeads((all) => all.map((l) => (l.id === openLead ? { ...l, ...patch } : l)))}
           blocked={blocked(leads.find((l) => l.id === openLead)!)} canBlock={canBlock} finding={Boolean(finding)} onFind={() => findEmails([leads.find((l) => l.id === openLead)!])}
           onBlock={async (entry) => { const n = await addDnc([{ entry, reason: "marked in the App" }]); if (n) setToast("Added to Do-not-contact."); }}
-          onSkipCategory={editable && account?.role !== "researcher" ? skipCategory : undefined} />
+          onSkipCategory={editable && account?.role !== "researcher" ? skipCategory : undefined}
+          onAsk={demo ? undefined : () => {
+            const l = leads.find((x) => x.id === openLead);
+            if (l) setAskPlace({ key: `lead:${l.id}`, title: l.name || "This lead", context: { view, open_lead: l.id }, starters: LEAD_STARTERS });
+          }} />
       ) : null}
+      {askPlace ? <AskPanel place={askPlace} question={placeAsk} onAsked={() => setPlaceAsk(null)} onClose={() => { setAskPlace(null); setPlaceAsk(null); }} /> : null}
     </div>
   );
 }

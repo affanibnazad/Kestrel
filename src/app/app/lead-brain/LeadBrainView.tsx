@@ -946,7 +946,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
             className={styles.chatInput}
             value={ask}
             onChange={(e) => setAsk(e.target.value)}
-            placeholder="Ask Kestrel AI — e.g. “research 40 video agencies in Texas”"
+            placeholder="Ask about this map — e.g. “why did leads fail at Read?”"
             aria-label="Ask Kestrel AI"
           />
           <button type="submit" aria-label="Send" disabled={!ask.trim() || !onAsk}>

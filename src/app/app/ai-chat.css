@@ -803,3 +803,10 @@
   .kchat-starter:hover { background: var(--k-hover); }
   .kchat-send:hover:not(:disabled) { opacity: 0.28; }
 }
+
+/* ---------- the ask panel on a page (Lead Brain, a lead): one column, no Context rail ---------- */
+.kchat-pagePanel .kchat-body { grid-template-columns: minmax(0, 1fr); }
+.kchat-page.kchat-pagePanel .kchat-body .kchat-composerBar .kchat-railToggle { display: none !important; }
+.kchat-pagePanel .kchat-starters { grid-template-columns: minmax(0, 1fr); }
+.kchat-pagePanel .kchat-empty { padding-top: 2vh; }
+.kchat-pagePanel .kchat-emptyTitle { font-size: 22px; }

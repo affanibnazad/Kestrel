@@ -44,9 +44,10 @@ type Full = Record<string, unknown> & {
 };
 export type Status = "new" | "kept" | "removed";
 
-export default function LeadPanel({ lead, editable, demo, onClose, onChange, blocked, canBlock, onBlock, finding, onFind, onSkipCategory }: {
+export default function LeadPanel({ lead, editable, demo, onClose, onChange, blocked, canBlock, onBlock, finding, onFind, onSkipCategory, onAsk }: {
   lead: LeadRow; editable: boolean; demo: boolean; onClose: () => void; onChange: (patch: Partial<LeadRow>) => void;
   blocked: boolean; canBlock: boolean; onBlock: (entry: string) => void; finding: boolean; onFind: () => void; onSkipCategory?: (category: string, leadId: string) => void;
+  onAsk?: () => void;   // opens Kestrel AI about this lead, on top of this panel
 }) {
   const [full, setFull] = useState<Full | null>(null);
   const [copied, setCopied] = useState("");
@@ -303,7 +304,10 @@ export default function LeadPanel({ lead, editable, demo, onClose, onChange, blo
               <Socials socials={f.socials ?? lead.socials} max={6} />
             </div>
           </div>
-          <button type="button" className="dr-x" aria-label="Close" onClick={onClose}>×</button>
+          <div className="dr-head-actions">
+            {onAsk ? <button type="button" className="btn small" onClick={onAsk}>Ask AI</button> : null}
+            <button type="button" className="dr-x" aria-label="Close" onClick={onClose}>×</button>
+          </div>
         </header>
 
         <section className="dr-block">
