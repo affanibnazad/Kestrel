@@ -51,7 +51,7 @@ const MASK_CSS = `
   }
 `;
 
-const THEMES = ["light", "dark", "gradient"];
+const THEMES = ["light", "dark"];
 
 const VIEWPORTS = {
   390: { width: 390, height: 844 },

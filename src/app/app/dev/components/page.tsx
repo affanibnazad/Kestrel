@@ -19,8 +19,7 @@ async function AuthenticatedShowcase({
   await connection();
   const searchParams = await searchParamsPromise;
   const rawTheme = searchParams?.theme;
-  const theme: "light" | "dark" | "gradient" =
-    rawTheme === "light" ? "light" : rawTheme === "dark" ? "dark" : "gradient";
+  const theme: "light" | "dark" = rawTheme === "dark" ? "dark" : "light";
 
   const user = await currentUser();
   if (!user) {

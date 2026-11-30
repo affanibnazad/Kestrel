@@ -3,7 +3,7 @@
    The chat is part of the App page, not a page of its own: there is no frame, no title
    bar and no colour wash. It sits on the App's canvas and takes the App's colours from
    the App's own theme tokens (--k-bg, --k-surface, --k-border, --k-text, --k-muted,
-   --k-faint, --k-accent), so Light, Dark and Gradient all match the rest of the App and
+   --k-faint, --k-accent), so Light and Dark both match the rest of the App and
    follow a change of theme without a second switch.
 
    Flat and minimal: 1px solid borders, no floating shadows, no hover lifts, and every
@@ -219,9 +219,8 @@
 
 /* The Kestrel K, drawn as ink only — no tile around it. The three feathers are
    the wing: while Kestrel is thinking or searching, the wing beats a little,
-   one feather after the other, so it looks like it is working. In the Gradient
-   look the mark is painted with the brand gradient (the fill is set in the
-   component), and little motes drift around it. */
+   one feather after the other, so it looks like it is working, and little
+   motes drift around it. */
 .kchat-kWrap {
   position: relative;
   display: inline-flex;
@@ -700,47 +699,6 @@
 .kchat-railItem svg { width: 13px; height: 13px; color: var(--k-accent); flex: none; }
 .kchat-railItemText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kchat-railItem b { font-weight: 500; color: var(--k-text); font-variant-numeric: tabular-nums; }
-
-/* ---------- the Gradient look: the same colours the rest of the App uses ---------- */
-/* The App's canvas is a soft #ECEEF2 with a faint glow at the top; its cards are
-   white with a radiant corner and a 1px line. The chat copies both, so it looks
-   like part of the page rather than a card laid on top of it. */
-:root[data-theme="gradient"] .kchat-starter,
-:root[data-theme="gradient"] .kchat-composer,
-:root[data-theme="gradient"] .kchat-railCard,
-:root[data-theme="gradient"] .kchat-modelBtn,
-:root[data-theme="gradient"] .kchat-newChatBtn,
-:root[data-theme="gradient"] .kchat-ghostBtn {
-  background: radial-gradient(ellipse 65% 55% at 85% 0%, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 45%, transparent 75%), #FFFFFF;
-  border-color: #E2E6EE;
-}
-:root[data-theme="gradient"] .kchat-starter:hover,
-:root[data-theme="gradient"] .kchat-modelBtn:hover,
-:root[data-theme="gradient"] .kchat-newChatBtn:hover:not(:disabled),
-:root[data-theme="gradient"] .kchat-ghostBtn:hover:not(:disabled) {
-  background: radial-gradient(ellipse 65% 55% at 85% 0%, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 45%, transparent 75%), #FAFBFF;
-  border-color: #C7D2FE;
-}
-:root[data-theme="gradient"] .kchat-modelMenu,
-:root[data-theme="gradient"] .kchat-slashMenu {
-  background: #FFFFFF;
-  border-color: #E2E6EE;
-}
-:root[data-theme="gradient"] .kchat-modelItem:hover,
-:root[data-theme="gradient"] .kchat-modelItemOn,
-:root[data-theme="gradient"] .kchat-slashItem:hover { background: #EEF2FF; }
-:root[data-theme="gradient"] .kchat-msgUser {
-  background: linear-gradient(135deg, #4F46E5 0%, #6366F1 50%, #8B5CF6 100%);
-  color: #FFFFFF;
-}
-:root[data-theme="gradient"] .kchat-receipt { background: #EEF2FF; color: #64748B; }
-:root[data-theme="gradient"] .kchat-attachedChip { background: #EEF2FF; color: #3730A3; }
-:root[data-theme="gradient"] .kchat-iconBtnLive { background: #EEF2FF; color: #4F46E5; }
-:root[data-theme="gradient"] .kchat-send {
-  background: linear-gradient(135deg, #4F46E5 0%, #6366F1 50%, #8B5CF6 100%);
-  color: #FFFFFF;
-}
-:root[data-theme="gradient"] .kchat-sparkIcon { color: #6366F1; }
 
 /* ---------- small screens: the rail becomes a sheet ---------- */
 @media (max-width: 980px) {

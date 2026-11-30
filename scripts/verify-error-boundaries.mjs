@@ -140,7 +140,7 @@ async function run() {
     // TEST 4: Theme Compatibility of Error Boundary Elements
     // -------------------------------------------------------------------------
     console.log("\n4. Verifying Error Boundary Theme Compatibility...");
-    for (const theme of ["light", "dark", "gradient"]) {
+    for (const theme of ["light", "dark"]) {
       await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
       const activeTheme = await page.evaluate(() => document.documentElement.dataset.theme);
       assert(activeTheme === theme, `Theme "${theme}" applied smoothly to error layout`);

@@ -63,7 +63,7 @@ async function run() {
     sameSite: "Lax",
   }));
 
-  const themes = ["light", "dark", "gradient"];
+  const themes = ["light", "dark"];
   const viewports = [
     { name: "desktop", width: 1440, height: 900 },
     { name: "mobile", width: 390, height: 844 },
@@ -86,17 +86,17 @@ async function run() {
     await context.close();
   }
 
-  // Also capture the Leads row close-up in gradient theme for side-by-side comparison
+  // Also capture the Leads row close-up in light theme for side-by-side comparison
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addCookies(playwrightCookies);
   const page = await context.newPage();
-  await page.goto("http://localhost:3333/app/dev/components?theme=gradient", { waitUntil: "networkidle" });
+  await page.goto("http://localhost:3333/app/dev/components?theme=light", { waitUntil: "networkidle" });
   await page.waitForTimeout(500);
 
   // Capture lead row section
   const leadRowSection = page.locator("text=Reference Verification: Lead Row").locator("xpath=../..");
-  await leadRowSection.screenshot({ path: path.join(outDir, "dev-leads-row-gradient.png") });
-  console.log("Saved: dev-leads-row-gradient.png");
+  await leadRowSection.screenshot({ path: path.join(outDir, "dev-leads-row-light.png") });
+  console.log("Saved: dev-leads-row-light.png");
 
   // Also open reference HTML file in browser and screenshot its rows for comparison
   const refPage = await context.newPage();
@@ -104,8 +104,8 @@ async function run() {
   await refPage.goto(refPath, { waitUntil: "networkidle" });
   await refPage.waitForTimeout(500);
   const refRows = refPage.locator(".llist");
-  await refRows.screenshot({ path: path.join(outDir, "ref-leads-row-gradient.png") });
-  console.log("Saved: ref-leads-row-gradient.png");
+  await refRows.screenshot({ path: path.join(outDir, "ref-leads-row-light.png") });
+  console.log("Saved: ref-leads-row-light.png");
 
   await browser.close();
   console.log("Screenshots captured successfully.");

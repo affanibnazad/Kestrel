@@ -258,7 +258,7 @@ Every UI modification must comply with the Norven Studio design rules:
 - **Capsule Toggles:** All navigation bars (`.seg`, `.kcamp-tabs`, `.ktabs`, `.int-tabs`, `.kinbox-tabs`) must be smooth rounded capsule containers with active sliding pills. No bottom underlines or horizontal divider lines.
 - **100% Rounded Buttons:** Every button site-wide has `border-radius: 9999px !important;`.
 - **Flat Minimalist:** Zero floating drop shadows (`box-shadow: none`), zero `translateY` hover lifts. Clean 1px solid flat borders.
-- **Four Themes:** Seamless switching across `light` (stone), `dark` (deep slate `#0B0E14`), `gradient` (modern SaaS `#ECEEF2` canvas with radiant headers), and `auto` (OS preference).
+- **Three Themes:** Seamless switching across `light` (stone), `dark` (deep slate `#0B0E14`), and `auto` (OS preference).
 - **Single Outer Outline:** All input bars, search inputs, and dropdowns have exactly one outer line with zero nested inner borders.
 - **Semantic Palette:** `#3B82F6` (accent), `#0EA5A4` (research), `#8B5CF6` (fit), `#D97706` (warning), `#16A34A` (success), `#DC2626` (failure), `#8A8A8A` (neutral).
 

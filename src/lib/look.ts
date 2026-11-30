@@ -1,6 +1,6 @@
 // Appearance (Profile → Appearance): theme, accent colour and reduce motion. Kept in this browser only and applied
 // to <html> when the App opens, so it changes the whole App at once. Pure browser code, no server.
-export type Theme = "auto" | "light" | "dark" | "gradient";
+export type Theme = "auto" | "light" | "dark";
 export type Look = { theme: Theme; accent: string; reduceMotion: boolean };
 export const ACCENTS: [string, string, string][] = [   // id, name, colour (the deep shade is mixed from it)
   ["peri", "Periwinkle", "#7ea5de"], ["blue", "Blue", "#3b82f6"], ["violet", "Violet", "#8b5cf6"],
@@ -13,9 +13,11 @@ export function readLook(): Look {
   try {
     const qTheme = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("theme") : null;
     const v = JSON.parse(localStorage.getItem(KEY) || "{}") as Partial<Look>;
-    const theme = (qTheme && ["auto", "light", "dark", "gradient"].includes(qTheme))
+    // The old "gradient" theme was removed (30 Nov 2026). Anyone who still has it saved (or any other unknown value)
+    // falls back to "auto", which follows the computer's light or dark mode.
+    const theme = (qTheme && ["auto", "light", "dark"].includes(qTheme))
       ? (qTheme as Theme)
-      : (["auto", "light", "dark", "gradient"].includes(String(v.theme)) ? (v.theme as Theme) : "auto");
+      : (["auto", "light", "dark"].includes(String(v.theme)) ? (v.theme as Theme) : "auto");
     return { theme,
       accent: ACCENTS.some((a) => a[0] === v.accent) ? String(v.accent) : "peri", reduceMotion: v.reduceMotion === true };
   } catch { return DEFAULT_LOOK; }
