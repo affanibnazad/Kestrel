@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { checkAdminMfaAccess } from "@/lib/admin-mfa";
 import AdminShell from "./admin-shell";
 
 export const metadata = {
@@ -17,7 +18,10 @@ async function AdminGate() {
   const { data: isAdmin } = await sb.rpc("is_admin");
   if (!isAdmin) redirect("/app");
 
-  return <AdminShell email={user.email ?? ""} />;
+  const mfa = await checkAdminMfaAccess(sb);
+  const mfaGate = !mfa.ok ? mfa.gate : null;
+
+  return <AdminShell email={user.email ?? ""} mfaGate={mfaGate} />;
 }
 
 export default function AdminPage() {

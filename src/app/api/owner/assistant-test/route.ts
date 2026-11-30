@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { checkAdminMfaAccess } from "@/lib/admin-mfa";
 import { serverSecret } from "@/lib/assistant-server";
 import { AUTO, AUTO_ASSISTANT_MODELS } from "@/lib/ai-models";
 import { testKey } from "@/lib/key-test";
@@ -13,8 +14,8 @@ export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const sb = await supabaseServer();
-  const { data: admin } = await sb.rpc("is_admin");
-  if (admin !== true) return NextResponse.json({ error: "Only Kestrel admins can test Kestrel AI's key." }, { status: 403 });
+  const gate = await checkAdminMfaAccess(sb);
+  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
   const secret = serverSecret();
   if (secret.length < 32) return NextResponse.json({ error: "The server secret is missing on Vercel (MAIL_SERVER_SECRET)." }, { status: 503 });
   // Kestrel's ChatGPT, Gemini, OpenRouter, Groq or NVIDIA key (database 034, Groq 047, NVIDIA 056): a free read-only test, the result kept, the models returned.

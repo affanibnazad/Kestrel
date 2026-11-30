@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, randomBytes } from "node:crypto";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { checkAdminMfaAccess } from "@/lib/admin-mfa";
 
 // Owner → Email verifier → Test (database 045, Kestrel admins only). 1. The server answers on https (/health).
 // 2. It checks a made-up Gmail address that cannot exist: "Invalid" proves port 25 works and the secret matches.
@@ -10,8 +11,8 @@ export const maxDuration = 60;
 export async function POST() {
   if (!(await currentUser())) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const sb = await supabaseServer();
-  const { data: admin } = await sb.rpc("is_admin");
-  if (admin !== true) return NextResponse.json({ error: "Only Kestrel admins can test the email verifier." }, { status: 403 });
+  const gate = await checkAdminMfaAccess(sb);
+  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
   const ms = process.env.MAIL_SERVER_SECRET || "";
   if (ms.length < 32) return NextResponse.json({ error: "The server secret is missing on Vercel (MAIL_SERVER_SECRET)." }, { status: 503 });
   const { data, error } = await sb.rpc("verifier_config", { server_secret: ms });

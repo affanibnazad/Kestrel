@@ -1,0 +1,104 @@
+-- 088_admin_mfa.sql
+-- Job 5: Two-step sign-in (Supabase Auth TOTP MFA) for Kestrel platform admins.
+-- Off by default (require_mfa = false). Does NOT modify public.is_admin().
+-- Safe to run more than once. Rollback: 088_admin_mfa_rollback.sql.
+--
+-- Emergency kill switch if an admin loses their authenticator device:
+--   update public.admin_security set require_mfa = false, updated_at = now() where id;
+
+begin;
+
+-- 1. Single-row admin security setting. Never readable/writable directly by anon/authenticated.
+create table if not exists public.admin_security (
+  id          boolean primary key default true check (id),
+  require_mfa boolean not null default false,
+  updated_at  timestamptz not null default now(),
+  updated_by  uuid references auth.users (id) on delete set null
+);
+
+alter table public.admin_security enable row level security;
+revoke all on public.admin_security from public, anon, authenticated;
+
+insert into public.admin_security (id, require_mfa)
+values (true, false)
+on conflict (id) do nothing;
+
+-- 2. Signed-in callers can check whether admin 2-step sign-in is required.
+create or replace function public.admin_mfa_required()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((select require_mfa from public.admin_security where id), false);
+$$;
+
+revoke all on function public.admin_mfa_required() from public, anon;
+grant execute on function public.admin_mfa_required() to authenticated;
+
+-- 3. Only Kestrel admins can change require_mfa, and turning it ON requires an aal2 session
+--    so an admin cannot lock themselves (or other admins) out before verifying TOTP.
+create or replace function public.set_admin_mfa_required(on_flag boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_on  boolean := coalesce(on_flag, false);
+  v_aal text := nullif(trim(coalesce(auth.jwt() ->> 'aal', '')), '');
+begin
+  if not coalesce(public.is_admin(), false) then
+    raise exception 'Only Kestrel admins can change admin two-step settings';
+  end if;
+
+  if v_on and v_aal is distinct from 'aal2' then
+    raise exception 'Verify your 6-digit authenticator code before turning on two-step sign-in';
+  end if;
+
+  insert into public.admin_security (id, require_mfa, updated_at, updated_by)
+  values (true, v_on, now(), auth.uid())
+  on conflict (id) do update
+    set require_mfa = excluded.require_mfa,
+        updated_at  = now(),
+        updated_by  = auth.uid();
+
+  return v_on;
+end;
+$$;
+
+revoke all on function public.set_admin_mfa_required(boolean) from public, anon;
+grant execute on function public.set_admin_mfa_required(boolean) to authenticated;
+
+notify pgrst, 'reload schema';
+
+commit;
+
+-- ============================================================================
+-- Verification SQL checks (run in rolled-back transaction after applying 088):
+--
+-- 1. Non-admin cannot call set_admin_mfa_required:
+--    begin;
+--    set local role authenticated;
+--    select set_config('request.jwt.claims', '{"sub":"<non-admin-uuid>","role":"authenticated","aal":"aal2"}', true);
+--    select public.set_admin_mfa_required(true);
+--    -- Expect ERROR: Only Kestrel admins can change admin two-step settings
+--    rollback;
+--
+-- 2. Turning require_mfa ON from an aal1 session fails:
+--    begin;
+--    set local role authenticated;
+--    select set_config('request.jwt.claims', '{"sub":"<admin-uuid>","role":"authenticated","aal":"aal1"}', true);
+--    select public.set_admin_mfa_required(true);
+--    -- Expect ERROR: Verify your 6-digit authenticator code before turning on two-step sign-in
+--    rollback;
+--
+-- 3. Turning require_mfa ON from an aal2 session succeeds:
+--    begin;
+--    set local role authenticated;
+--    select set_config('request.jwt.claims', '{"sub":"<admin-uuid>","role":"authenticated","aal":"aal2"}', true);
+--    select public.set_admin_mfa_required(true);
+--    select public.admin_mfa_required(); -- returns true
+--    rollback;
+-- ============================================================================

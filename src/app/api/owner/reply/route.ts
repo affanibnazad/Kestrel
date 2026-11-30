@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { checkAdminMfaAccess } from "@/lib/admin-mfa";
 
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/\r/g, "").trim().slice(0, n);
 
@@ -8,8 +9,8 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   const sb = await supabaseServer();
-  const { data: admin } = await sb.rpc("is_admin");
-  if (!admin) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
+  const gate = await checkAdminMfaAccess(sb);
+  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const to = clean(body.to, 200).toLowerCase();

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { checkAdminMfaAccess } from "@/lib/admin-mfa";
 import { createDiscount, deleteDiscount, lemonStore, type LsDiscount } from "@/lib/lemon";
 
 // Owner → Offers (database 046, Kestrel admins only). Saves an offer and makes the matching discount code in Lemon
@@ -20,8 +21,8 @@ const plain = (e: { message: string } | null | undefined) => e?.message || "Some
 export async function POST(req: Request) {
   if (!(await currentUser())) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const sb = await supabaseServer();
-  const { data: admin } = await sb.rpc("is_admin");
-  if (admin !== true) return NextResponse.json({ error: "Only Kestrel admins can change offers." }, { status: 403 });
+  const gate = await checkAdminMfaAccess(sb);
+  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
   const ms = process.env.MAIL_SERVER_SECRET || "";
   const body = await req.json().catch(() => ({})) as Body;
 

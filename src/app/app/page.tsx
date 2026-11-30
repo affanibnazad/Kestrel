@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { checkAdminMfaAccess, type AdminMfaGateState } from "@/lib/admin-mfa";
 import ClientAppShell from "./client-app";
 import type { Account } from "./shell";
 import { EXAMPLE_LEADS, toRow, type LeadRow } from "@/lib/leads";
@@ -71,7 +72,8 @@ async function SignedIn({ searchParams }: { searchParams: PageProps<"/app">["sea
 
   // 1. Authenticated user: Load real workspace, pass demo=undefined so real leads load from database
   if (user) {
-    const { data, error } = await (await supabaseServer()).rpc("my_account");
+    const sb = await supabaseServer();
+    const { data, error } = await sb.rpc("my_account");
     if (error || !data) {
       return (
         <main className="app" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100vh", padding: "24px", fontFamily: "var(--font-sf-pro, -apple-system, BlinkMacSystemFont, sans-serif)" }}>
@@ -89,7 +91,14 @@ async function SignedIn({ searchParams }: { searchParams: PageProps<"/app">["sea
       );
     }
     const account = data as Account;
-    return <ClientAppShell initialView={initialView} email={user.email ?? ""} account={account} demo={undefined} isDemoMode={false} />;
+    let adminMfaGate: AdminMfaGateState | null = null;
+    if (account.is_admin) {
+      const mfa = await checkAdminMfaAccess(sb);
+      if (!mfa.ok && mfa.gate && mfa.gate.status !== "allow") {
+        adminMfaGate = mfa.gate;
+      }
+    }
+    return <ClientAppShell initialView={initialView} email={user.email ?? ""} account={account} demo={undefined} isDemoMode={false} adminMfaGate={adminMfaGate} />;
   }
 
   // 2. Unauthenticated with explicit demo mode requested:
