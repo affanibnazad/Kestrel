@@ -65,7 +65,7 @@ async function main() {
   await context.addCookies(playwrightCookies);
 
   const refPath = "file://" + path.resolve("docs/ui-reference/app-shell.html");
-  const themes = ["light", "dark", "gradient"];
+  const themes = ["light", "dark"];
 
   for (const theme of themes) {
     console.log(`\n--- Capturing Theme: ${theme.toUpperCase()} ---`);

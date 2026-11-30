@@ -1098,7 +1098,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
                 <div style={{ marginTop: 28, maxWidth: 480 }}>
                   <div className="group-label u-group-label" style={{ marginBottom: 12 }}>Theme</div>
                   <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                    {(["light", "dark", "gradient"] as const).map((t) => (
+                    {(["light", "dark"] as const).map((t) => (
                       <Button
                         key={t}
                         type="button"
@@ -1110,7 +1110,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
                           saveLook(l);
                         }}
                       >
-                        {t === "light" ? "Light" : t === "dark" ? "Dark" : "Gradient"}
+                        {t === "light" ? "Light" : "Dark"}
                       </Button>
                     ))}
                   </div>
@@ -1897,7 +1897,7 @@ function ProfileView({ account, email }: { account: Account | null; email: strin
           <b>Appearance <Tip text="How the App looks on this computer. Saved in this browser only." /></b>
           <div className="in"><span>Theme</span>
             <div className="seg" role="radiogroup" aria-label="Theme">
-              {([["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"], ["gradient", "SaaS Gradient"]] as const).map(([id, name]) => (
+              {([["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"]] as const).map(([id, name]) => (
                 <button key={id} type="button" role="radio" aria-checked={look.theme === id} className={look.theme === id ? "on" : ""} onClick={() => changeLook({ theme: id })}>{name}</button>
               ))}
             </div></div>

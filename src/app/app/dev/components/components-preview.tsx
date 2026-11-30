@@ -37,12 +37,12 @@ import {
 import { GLYPH } from "@/app/app/biz";
 
 export default function ComponentsPreview({
-  initialTheme = "gradient",
+  initialTheme = "light",
 }: {
   userEmail?: string;
-  initialTheme?: "light" | "dark" | "gradient";
+  initialTheme?: "light" | "dark";
 }) {
-  const [currentTheme, setCurrentTheme] = useState<"light" | "dark" | "gradient">(initialTheme);
+  const [currentTheme, setCurrentTheme] = useState<"light" | "dark">(initialTheme);
   const [activeTab, setActiveTab] = useState("all");
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [checkboxVal, setCheckboxVal] = useState(true);
@@ -124,7 +124,7 @@ export default function ComponentsPreview({
             <span style={{ fontSize: 13, color: "var(--ds-text-muted)", marginRight: 4 }}>
               Theme:
             </span>
-            {(["light", "dark", "gradient"] as const).map((t) => (
+            {(["light", "dark"] as const).map((t) => (
               <Button
                 key={t}
                 variant={currentTheme === t ? "main" : "secondary"}

@@ -46,7 +46,6 @@ All tab selectors and filter bars must be rendered as **rounded capsule toggle s
 |---|---|---|---|---|
 | **Light** | Warm stone `#F9F9F8` | `#FFFFFF` | `#1F1E1C` | `#3B82F6` |
 | **Dark** | Pure deep slate `#0B0E14` | `#141822` | `#F3F4F6` | `#3B82F6` |
-| **Gradient (SaaS)** | Modern grayish `#ECEEF2` | White body + multi-color radiant top mesh | `#0F172A` | `#6366F1` / `#8B5CF6` |
 | **Auto** | Matches OS preference | Matches OS preference | Matches OS preference | Dynamic |
 
 ---
