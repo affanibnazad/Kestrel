@@ -1,7 +1,7 @@
 "use client";
 
 import { DialogHost, askConfirm, askText } from "@/components/dialog";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Brand,
   Line,
@@ -36,6 +36,72 @@ import { parseMoney, type ConvStage } from "@/lib/pipeline";
 import AiView from "./ai-view";
 import AssistantView from "./assistant-view";
 import type { ChatQuestion } from "./assistant-chat";
+import AskPanel, { type AskPlace } from "./ask-panel";
+import { getAskFocus, subscribeAskFocus, type AskFocus } from "@/lib/ask-focus";
+import { ASSISTANT_PAGES } from "@/lib/assistant";
+
+// What to ask first, on each page with its own Kestrel AI panel.
+const BRAIN_STARTERS = [
+  { q: "Where are my leads stuck right now?", hint: "The steps with failed or waiting leads" },
+  { q: "Why did leads fail? Explain it simply.", hint: "The latest failures, in plain words" },
+  { q: "Explain the step I clicked.", hint: "What it does and how it went" },
+];
+// The top bar's Ask on any other page: the panel opens on that page, about what is open there.
+function pagePlace(view: string, openLead: string | null, picked: string[], f: AskFocus, leadName?: string): AskPlace {
+  const page = ASSISTANT_PAGES[view] ?? (view.startsWith("list:") ? "Lead list" : "This page");
+  const context = { view, open_lead: openLead, selected: picked.slice(0, 50), campaign_id: f.campaign_id ?? null, conversation_id: f.conversation_id ?? null };
+  if (openLead) return { key: `lead:${openLead}`, title: leadName || "This lead", context, starters: LEAD_STARTERS };
+  if (view === "campaigns" && f.campaign_id) return { key: `campaign:${f.campaign_id}`, title: "This campaign", context, starters: PAGE_STARTERS.campaign };
+  if (view === "inbox" && f.conversation_id) return { key: `reply:${f.conversation_id}`, title: "This reply", context, starters: PAGE_STARTERS.reply };
+  return { key: `page:${view}`, title: page, context, starters: PAGE_STARTERS[view] ?? (view === "all" || view.startsWith("list:") ? PAGE_STARTERS.all : []) };
+}
+const PAGE_STARTERS: Record<string, { q: string; hint: string }[]> = {
+  all: [
+    { q: "Which of these leads should I contact first?", hint: "Your selected leads, or the best ones" },
+    { q: "Why are so many leads a Maybe?", hint: "What holds them back" },
+  ],
+  campaigns: [
+    { q: "How are my campaigns doing?", hint: "Sent, opened, replied, bounced" },
+    { q: "Which campaign needs attention?", hint: "The one that is stuck or failing" },
+  ],
+  campaign: [
+    { q: "How is this campaign doing?", hint: "Its numbers, step by step" },
+    { q: "Why are replies low here?", hint: "What to change first" },
+  ],
+  inbox: [
+    { q: "Which replies need an answer first?", hint: "Waiting the longest, or the hottest" },
+    { q: "Summarise today's replies.", hint: "Who wrote and what they want" },
+  ],
+  reply: [
+    { q: "What does this person want?", hint: "Their reply in plain words" },
+    { q: "How should I answer this reply?", hint: "The next step and what to say" },
+  ],
+  sequences: [
+    { q: "Which sequence works best?", hint: "From your campaign numbers" },
+    { q: "How can I make my first email better?", hint: "Shorter, clearer, one ask" },
+  ],
+  mailboxes: [
+    { q: "Are my email accounts healthy?", hint: "Limits, bounces and warm-up" },
+    { q: "How many emails can I send a day?", hint: "Across all accounts" },
+  ],
+  analytics: [
+    { q: "What changed this week?", hint: "The numbers that moved" },
+    { q: "Where do I lose the most leads?", hint: "The biggest drop in the funnel" },
+  ],
+  pipeline: [
+    { q: "Where is my pipeline stuck?", hint: "The stage with the most waiting" },
+    { q: "What should I do today?", hint: "The next steps that matter most" },
+  ],
+  home: [
+    { q: "What should I do today?", hint: "The next steps that matter most" },
+    { q: "How is my outreach going?", hint: "A short summary" },
+  ],
+};
+const LEAD_STARTERS = [
+  { q: "Is this lead a good fit for my offer? Why?", hint: "Its fit, signals and research" },
+  { q: "What angle should I use with this lead?", hint: "From its research and website" },
+  { q: "What should I do next with this lead?", hint: "Its status and the next step" },
+];
 import ConnectionsKeys from "./connections-keys";
 import SideDrawer from "./side-drawer";
 import { SpamCheckPanel } from "./spam-check";
@@ -291,6 +357,14 @@ export default function AppShell({ email, loading = false, preview = false, acco
   // A question sent from the search box at the top: it opens the AI chat in the
   // App and asks it there. The id keeps two identical questions apart.
   const [chatAsk, setChatAsk] = useState<ChatQuestion | null>(null);
+  // Kestrel AI on the page itself (Lead Brain, a lead): where it was opened, and the question it was opened with.
+  const [askOpen, setAskOpen] = useState(false);
+  const [placeAsk, setPlaceAsk] = useState<ChatQuestion | null>(null);
+  // A lead the panel was opened about (its Ask AI button), kept while you stay on that page.
+  const [askLead, setAskLead] = useState<{ id: string; view: string } | null>(null);
+  // On Lead Brain: the step clicked and the lead traced when the last question was asked.
+  const [brainAt, setBrainAt] = useState<{ node: string | null; lead: string | null }>({ node: null, lead: null });
+  const askFocus = useSyncExternalStore(subscribeAskFocus, getAskFocus, getAskFocus);
   const chatAskId = useRef(0);
   // True while the AI chat tab is open: then the App is exactly one screen tall,
   // the conversation scrolls inside the chat and the composer sits at the bottom.
@@ -305,6 +379,17 @@ export default function AppShell({ email, loading = false, preview = false, acco
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [views, setViews] = useState<SavedView[]>([]);
   const [openLead, setOpenLead] = useState<string | null>(null);
+  // Kestrel AI on the page: what it is about follows the page (the open campaign, reply or lead), so it never
+  // has to be told again. On the Kestrel AI page itself there is no panel: that page is the chat.
+  const leadForAsk = askLead && askLead.view === view ? askLead.id : openLead;
+  const askPlace: AskPlace | null = !askOpen || view === "ai" || view === "assistant" ? null
+    : view === "lead-brain" ? { key: "lead-brain", title: "Lead Brain", context: { view: "lead-brain", brain_node: brainAt.node, open_lead: brainAt.lead }, starters: BRAIN_STARTERS }
+      : pagePlace(view, leadForAsk, [...picked], askFocus, leads.find((l) => l.id === leadForAsk)?.name ?? undefined);
+  const askOnPage = useCallback((q?: string) => {
+    setAskOpen(true);
+    if (q) { chatAskId.current += 1; setPlaceAsk({ text: q, id: chatAskId.current }); }
+  }, []);
+  const closeAsk = useCallback(() => { setAskOpen(false); setPlaceAsk(null); setAskLead(null); }, []);
   const [spam, setSpam] = useState<{ subject: string; body: string; mode?: "email" | "template" | "reply"; sent?: boolean } | null>(null);
   // Kestrel creators (database 040) get a "Creator" page with their own numbers. Before 040 the check fails quietly.
   const [isCreator, setIsCreator] = useState(false);
@@ -1001,6 +1086,14 @@ export default function AppShell({ email, loading = false, preview = false, acco
                 onClick: () => pick("ai"),
                 ariaCurrent: view === "ai" || view === "assistant",
               },
+              // Kestrel AI beside the page you are on (opens and closes the right-hand column).
+              ...(view === "ai" || view === "assistant" ? [] : [{
+                id: "ask-here",
+                label: askOpen ? "Close AI panel" : "Ask AI on this page",
+                icon: <Line name="sparkle" />,
+                onClick: () => (askOpen ? closeAsk() : askOnPage()),
+                ariaCurrent: askOpen,
+              }]),
               {
                 id: "tasks",
                 label: "Tasks",
@@ -1180,10 +1273,14 @@ export default function AppShell({ email, loading = false, preview = false, acco
             e.preventDefault();
             const q = (e.currentTarget.elements.namedItem("q") as HTMLInputElement).value;
             if (q.trim()) {
-              chatAskId.current += 1;
-              setChatAsk({ text: q.trim(), id: chatAskId.current, context: { view, open_lead: openLead } });
               setSearchQ("");
-              pick("ai");
+              // On the chat page the question goes to the main chat. Everywhere else it is answered on the page,
+              // about what is open there.
+              if (view === "ai" || view === "assistant") {
+                chatAskId.current += 1;
+                setChatAsk({ text: q.trim(), id: chatAskId.current, context: { view, open_lead: openLead } });
+                pick("ai");
+              } else askOnPage(q.trim());
             }
           }}>
             <Line name="sparkle" />
@@ -1218,7 +1315,13 @@ export default function AppShell({ email, loading = false, preview = false, acco
               onApproveLead={(leadId) => approveForOutreach([leadId])}
               theme={look.theme}
               onTheme={(t) => { const l = { ...look, theme: t }; setLook(l); saveLook(l); }}
-              onAsk={(q, at) => { chatAskId.current += 1; setChatAsk({ text: q, id: chatAskId.current, context: { view: "lead-brain", brain_node: at.node, open_lead: at.lead } }); pick("ai"); }}
+              onAsk={(q, at) => {
+                const context = { view: "lead-brain", brain_node: at.node, open_lead: at.lead };
+                setBrainAt(at);
+                setAskOpen(true);
+                chatAskId.current += 1;
+                setPlaceAsk({ text: q, id: chatAskId.current, context });
+              }}
             />
           ) : (view === "ai" || view === "assistant") ? <AssistantView account={account} demo={Boolean(demo)} editable={editable} toast={setToast} go={pick} addDnc={addDnc} onChanged={reload} dnc={dnc}
             question={chatAsk} onAsked={() => setChatAsk(null)} onChatFrame={setChatFrame}
@@ -1535,6 +1638,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
         </ViewErrorBoundary>
       </main>
       )}
+      {askPlace ? <AskPanel place={askPlace} question={placeAsk} onAsked={() => setPlaceAsk(null)} onClose={closeAsk} /> : null}
       {review?.length ? (
         <Review list={review} editable={editable} demo={Boolean(demo)}
           onChange={(id, patch) => setLeads((all) => all.map((l) => (l.id === id ? { ...l, ...patch } : l)))}
@@ -1548,8 +1652,13 @@ export default function AppShell({ email, loading = false, preview = false, acco
           onChange={(patch) => setLeads((all) => all.map((l) => (l.id === openLead ? { ...l, ...patch } : l)))}
           blocked={blocked(leads.find((l) => l.id === openLead)!)} canBlock={canBlock} finding={Boolean(finding)} onFind={() => findEmails([leads.find((l) => l.id === openLead)!])}
           onBlock={async (entry) => { const n = await addDnc([{ entry, reason: "marked in the App" }]); if (n) setToast("Added to Do-not-contact."); }}
-          onSkipCategory={editable && account?.role !== "researcher" ? skipCategory : undefined} />
+          onSkipCategory={editable && account?.role !== "researcher" ? skipCategory : undefined}
+          onAsk={demo ? undefined : () => {
+            // The lead panel closes and Kestrel AI opens beside the page, about this lead.
+            if (openLead) { setAskLead({ id: openLead, view }); setAskOpen(true); setOpenLead(null); }
+          }} />
       ) : null}
+
     </div>
   );
 }

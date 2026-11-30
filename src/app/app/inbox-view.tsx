@@ -9,6 +9,7 @@ import { BizAvatar, siteOfEmail } from "./biz";
 import { LABEL_NAME, LABEL_TONE, isLabel, type Label } from "@/lib/inbox";
 import { useAlertsSetting } from "./reply-alerts";
 import ReplyBox from "./reply-box";
+import { setAskFocus } from "@/lib/ask-focus";
 
 // Replies → Modern 2-card inbox layout matching the reference UI:
 // Card 1 (Left): Pill search + filter, Segmented tabs [All Mails | Unread | Archive], rich conversation list with avatars, bold subjects, snippets, tags and star.
@@ -195,6 +196,8 @@ export default function InboxView({ account, demo, editable, toast }: { account:
   const rows = scoped.filter((x) => test(filter, x)).sort((a, b) => Number(b.waiting) - Number(a.waiting) || String(b.last).localeCompare(String(a.last)));
   const n = (f: Filter) => scoped.filter((x) => test(f, x)).length;
   const open = all.find((x) => x.c.id === pick) ?? null;
+  // Kestrel AI's panel on this page talks about the reply that is open.
+  useEffect(() => { setAskFocus({ conversation_id: pick || null }); return () => setAskFocus({ conversation_id: null }); }, [pick]);
   const answerable = open?.reps.find((r) => r.kind === "reply") ?? null;
 
   const firstId = rows[0]?.c.id ?? "";

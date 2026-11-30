@@ -7,6 +7,7 @@ import type { LeadRow } from "@/lib/leads";
 import { MAILBOX_COLUMNS, type Mailbox } from "@/lib/mail";
 import { CAMPAIGN_COLUMNS, CAMPAIGN_COLUMNS_M2, CAMPAIGN_COLUMNS_M3, STATUS_NAMES, TIME_ZONES, rate, testOk, type BoxToday, type Campaign, type CampaignLeadStatus, type CampaignStatus } from "@/lib/campaign";
 import { cleanSteps } from "@/lib/sequence";
+import { setAskFocus } from "@/lib/ask-focus";
 import CampaignDetail, { type Count, type Draft, type Seq } from "./campaign-detail";
 
 // Mail → Campaigns, organised like the leading tools: a list with each campaign's progress and replies; click one for
@@ -49,6 +50,8 @@ export default function CampaignsView({ account, leads, demo, editable, toast, b
     setOpenState(id);
     try { const u = new URL(location.href); if (id) u.searchParams.set("c", id); else u.searchParams.delete("c"); history.pushState(null, "", `${u.pathname}${u.search}`); } catch { /* fine */ }
   }, []);
+  // Kestrel AI's panel on this page talks about the campaign that is open.
+  useEffect(() => { setAskFocus({ campaign_id: open }); return () => setAskFocus({ campaign_id: null }); }, [open]);
   // Tell the sidebar which campaign was opened, so it can show it under "Recent".
   useEffect(() => {
     if (!open) return;
