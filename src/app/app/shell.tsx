@@ -40,6 +40,7 @@ import ConnectionsKeys from "./connections-keys";
 import SideDrawer from "./side-drawer";
 import { SpamCheckPanel } from "./spam-check";
 import OwnerView from "./owner-view";
+import PrivacyDataView from "./privacy-data-view";
 import CreatorPage from "./creator-page";
 import McpView from "./mcp-view";
 import Review from "./review";
@@ -1132,7 +1133,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
             ) : settingsTab === "notifications" ? (
               <EmptyState title="Notifications" description="Notification preferences coming soon." />
             ) : settingsTab === "privacy" ? (
-              <EmptyState title="Privacy and data" description="Privacy and data controls coming soon." />
+              <PrivacyDataView account={account} demo={Boolean(demo) || isDemoMode} toast={setToast} />
             ) : null}
           </SettingsShell>
         </div>
