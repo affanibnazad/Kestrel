@@ -57,6 +57,14 @@ begin
     raise exception 'Verify your 6-digit authenticator code before turning on two-step sign-in';
   end if;
 
+  -- Turning it OFF while it is ON also needs aal2. Otherwise someone with only an admin's
+  -- password could switch the requirement off and walk past it. A lost authenticator is
+  -- handled by the SQL kill switch at the top of this file, not by this function.
+  if not v_on and coalesce((select require_mfa from public.admin_security where id), false)
+     and v_aal is distinct from 'aal2' then
+    raise exception 'Verify your 6-digit authenticator code before turning off two-step sign-in';
+  end if;
+
   insert into public.admin_security (id, require_mfa, updated_at, updated_by)
   values (true, v_on, now(), auth.uid())
   on conflict (id) do update
@@ -100,5 +108,14 @@ commit;
 --    select set_config('request.jwt.claims', '{"sub":"<admin-uuid>","role":"authenticated","aal":"aal2"}', true);
 --    select public.set_admin_mfa_required(true);
 --    select public.admin_mfa_required(); -- returns true
+--    rollback;
+--
+-- 4. With require_mfa ON, turning it OFF from an aal1 session fails:
+--    begin;
+--    update public.admin_security set require_mfa = true where id;
+--    set local role authenticated;
+--    select set_config('request.jwt.claims', '{"sub":"<admin-uuid>","role":"authenticated","aal":"aal1"}', true);
+--    select public.set_admin_mfa_required(false);
+--    -- Expect ERROR: Verify your 6-digit authenticator code before turning off two-step sign-in
 --    rollback;
 -- ============================================================================
