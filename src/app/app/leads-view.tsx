@@ -1,10 +1,31 @@
 "use client";
 
-import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { Globe } from "lucide-react";
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import {
+  Bot,
+  Briefcase,
+  ChevronDown,
+  Code2,
+  Globe,
+  Mail,
+  Megaphone,
+  MoreHorizontal,
+  Palette,
+  Phone,
+  Search,
+  Video,
+} from "lucide-react";
 import { Line } from "@/components/ui";
 import { LEADS_DRAG, placeOf, type LeadRow } from "@/lib/leads";
 import { BizAvatar, Socials, siteOfEmail } from "./biz";
+
+export type OfferLite = {
+  id: string;
+  name: string;
+  service_type?: string | null;
+};
+
+type ApprovalState = "approved" | "review" | "rejected";
 
 // Page buttons to show: first, last, and two either side of the current one; -1 = a gap (…).
 function pageList(page: number, pages: number) {
@@ -12,6 +33,51 @@ function pageList(page: number, pages: number) {
   for (let i = 0; i < pages; i++) if (i === 0 || i === pages - 1 || Math.abs(i - page) <= 2) out.push(i); else if (out[out.length - 1] !== -1) out.push(-1);
   return out;
 }
+
+function approvalOf(l: LeadRow): ApprovalState {
+  if (l.status === "removed") return "rejected";
+  if (l.outreach_approved) return "approved";
+  return "review";
+}
+
+function resolveOfferForLead(
+  l: LeadRow,
+  offers: OfferLite[],
+  defaultOfferId: string | null
+): { name: string; serviceType: string | null } | null {
+  if (l.matched_service_id) {
+    const matched = offers.find((o) => o.id === l.matched_service_id);
+    if (matched) return { name: matched.name, serviceType: matched.service_type ?? null };
+  }
+  if (l.matched_service_name) {
+    const byName = offers.find((o) => o.name === l.matched_service_name);
+    return { name: byName?.name ?? l.matched_service_name, serviceType: byName?.service_type ?? null };
+  }
+  if (l.verdict === "Good" || l.verdict === "Maybe") {
+    const def = (defaultOfferId ? offers.find((o) => o.id === defaultOfferId) : null) ?? (offers.length === 1 ? offers[0] : null);
+    if (def) return { name: def.name, serviceType: def.service_type ?? null };
+  }
+  return null;
+}
+
+function OfferIcon({ serviceType, offerName }: { serviceType: string | null; offerName: string }) {
+  const key = `${serviceType ?? ""} ${offerName}`.toLowerCase();
+  if (/video|clip|motion|reel|youtube|film/.test(key)) return <Video size={16} strokeWidth={1.6} aria-hidden="true" />;
+  if (/web|app|dev|saas|software|next|code/.test(key)) return <Code2 size={16} strokeWidth={1.6} aria-hidden="true" />;
+  if (/design|brand|creative|ui|ux/.test(key)) return <Palette size={16} strokeWidth={1.6} aria-hidden="true" />;
+  if (/seo|content|copy|writing|email/.test(key)) return <Search size={16} strokeWidth={1.6} aria-hidden="true" />;
+  if (/ad|paid|social|media|pr|market/.test(key)) return <Megaphone size={16} strokeWidth={1.6} aria-hidden="true" />;
+  if (/auto|ai|bot/.test(key)) return <Bot size={16} strokeWidth={1.6} aria-hidden="true" />;
+  return <Briefcase size={16} strokeWidth={1.6} aria-hidden="true" />;
+}
+
+const APPROVAL_META: Record<ApprovalState, { label: string; cls: string }> = {
+  approved: { label: "Approved", cls: "a-approved" },
+  review: { label: "Review", cls: "a-review" },
+  rejected: { label: "Rejected", cls: "a-rejected" },
+};
+
+const APPROVAL_OPTIONS: ApprovalState[] = ["approved", "review", "rejected"];
 
 export type LeadsViewProps = {
   title: string;
@@ -71,6 +137,9 @@ export type LeadsViewProps = {
   page: number;
   pages: number;
   goPage: (n: number) => void;
+  offers?: OfferLite[];
+  defaultOfferId?: string | null;
+  setLeadApproval: (lead: LeadRow, next: ApprovalState) => Promise<boolean>;
 };
 
 export default function LeadsView({
@@ -121,20 +190,70 @@ export default function LeadsView({
   page,
   pages,
   goPage,
+  offers = [],
+  defaultOfferId = null,
+  setLeadApproval,
 }: LeadsViewProps) {
+  const [openMenu, setOpenMenu] = useState<{ id: string; kind: "approval" | "more" } | null>(null);
+  const [busyApprovalId, setBusyApprovalId] = useState<string | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onDocClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest(".klead-apw, .klead-morew")) return;
+      setOpenMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openMenu]);
+
+  async function handleChooseApproval(l: LeadRow, next: ApprovalState) {
+    setOpenMenu(null);
+    if (!editable || busyApprovalId) return;
+    const current = approvalOf(l);
+    if (current === next) return;
+    setBusyApprovalId(l.id);
+    try {
+      await setLeadApproval(l, next);
+    } finally {
+      setBusyApprovalId(null);
+    }
+  }
+
   return (
-    // Design v2: Leads laid out exactly like the Flower kit's "E-Commerce - Orders V.1".
     <div className="kpage">
       <header className="khead">
-        <h1>{title}</h1>
-        <details className="kdrop kdrop-right">
-          <summary className="kbtn"><Line name="down" /> Export <i className="kcaret" aria-hidden="true" /></summary>
-          <div className="kmenu" onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}>
-            <button type="button" disabled={!shown.length} onClick={exportCsv}>{picked.size ? `Export ${picked.size} selected (CSV)` : `Export ${shown.length.toLocaleString()} leads (CSV)`}</button>
-            <button type="button" onClick={saveView}>Save this view in the menu</button>
-            <button type="button" onClick={async () => { const id = await newList(); if (id) pick(`list:${id}`); }}>New list</button>
-          </div>
-        </details>
+        <div>
+          <h1>{title}</h1>
+          <p className="khead-sub">Every business you collected. Click a lead to open its details.</p>
+        </div>
+        <div className="klead-head-btns">
+          <button
+            type="button"
+            className="kbtn"
+            disabled={!shown.length}
+            onClick={() => setReview((picked.size ? shown.filter((l) => picked.has(l.id)) : shown).slice(0, 2000))}
+          >
+            Review one by one
+          </button>
+          <details className="kdrop kdrop-right">
+            <summary className="kbtn"><Line name="down" /> Export <i className="kcaret" aria-hidden="true" /></summary>
+            <div className="kmenu" onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}>
+              <button type="button" disabled={!shown.length} onClick={exportCsv}>{picked.size ? `Export ${picked.size} selected (CSV)` : `Export ${shown.length.toLocaleString()} leads (CSV)`}</button>
+              <button type="button" onClick={saveView}>Save this view in the menu</button>
+              <button type="button" onClick={async () => { const id = await newList(); if (id) pick(`list:${id}`); }}>New list</button>
+            </div>
+          </details>
+        </div>
       </header>
       {accountId && !demo && !loaded && !loadError ? <p className="plan-msg" role="status">Loading your leads…{leads.length ? ` ${leads.length.toLocaleString()} so far.` : ""}</p> : null}
       {loadError ? <p className="plan-msg lock-msg" role="alert">Your leads did not load (the database answered: “{loadError.slice(0, 160)}”). Nothing is lost. <button type="button" className="link-btn" onClick={reload}>Try again</button></p> : null}
@@ -149,7 +268,7 @@ export default function LeadsView({
         <div className="kcard-tools">
           <label className="kinput">
             <Line name="search" />
-            <input type="search" placeholder="Search leads..." aria-label="Search leads" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input type="search" placeholder="Search leads" aria-label="Search leads" value={query} onChange={(e) => setQuery(e.target.value)} />
             <button type="button" className={`kinput-btn${kitFilters ? " on" : ""}`} aria-label="Filters" aria-expanded={kitFilters} onClick={() => setKitFilters(!kitFilters)}><Line name="sliders" /></button>
           </label>
           <details className="kdrop kdrop-right">
@@ -181,8 +300,25 @@ export default function LeadsView({
           </details>
         </div>
         {kitFilters ? <div className="kfilters">{filterBar}</div> : null}
+        {picked.size > 0 ? (
+          <div className="klead-bulk" role="region" aria-label="Selected leads">
+            <span className="klead-bcount">{picked.size.toLocaleString()} selected</span>
+            <button type="button" className="klead-bulk-btn" disabled={!editable} onClick={() => void approveForOutreach([...picked])}>Approve</button>
+            <button type="button" className="klead-bulk-btn" disabled={!editable} onClick={() => bulk({ verdict: "Good" }, "Marked Good:")}>Mark Good</button>
+            <button type="button" className="klead-bulk-btn" disabled={!editable} onClick={() => bulk({ verdict: "Maybe" }, "Marked Maybe:")}>Mark Maybe</button>
+            <button type="button" className="klead-bulk-btn" disabled={!editable} onClick={() => bulk({ verdict: "No" }, "Marked No:")}>Mark No</button>
+            <span className="klead-bulk-sep" aria-hidden="true" />
+            <button type="button" className="klead-bulk-btn" disabled={Boolean(finding) || !shown.some((l) => picked.has(l.id) && !l.email)} onClick={() => findEmails(shown.filter((l) => picked.has(l.id)))}>Find emails</button>
+            <button type="button" className="klead-bulk-btn" disabled={Boolean(finding) || Boolean(verifying) || !shown.some((l) => picked.has(l.id) && l.email)} onClick={() => verifyEmails(shown.filter((l) => picked.has(l.id)))}>Verify emails</button>
+            <span className="klead-bulk-sep" aria-hidden="true" />
+            <button type="button" className="klead-bulk-btn" disabled={!editable} onClick={() => bulk({ status: "kept" }, "Kept")}>Keep</button>
+            <button type="button" className="klead-bulk-btn danger" disabled={!editable} onClick={() => bulk({ status: "removed", outreach_approved: false, outreach_approved_at: null, outreach_approved_by: null }, "Removed")}>Remove</button>
+            <button type="button" className="link-btn klead-bulk-clear" onClick={() => setPicked(new Set())}>Clear</button>
+          </div>
+        ) : null}
         {finding || verifying ? <p className="kstatus" role="status">{finding ? `Finding emails: ${finding.done.toLocaleString()} of ${finding.total.toLocaleString()}` : `Verifying emails: ${verifying!.done.toLocaleString()} of ${verifying!.total.toLocaleString()}`} <button type="button" className="link-btn" onClick={onStopFind}>Stop</button></p> : null}
-        {/* Header / Sub-bar with select-all and column labels */}
+
+        {/* Column Header */}
         <div className="klead-list-head">
           <div className="klead-head-chk-col">
             <div
@@ -219,25 +355,52 @@ export default function LeadsView({
               />
             </div>
           </div>
-          <div className="klead-col-biz">Business & Online</div>
-          <div className="klead-col-contact">Contact (Email & Phone)</div>
-          <div className="klead-col-socials">Social Media</div>
-          <div className="klead-col-fit">Evaluation / Fit</div>
-          <div className="klead-col-action">Action</div>
+          <div className="klead-col-biz">Business</div>
+          <div className="klead-col-offer">Offer</div>
+          <div className="klead-col-contact">Contact</div>
+          <div className="klead-col-socials">Social</div>
+          <div className="klead-col-fit">Fit</div>
+          <div className="klead-col-action"><span className="sr-only">Approval and actions</span></div>
         </div>
 
-        {/* Individual Lead Cards: separately one by one */}
-        <div className="klead-cards-wrap" role="list">
+        {/* Slim White Pill Rows */}
+        <div className="klead-cards-wrap" role="list" ref={wrapRef}>
           {rows.map((l) => {
             const isGood = l.verdict === "Good";
             const isMaybe = l.verdict === "Maybe";
             const isNo = l.verdict === "No";
+            const fitClass = isGood ? "good" : isMaybe ? "maybe" : isNo ? "no" : "to-review";
+            const fitText = isGood ? "Good fit" : isMaybe ? "Maybe" : isNo ? "Bad fit" : "To review";
+            const offerMatch = resolveOfferForLead(l, offers, defaultOfferId);
+            const mailClass =
+              l.email_status === "valid"
+                ? "m-valid"
+                : l.email_status === "risky"
+                  ? "m-risky"
+                  : l.email_status === "invalid"
+                    ? "m-invalid"
+                    : "m-none";
+            const mailLabel =
+              l.email_status === "valid"
+                ? "Email checked"
+                : l.email_status === "risky"
+                  ? "Email may bounce"
+                  : l.email_status === "invalid"
+                    ? "Email will bounce"
+                    : l.email
+                      ? "Email not checked"
+                      : "No email yet";
+            const ap = approvalOf(l);
+            const apMeta = APPROVAL_META[ap];
+            const isMenuRow = openMenu?.id === l.id;
+            const isApprovalOpen = isMenuRow && openMenu?.kind === "approval";
+            const isMoreOpen = isMenuRow && openMenu?.kind === "more";
 
             return (
               <div
                 key={l.id}
                 role="listitem"
-                className={`klead-card${picked.has(l.id) ? " sel" : ""}`}
+                className={`klead-card${picked.has(l.id) ? " sel" : ""}${isMenuRow ? " menu-open" : ""}`}
                 draggable
                 onDragStart={(e) => {
                   const list = picked.has(l.id) ? leads.filter((x) => picked.has(x.id)).slice(0, 50) : [l];
@@ -253,12 +416,12 @@ export default function LeadsView({
                   }
                 }}
               >
-                {/* Checkbox */}
+                {/* 1. Checkbox */}
                 <div
                   className="klead-chk-box"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Select ${l.name}`}
+                  aria-label={`Select ${l.name ?? "lead"}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     setPicked((prev) => {
@@ -277,23 +440,19 @@ export default function LeadsView({
                 >
                   <input
                     type="checkbox"
-                    aria-label={`Select ${l.name}`}
+                    aria-label={`Select ${l.name ?? "lead"}`}
                     checked={picked.has(l.id)}
                     readOnly
                     style={{ pointerEvents: "none" }}
                   />
                 </div>
 
-                {/* Business & Online Profile */}
+                {/* 2. Business (round avatar, name + globe icon, category · city) */}
                 <div className="klead-biz-section">
-                  <BizAvatar name={l.name} website={l.website || siteOfEmail(l.email)} size={42} />
+                  <BizAvatar name={l.name} website={l.website || siteOfEmail(l.email)} size={36} />
                   <div className="klead-biz-info">
                     <div className="klead-biz-name-row">
                       <b className="klead-biz-title">{l.name}</b>
-                    </div>
-                    <div className="klead-biz-meta">
-                      {l.category ? <span className="klead-cat">{l.category}</span> : null}
-                      {placeOf(l) ? <span className="klead-place">· {placeOf(l)}</span> : null}
                       {l.website ? (
                         <a
                           href={l.website.startsWith("http") ? l.website : `https://${l.website}`}
@@ -302,22 +461,58 @@ export default function LeadsView({
                           className="klead-online-link"
                           onClick={(e) => e.stopPropagation()}
                           title={l.website}
-                          aria-label="Website"
+                          aria-label={`Visit ${l.name ?? "business"} website`}
                         >
-                          <Globe size={13.5} strokeWidth={1.8} />
+                          <Globe size={14} strokeWidth={1.7} aria-hidden="true" />
                         </a>
                       ) : null}
+                    </div>
+                    <div className="klead-biz-meta">
+                      {l.category ? <span className="klead-cat">{l.category}</span> : null}
+                      {placeOf(l) ? <span className="klead-place">{l.category ? `· ${placeOf(l)}` : placeOf(l)}</span> : null}
+                      {!l.category && !placeOf(l) ? <span className="klead-missing">—</span> : null}
                     </div>
                   </div>
                 </div>
 
-                {/* Contact: Email & Phone Number */}
+                {/* 3. Offer (icon in circle + name) */}
+                <div className={`klead-offer-section${offerMatch ? "" : " muted"}`}>
+                  <span className={`klead-oic${offerMatch ? "" : " klead-oic-empty"}`} aria-hidden="true">
+                    {offerMatch ? <OfferIcon serviceType={offerMatch.serviceType} offerName={offerMatch.name} /> : null}
+                  </span>
+                  <span className="klead-offer-name" title={offerMatch?.name ?? "No match"}>
+                    {offerMatch?.name ?? "No match"}
+                  </span>
+                </div>
+
+                {/* 4. Contact (2 lines: color-coded mail icon + email; phone) */}
                 <div className="klead-contact-section">
                   <div className="klead-contact-item klead-email">
-                    <Line name="mail" />
-                    <span className="klead-email-txt" title={l.email || undefined}>
-                      {l.email || <em className="klead-missing">No email yet</em>}
+                    <span className={`klead-mi ${mailClass}`} title={mailLabel} aria-label={mailLabel}>
+                      <Mail size={14} strokeWidth={1.85} aria-hidden="true" />
                     </span>
+                    {l.email ? (
+                      <span className="klead-email-txt" title={l.email}>
+                        {l.email}
+                      </span>
+                    ) : (
+                      <span className="klead-missing">
+                        No email yet{" "}
+                        {editable && !blocked(l) ? (
+                          <button
+                            type="button"
+                            className="klead-find-link"
+                            disabled={Boolean(finding)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              findEmails([l]);
+                            }}
+                          >
+                            Find email
+                          </button>
+                        ) : null}
+                      </span>
+                    )}
                     {blocked(l) ? (
                       <em className="kpill no">Do not contact</em>
                     ) : mailState[l.id] ? (
@@ -327,14 +522,16 @@ export default function LeadsView({
                     ) : null}
                   </div>
                   <div className="klead-contact-item klead-phone">
-                    <Line name="phone" />
-                    <span className="klead-phone-txt">
-                      {l.phone || <em className="klead-missing">No phone</em>}
+                    <span className="klead-mi m-none" aria-hidden="true">
+                      <Phone size={14} strokeWidth={1.6} />
+                    </span>
+                    <span className={l.phone ? "klead-phone-txt" : "klead-missing"}>
+                      {l.phone || "No phone"}
                     </span>
                   </div>
                 </div>
 
-                {/* Social Media Links */}
+                {/* 5. Social (bare brand icons) */}
                 <div className="klead-social-section" onClick={(e) => e.stopPropagation()}>
                   {l.socials && Object.keys(l.socials).length > 0 ? (
                     <Socials socials={l.socials} max={4} />
@@ -343,49 +540,126 @@ export default function LeadsView({
                   )}
                 </div>
 
-                {/* Fit / Evaluation / Review */}
+                {/* 6. Fit pill (dot + label + score) */}
                 <div className="klead-fit-section">
-                  {isGood ? (
-                    <span className="klead-verdict good">
-                      <span className="klead-verdict-dot" />
-                      <span>Good fit</span>
-                    </span>
-                  ) : isMaybe ? (
-                    <span className="klead-verdict maybe">
-                      <span className="klead-verdict-dot" />
-                      <span>Maybe</span>
-                    </span>
-                  ) : isNo ? (
-                    <span className="klead-verdict no">
-                      <span className="klead-verdict-dot" />
-                      <span>Bad fit</span>
-                    </span>
-                  ) : (
-                    <span className="klead-verdict to-review">
-                      <span className="klead-verdict-dot" />
-                      <span>To review</span>
-                    </span>
-                  )}
+                  <span className={`klead-verdict ${fitClass}`}>
+                    <span className="klead-verdict-dot" />
+                    <span>{fitText}{l.verdict && typeof l.score === "number" ? ` · ${l.score}` : ""}</span>
+                  </span>
                 </div>
 
-                {/* Actions: Review button + More */}
+                {/* 7. Approval pill + More menu */}
                 <div className="klead-actions-section" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    className="klead-review-btn"
-                    onClick={() => setOpenLead(l.id)}
-                    title={`Review ${l.name}`}
-                  >
-                    Review
-                  </button>
-                  <button
-                    type="button"
-                    className="klead-more-btn"
-                    aria-label={`Open ${l.name}`}
-                    onClick={() => setOpenLead(l.id)}
-                  >
-                    <Line name="more" />
-                  </button>
+                  <div className="klead-apw">
+                    <button
+                      type="button"
+                      className={`klead-ap ${apMeta.cls}`}
+                      aria-haspopup="menu"
+                      aria-expanded={isApprovalOpen}
+                      aria-label={`Approval: ${apMeta.label}. Change`}
+                      disabled={!editable || busyApprovalId === l.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenMenu(isApprovalOpen ? null : { id: l.id, kind: "approval" });
+                      }}
+                    >
+                      <span className="klead-ad" aria-hidden="true" />
+                      <span className="klead-at">{busyApprovalId === l.id ? "Saving…" : apMeta.label}</span>
+                      <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    {isApprovalOpen ? (
+                      <div className="klead-apm" role="menu" aria-label={`Approval status for ${l.name ?? "lead"}`}>
+                        {APPROVAL_OPTIONS.map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={ap === opt}
+                            className={`klead-apm-item ${APPROVAL_META[opt].cls}${ap === opt ? " on" : ""}`}
+                            onClick={() => void handleChooseApproval(l, opt)}
+                          >
+                            <span className="klead-ad" aria-hidden="true" />
+                            <span>{APPROVAL_META[opt].label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="klead-morew">
+                    <button
+                      type="button"
+                      className="klead-more-btn"
+                      aria-haspopup="menu"
+                      aria-expanded={isMoreOpen}
+                      aria-label={`More actions for ${l.name ?? "lead"}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenMenu(isMoreOpen ? null : { id: l.id, kind: "more" });
+                      }}
+                    >
+                      <MoreHorizontal size={17} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    {isMoreOpen ? (
+                      <div className="klead-apm" role="menu" aria-label={`Actions for ${l.name ?? "lead"}`}>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="klead-apm-item"
+                          onClick={() => {
+                            setOpenMenu(null);
+                            setOpenLead(l.id);
+                          }}
+                        >
+                          Open details
+                        </button>
+                        {!l.email && editable && !blocked(l) ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="klead-apm-item"
+                            disabled={Boolean(finding)}
+                            onClick={() => {
+                              setOpenMenu(null);
+                              findEmails([l]);
+                            }}
+                          >
+                            Find email
+                          </button>
+                        ) : null}
+                        {l.email && editable && !blocked(l) ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="klead-apm-item"
+                            disabled={Boolean(finding) || Boolean(verifying)}
+                            onClick={() => {
+                              setOpenMenu(null);
+                              verifyEmails([l]);
+                            }}
+                          >
+                            Verify email
+                          </button>
+                        ) : null}
+                        {editable ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="klead-apm-item"
+                            onClick={() => {
+                              setOpenMenu(null);
+                              void bulk(
+                                { status: l.status === "kept" ? "new" : "kept" },
+                                l.status === "kept" ? "Removed Keep for" : "Kept",
+                                [l.id]
+                              );
+                            }}
+                          >
+                            {l.status === "kept" ? "Remove Keep" : "Keep"}
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             );

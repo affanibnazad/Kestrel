@@ -21,9 +21,10 @@ export type LeadRow = {
   outreach_approved?: boolean;
   outreach_approved_at?: string | null;
   matched_service_id?: string | null;
+  matched_service_name?: string | null;
   buying_trigger?: string | null;
 };
-export const LEAD_COLUMNS = "id,name,category,location,source,email,phone,website,verdict,reason,score,tier,hiring,named,sample,created_at,socials:data->socials,city:data->>city,keyword:data->>keyword,result:data->result,w1:data->outreach->steps->0->>subject,w0:data->outreach->>subject";
+export const LEAD_COLUMNS = "id,name,category,location,source,email,phone,website,verdict,reason,score,tier,hiring,named,sample,created_at,socials:data->socials,city:data->>city,keyword:data->>keyword,result:data->result,w1:data->outreach->steps->0->>subject,w0:data->outreach->>subject,matched_service_name:data->ai->>matched_service_name";
 // With Keep / Remove (database 006). The App falls back to LEAD_COLUMNS until 006 has been run.
 export const LEAD_COLUMNS_STATUS = `${LEAD_COLUMNS},status`;
 // With the email verifier labels (database 044). The App falls back to LEAD_COLUMNS_STATUS until 044 has been run.

@@ -372,6 +372,10 @@ export default function AppShell({ email, loading = false, preview = false, acco
   const [lists, setLists] = useState<{ id: string; name: string }[]>([]);
   const [inList, setInList] = useState<Record<string, string[]>>({}); // list id -> lead ids
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [leadOffers, setLeadOffers] = useState<{ id: string; name: string; service_type?: string | null }[]>(() =>
+    demo ? [{ id: "demo-offer", name: "Short clips for agencies", service_type: "video_production" }] : []
+  );
+  const [defaultLeadOfferId, setDefaultLeadOfferId] = useState<string | null>(() => (demo ? "demo-offer" : null));
   const [views, setViews] = useState<SavedView[]>([]);
   const [openLead, setOpenLead] = useState<string | null>(null);
   // Kestrel AI on the page: what it is about follows the page (the open campaign, reply or lead), so it never
@@ -480,6 +484,8 @@ export default function AppShell({ email, loading = false, preview = false, acco
         setLeads(incomingLeads ?? (isDemo ? (demo ?? []) : []));
         setLists([]);
         setInList({});
+        setLeadOffers(isDemo ? [{ id: "demo-offer", name: "Short clips for agencies", service_type: "video_production" }] : []);
+        setDefaultLeadOfferId(isDemo ? "demo-offer" : null);
         setMailState({});
         setConvStage({});
         setDnc([]);
@@ -578,6 +584,21 @@ export default function AppShell({ email, loading = false, preview = false, acco
     // The team's Do-not-contact list (database 011; before it is run the table is missing and the list stays empty).
     fetchAll<DncRow>((from, to) => sb.from("do_not_contact").select("entry,reason,created_at").eq("team_id", account.team_id).order("created_at", { ascending: false }).order("entry").range(from, to))
       .then(({ data }) => { if (isCurrent()) setDnc(data); });
+    // Active offers & default offer for displaying the matched service on Leads rows.
+    Promise.all([
+      sb.from("offer_profiles").select("id,name,service_type").eq("team_id", account.team_id).order("name"),
+      sb.from("team_ai").select("offer_id").eq("team_id", account.team_id).maybeSingle(),
+    ]).then(async ([oRes, tRes]) => {
+      if (!isCurrent()) return;
+      if (oRes.error && /does not exist|column|schema cache/i.test(oRes.error.message)) {
+        const fb = await sb.from("offer_profiles").select("id,name").eq("team_id", account.team_id).order("name");
+        if (!isCurrent()) return;
+        setLeadOffers((fb.data as { id: string; name: string }[] | null) ?? []);
+      } else {
+        setLeadOffers((oRes.data as { id: string; name: string; service_type?: string | null }[] | null) ?? []);
+      }
+      setDefaultLeadOfferId((tRes.data as { offer_id?: string | null } | null)?.offer_id ?? null);
+    });
     return () => { live = false; };
   }, [account, version, demo]);
   // An invitation link opened before signing in: claim it now (team owners only).
@@ -803,6 +824,44 @@ export default function AppShell({ email, loading = false, preview = false, acco
       { outreach_approved: true, outreach_approved_at: new Date().toISOString(), outreach_approved_by: uid },
       "Approved for outreach:",
       ids
+    );
+  }
+  async function setLeadApproval(lead: LeadRow, next: "approved" | "review" | "rejected"): Promise<boolean> {
+    if (!editable) return false;
+    if (next === "approved") {
+      const uid = demo ? null : (await supabaseBrowser().auth.getUser()).data.user?.id ?? null;
+      return bulk(
+        {
+          ...(lead.status === "removed" ? { status: "new" as const } : {}),
+          outreach_approved: true,
+          outreach_approved_at: new Date().toISOString(),
+          outreach_approved_by: uid,
+        },
+        "Approved for outreach:",
+        [lead.id]
+      );
+    }
+    if (next === "rejected") {
+      return bulk(
+        {
+          status: "removed" as const,
+          outreach_approved: false,
+          outreach_approved_at: null,
+          outreach_approved_by: null,
+        },
+        "Rejected",
+        [lead.id]
+      );
+    }
+    return bulk(
+      {
+        ...(lead.status === "removed" ? { status: "new" as const } : {}),
+        outreach_approved: false,
+        outreach_approved_at: null,
+        outreach_approved_by: null,
+      },
+      "Marked Review for",
+      [lead.id]
     );
   }
   // Pipeline moves (Leads → Pipeline): Good / Not a fit / back to review change the lead's mark; Meeting, Won and Lost are
@@ -1395,6 +1454,9 @@ export default function AppShell({ email, loading = false, preview = false, acco
                                                       page={page}
                                                       pages={pages}
                                                       goPage={goPage}
+                                                      offers={leadOffers}
+                                                      defaultOfferId={defaultLeadOfferId}
+                                                      setLeadApproval={setLeadApproval}
                                                     />
                                                   )}
         </ViewErrorBoundary>
