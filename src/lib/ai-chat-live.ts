@@ -46,8 +46,13 @@ export async function liveTurn(history: LiveMessage[], listener: LiveListener | 
   // No Supabase in this build, or nobody is logged in: keep the scripted answer.
   if (!supabaseReady) return { kind: "fallback" };
   try {
-    const { data } = await supabaseBrowser().auth.getSession();
-    if (!data.session) return { kind: "fallback" };
+    // The sign-in check can wait forever on the browser's auth lock (another tab refreshing the session).
+    // After 5s it goes on: the route checks the sign-in itself and answers 401 when there is none.
+    const session = await Promise.race([
+      supabaseBrowser().auth.getSession().then(({ data }) => (data.session ? "yes" : "no")),
+      new Promise<"unknown">((resolve) => setTimeout(() => resolve("unknown"), 5_000)),
+    ]);
+    if (session === "no") return { kind: "fallback" };
   } catch {
     return { kind: "fallback" };
   }
