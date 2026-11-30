@@ -203,7 +203,7 @@ async function probeMigrationsReadOnly(sb, mailSecretOk, isUserAdmin) {
     name: "080_ai_jobs_rate_limit_retries",
     state: await rpcCheck("finish_ai_job", {
       server_secret: "probe-only-invalid-secret",
-      p_id: NIL_UUID,
+      p_job_id: NIL_UUID,
       p_status: "done",
       p_error: null,
       p_rate_limited: false,
@@ -230,8 +230,9 @@ async function probeMigrationsReadOnly(sb, mailSecretOk, isUserAdmin) {
   results.push({
     number: "083",
     name: "083_platform_keys",
-    state: isUserAdmin ? "unknown" : await rpcCheck("set_resend_key", { value: "" }),
-    obj: "rpc set_resend_key / platform_settings",
+    // owner_keys_overview is read-only; a probe never calls a function that writes (set_resend_key did).
+    state: await rpcCheck("owner_keys_overview", {}),
+    obj: "rpc owner_keys_overview / platform_settings",
   });
   results.push({
     number: "084",
