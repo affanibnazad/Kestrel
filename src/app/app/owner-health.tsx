@@ -63,7 +63,7 @@ export default function OwnerHealth({ demo }: { demo?: boolean }) {
   }, [demo]);
 
   useEffect(() => {
-    void load();
+    Promise.resolve().then(load);
   }, [load]);
 
   if (loading) return <p className="sub">Loading funnel &amp; system health…</p>;
