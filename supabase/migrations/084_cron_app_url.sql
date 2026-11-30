@@ -3,8 +3,12 @@
 -- and ensure kestrel-mail-tick also fires when queued ai_jobs are due.
 --
 -- PREREQUISITE (run BEFORE this migration):
---   Staging: select vault.create_secret('https://<your-staging-url>', 'kestrel:app-url');
+--   Staging: select vault.create_secret('disabled', 'kestrel:app-url');
+--            ('disabled' is not an https URL, so cron_app_url() is null and no job calls anything. Use a real
+--             https staging URL instead only when a staging server is deployed.)
 --   Live:    select vault.create_secret('https://kestrelleads.com', 'kestrel:app-url');
+
+begin;
 
 -- 1. Fail immediately if 'kestrel:app-url' is not present in Vault so we never break live cron.
 do $$ begin
@@ -66,7 +70,9 @@ begin
   end if;
 
   if to_regclass('public.ai_jobs') is not null then
-    execute 'select exists (select 1 from public.ai_jobs where status = ''queued'' and run_after <= now())'
+    -- Queued jobs that are due, and running jobs whose lease ran out (the worker stopped mid-job; claim_ai_jobs takes them again).
+    execute 'select exists (select 1 from public.ai_jobs where (status = ''queued'' and run_after <= now())'
+         || ' or (status = ''running'' and locked_until is not null and locked_until < now()))'
       into has_ai_job;
     if coalesce(has_ai_job, false) then
       return true;
@@ -79,12 +85,20 @@ $$;
 
 revoke all on function public.mail_tick_due() from public, anon, authenticated;
 
--- 4. Reschedule all three HTTP cron jobs to call their own project's cron_app_url().
-do $$ begin
-  if exists (select 1 from cron.job where jobname = 'kestrel-mail-tick') then
+-- 4. Reschedule the mail and placement timers to call their own project's cron_app_url().
+-- A job that is paused today (staging: scripts/staging-disable-prod-cron.sql) stays paused: cron.schedule creates an
+-- active job, so its old active flag is put back after. Autopilot is parked (r9, /api/autopilot/tick answers 404), so
+-- its timer is removed, not recreated. The rollback file restores it as 042 made it.
+do $$
+declare
+  was_active boolean;
+  new_id bigint;
+begin
+  select active into was_active from cron.job where jobname = 'kestrel-mail-tick';
+  if was_active is not null then
     perform cron.unschedule('kestrel-mail-tick');
   end if;
-  perform cron.schedule('kestrel-mail-tick', '* * * * *', $job$
+  new_id := cron.schedule('kestrel-mail-tick', '* * * * *', $job$
     select net.http_post(
       url := public.cron_app_url() || '/api/mail/tick',
       headers := jsonb_build_object('content-type', 'application/json',
@@ -93,11 +107,16 @@ do $$ begin
     where public.cron_app_url() is not null
       and public.mail_tick_due();
   $job$);
+  if was_active = false then
+    perform cron.alter_job(new_id, active := false);
+  end if;
 
-  if exists (select 1 from cron.job where jobname = 'kestrel-placement') then
+  was_active := null;
+  select active into was_active from cron.job where jobname = 'kestrel-placement';
+  if was_active is not null then
     perform cron.unschedule('kestrel-placement');
   end if;
-  perform cron.schedule('kestrel-placement', '* * * * *', $job$
+  new_id := cron.schedule('kestrel-placement', '* * * * *', $job$
     select net.http_post(
       url := public.cron_app_url() || '/api/mail/placement',
       headers := jsonb_build_object('content-type', 'application/json',
@@ -116,30 +135,28 @@ do $$ begin
         )
       );
   $job$);
+  if was_active = false then
+    perform cron.alter_job(new_id, active := false);
+  end if;
 
   if exists (select 1 from cron.job where jobname = 'kestrel-autopilot-tick') then
     perform cron.unschedule('kestrel-autopilot-tick');
   end if;
-  perform cron.schedule('kestrel-autopilot-tick', '*/10 * * * *', $job$
-    select net.http_post(
-      url := public.cron_app_url() || '/api/autopilot/tick',
-      headers := jsonb_build_object('content-type', 'application/json',
-        'x-kestrel-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'kestrel:mail-server-secret' limit 1)),
-      body := '{}'::jsonb, timeout_milliseconds := 58000)
-    where public.cron_app_url() is not null
-      and exists (select 1 from public.autopilot where is_on);
-  $job$);
 end $$;
 
 notify pgrst, 'reload schema';
+
+commit;
 
 -- Verification checks (read-only after applying 084):
 --   1. No cron job hard-codes kestrelleads.com (must return 0 rows):
 --      select jobname, active, (command ilike '%kestrelleads.com%') as has_kestrelleads_com
 --      from cron.job where command ilike '%kestrelleads.com%';
---   2. Inspect resolved URL and mail tick check:
+--   2. Paused jobs stayed paused, and the autopilot timer is gone:
+--      select jobname, active from cron.job order by jobname;
+--   3. Inspect resolved URL and mail tick check:
 --      select public.cron_app_url();
 --      select public.mail_tick_due();
---   3. Confirm anon/authenticated cannot invoke helpers:
+--   4. Confirm anon/authenticated cannot invoke helpers:
 --      set local role authenticated; select public.cron_app_url();  -- must error permission denied
 --      set local role authenticated; select public.mail_tick_due(); -- must error permission denied
