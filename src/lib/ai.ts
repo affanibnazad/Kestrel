@@ -373,8 +373,13 @@ export function countWords(body: string): number {
   return String(body || "").trim().split(/\s+/).filter(Boolean).length;
 }
 
+// An AI issue about the length of a whole email (first email or follow-up). Only these are dropped: code counts words.
+// Issues about a part of the email (subject, question, icebreaker, a sentence, the one line, greeting, sign-off) are
+// real QC findings and are kept, even when they say "too long" or "N words" (review of ag/qc-word-count, 30 Nov 2026).
+const EMAIL_PART = /\b(subject|question|icebreaker|ice-breaker|sentence|sentences|one[- ]line|greeting|sign[- ]?off|opening|first line|line|paragraph|cta|call to action|signature|footer|name)\b/i;
 function isWordCountIssue(issue: string): boolean {
   const s = issue.trim();
+  if (EMAIL_PART.test(s)) return false;
   return (
     /\bword[- ]?(?:count|limit|length)\b/i.test(s) ||
     /\btoo\s+(?:brief|short|long)\b/i.test(s) ||

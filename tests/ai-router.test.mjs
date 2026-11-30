@@ -2329,4 +2329,30 @@ describe("QC word count", () => {
     assert.match(sys, /Kestrel counts words in code/i);
     assert.match(sys, /never fail an email on word count itself/i);
   });
+
+  // Review fix (30 Nov 2026): issues about a part of the email are real QC findings, even when they mention a length.
+  // Before, "Subject line is too long (9 words)" was dropped as a word-count issue and the fail became a pass.
+  for (const issue of [
+    "Subject line is too long (9 words); use 3 to 6 words.",
+    "The question is too long; keep it under 15 words.",
+    "The icebreaker is 25 words; shorten it to one specific detail.",
+    "The first line is too short to be specific to this lead.",
+    "The sign-off is too long; use the sender's sign-off only.",
+  ]) {
+    it(`keeps an email-part issue and stays fail: ${issue}`, () => {
+      const first = makeWordsBody(62);
+      const qc = cleanQc({ pass: false, issues: [issue] }, first, undefined, [first]);
+      assert.equal(qc?.pass, false, JSON.stringify(qc));
+      assert.ok(qc?.issues.includes(issue), JSON.stringify(qc));
+    });
+  }
+
+  it("still drops whole-email length issues for the first email and follow-ups", () => {
+    const first = makeWordsBody(62);
+    const fu = "Is a short video part of your plans this quarter?";
+    for (const issue of ["Email body is too short (45 words). Must be 50 to 90 words.", "Follow-up 2 is too brief: 10 words.", "Word count is below the minimum."]) {
+      const qc = cleanQc({ pass: false, issues: [issue] }, first, undefined, [first, fu]);
+      assert.equal(qc?.pass, true, `${issue} -> ${JSON.stringify(qc)}`);
+    }
+  });
 });
