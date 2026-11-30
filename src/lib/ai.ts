@@ -352,7 +352,7 @@ Fail it for any of the following problems (check EVERY email: first email AND ev
 10. Invented proof, metrics, percentages, or numbers not present in the verified proof points.
 11. Pressure or aggressive push for calendar bookings.
 12. Any "I saw / I noticed" statement not backed by an exact quote in the verified observations.
-13. Grammar, readability, and word count: each sentence must be grammatical, natural, and strictly under 20 words. Total email body must be between 50 and 90 words. Fail any disjointed or ungrammatical phrases.
+13. Grammar and readability: each sentence must be grammatical, natural, and strictly under 20 words. Length rules: first email 50 to 90 words; follow-ups 60 words or under with no minimum. Kestrel counts words in code, so QC must never fail an email on word count itself. Fail any disjointed or ungrammatical phrases.
 14. Voice adherence: greeting and sign-off must match the sender's voice profile, and use zero avoided words. Do NOT fail an email for leaving out the sender's usual words. (The sender signature footer like "Best,\nAffan\nLondon, UK" matches "Best,").
 Do not fail it for style you would merely write differently. Each issue says exactly what to change, in one short sentence.
 
@@ -368,6 +368,26 @@ function offerKeywords(o?: Partial<Pick<Offer, "offer" | "one_line" | "first_ste
   const words = text.match(/[a-z0-9][a-z0-9.+#-]*[a-z0-9+#]|[a-z0-9]/g) ?? [];
   return new Set(words.map((w) => w.replace(/[.-]+$/, "")).filter((w) => w.length >= 4 && !OFFER_STOP.has(w)).map((w) => w.slice(0, 5)));
 }
+/** Whitespace-split word count matching cleanQc's step-body counting rule. */
+export function countWords(body: string): number {
+  return String(body || "").trim().split(/\s+/).filter(Boolean).length;
+}
+
+// An AI issue about the length of a whole email (first email or follow-up). Only these are dropped: code counts words.
+// Issues about a part of the email (subject, question, icebreaker, a sentence, the one line, greeting, sign-off) are
+// real QC findings and are kept, even when they say "too long" or "N words" (review of ag/qc-word-count, 30 Nov 2026).
+const EMAIL_PART = /\b(subject|question|icebreaker|ice-breaker|sentence|sentences|one[- ]line|greeting|sign[- ]?off|opening|first line|line|paragraph|cta|call to action|signature|footer|name)\b/i;
+function isWordCountIssue(issue: string): boolean {
+  const s = issue.trim();
+  if (EMAIL_PART.test(s)) return false;
+  return (
+    /\bword[- ]?(?:count|limit|length)\b/i.test(s) ||
+    /\btoo\s+(?:brief|short|long)\b/i.test(s) ||
+    /\b\d+\s*(?:-\s*)?words?\b/i.test(s) ||
+    /\b(?:under|below|above|over|fewer than|less than|more than|short of)\b[^.]{0,20}\b(?:minimum|maximum)\b/i.test(s)
+  );
+}
+
 export function cleanQc(d: Record<string, unknown> | null, draftText = "", voiceNotes?: VoiceNotes, stepBodies?: string[], offer?: Pick<Offer, "offer" | "one_line" | "first_step"> | null): { pass: boolean; issues: string[] } | null {
   if (!d || typeof d !== "object") return null;
   let rawPass = false;
@@ -393,7 +413,7 @@ export function cleanQc(d: Record<string, unknown> | null, draftText = "", voice
   if (typeof d.pass !== "boolean" && typeof d.valid !== "boolean" && typeof d.ok !== "boolean" && !d.status && !d.result) {
     if (rawList.length === 0) rawPass = true;
   }
-  const issues = rawList
+  const parsedAiIssues = rawList
     .map((x) => {
       if (typeof x === "object" && x !== null) {
         const obj = x as Record<string, unknown>;
@@ -407,8 +427,14 @@ export function cleanQc(d: Record<string, unknown> | null, draftText = "", voice
       return String(x ?? "");
     })
     .map((x) => x.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200))
-    .filter((x) => x.length > 3)
-    .slice(0, 4);
+    .filter((x) => x.length > 3);
+
+  // Code is the only judge of length: drop AI word-count issues, and if every AI issue was about word count,
+  // allow pass when code checks find nothing. A fail with zero usable AI issues remains a fail.
+  const issues = parsedAiIssues.filter((x) => !isWordCountIssue(x)).slice(0, 4);
+  if (!rawPass && parsedAiIssues.length > 0 && issues.length === 0) {
+    rawPass = true;
+  }
 
   const bodies = (stepBodies && stepBodies.length ? stepBodies : draftText ? [draftText] : []).filter((b) => b.trim());
   const firstEmail = bodies[0] || "";
@@ -422,7 +448,7 @@ export function cleanQc(d: Record<string, unknown> | null, draftText = "", voice
 
   // Per-email word count, sentence length & readability checks
   if (firstEmail) {
-    const firstWords = firstEmail.trim().split(/\s+/).filter(Boolean).length;
+    const firstWords = countWords(firstEmail);
     if (firstWords < 50) {
       issues.push(`Draft is too brief (${firstWords} words). Total email must be between 50 and 90 words.`);
     } else if (firstWords > 90) {
@@ -430,7 +456,7 @@ export function cleanQc(d: Record<string, unknown> | null, draftText = "", voice
     }
   }
   for (let i = 1; i < bodies.length; i++) {
-    const fuWords = bodies[i].trim().split(/\s+/).filter(Boolean).length;
+    const fuWords = countWords(bodies[i]);
     if (fuWords > 60) {
       issues.push(`Follow-up ${i} is too long (${fuWords} words). Follow-ups must be 60 words or under.`);
     }
@@ -510,7 +536,15 @@ export function cleanQc(d: Record<string, unknown> | null, draftText = "", voice
 // What QC reads: the lead (as the Writer saw it) and every email step as it would be sent.
 export function qcPayload(l: LeadData, draft: Draft) {
   const steps = draft.steps?.length ? draft.steps : [{ day: 0, subject: draft.subject, body: draft.body }];
-  return { lead: emailPayload(l), emails: steps.map((x, i) => ({ step: i === 0 ? "first email" : `follow-up ${i} (day ${x.day})`, subject: x.subject, body: x.body })) };
+  return {
+    lead: emailPayload(l),
+    emails: steps.map((x, i) => ({
+      step: i === 0 ? "first email" : `follow-up ${i} (day ${x.day})`,
+      subject: x.subject,
+      body: x.body,
+      word_count: countWords(x.body),
+    })),
+  };
 }
 
 export const EMAIL_SCHEMA = {

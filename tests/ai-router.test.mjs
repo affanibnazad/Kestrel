@@ -8,7 +8,7 @@ import { aiLeadError, aiAnswer, aiOne, writeChecked, NEEDS_RESEARCH } from "@/li
 import { runAiTask, AI_TASKS, checkKestrelAllowance } from "@/lib/ai-router";
 import { runDueAiJobs, executeClaimedJob } from "@/lib/ai-jobs";
 import { callProvider, ProviderCallError, costOf, jsonOnlyNote } from "@/lib/ai-router/providers";
-import { sequenceSchema, readJson, EMPTY_SENDER, assemble, emailSystem, emailPayload, qcSystem, cleanParts, cleanQc, hasObservations, cleanResearch, numbersNotInQuote } from "@/lib/ai";
+import { sequenceSchema, readJson, EMPTY_SENDER, assemble, emailSystem, emailPayload, qcSystem, qcPayload, countWords, cleanParts, cleanQc, hasObservations, cleanResearch, numbersNotInQuote } from "@/lib/ai";
 import { sortBestLeads, fillStepDefaults, looksLikeInlineColdEmail } from "@/lib/assistant";
 import { CHAT_SYSTEM, CHAT_TOOLS } from "@/lib/assistant-prompt";
 import { renderAll } from "@/lib/sequence";
@@ -2238,5 +2238,121 @@ describe("Writer fallback review fixes (29 Nov 2026)", () => {
     const before = Date.now();
     await runDueAiJobs({ sb, secret: "s", phaseDeadlineMs: 15_000, runStep: async (_j, d) => { seenDeadline = d; return { status: "done", summary: "ok" }; } });
     assert.ok(seenDeadline - before <= 15_500, `deadline ${seenDeadline - before}ms is past the 15s phase`);
+  });
+});
+
+describe("QC word count", () => {
+  const makeWordsBody = (n, opener = "Hi,") => {
+    const base = [
+      opener,
+      "Your site says Linear is a product system for teams.",
+      "We build custom Next.js web apps for B2B SaaS teams.",
+      "Is Next.js work on your plans this year?",
+      "Best,",
+      "Affan",
+    ].join(" ");
+    const cur = countWords(base);
+    if (cur === n) return base;
+    if (cur > n) return base.split(/\s+/).slice(0, n).join(" ");
+    return `${base} ${Array.from({ length: n - cur }, () => "word").join(" ")}`;
+  };
+
+  it("30-word follow-up + AI issue 'Follow-up 1 is too brief (30 words)...' -> dropped, pass true", () => {
+    const first = makeWordsBody(62);
+    const fu30 = Array.from({ length: 30 }, (_, i) => (i === 29 ? "now." : i === 14 ? "done." : "word")).join(" ");
+    assert.equal(countWords(first), 62);
+    assert.equal(countWords(fu30), 30);
+
+    const qc = cleanQc(
+      { pass: false, issues: ["Follow-up 1 is too brief (30 words) and should be 50 to 90 words."] },
+      first,
+      undefined,
+      [first, fu30]
+    );
+    assert.equal(qc?.pass, true, JSON.stringify(qc));
+    assert.deepEqual(qc?.issues, []);
+
+    const payload = qcPayload(
+      { name: "Linear" },
+      { firstName: "there", subject: "next js app", icebreaker: "x", question: "q?", body: first, by: "ai", at: 1, flags: [], steps: [{ day: 0, subject: "next js app", body: first }, { day: 4, subject: "re: next js app", body: fu30 }] }
+    );
+    assert.equal(payload.emails[0].word_count, 62);
+    assert.equal(payload.emails[1].word_count, 30);
+  });
+
+  it("62-word first email + AI issue 'first email is 45 words, too brief' -> dropped, pass true", () => {
+    const first62 = makeWordsBody(62);
+    assert.equal(countWords(first62), 62);
+    const qc = cleanQc({ pass: false, issues: ["first email is 45 words, too brief"] }, first62);
+    assert.equal(qc?.pass, true, JSON.stringify(qc));
+    assert.deepEqual(qc?.issues, []);
+  });
+
+  it("real 44-word first email -> code issue 'too brief (44 words)' present, pass false", () => {
+    const first44 = makeWordsBody(44);
+    assert.equal(countWords(first44), 44);
+    const qc = cleanQc({ pass: true, issues: [] }, first44);
+    assert.equal(qc?.pass, false);
+    assert.ok(qc?.issues.some((x) => x.includes("too brief (44 words)")), JSON.stringify(qc));
+  });
+
+  it("65-word follow-up -> code issue present, pass false", () => {
+    const first62 = makeWordsBody(62);
+    const fu65 = Array.from({ length: 65 }, (_, i) => (i % 13 === 12 ? "done." : "word")).join(" ");
+    assert.equal(countWords(fu65), 65);
+    const qc = cleanQc({ pass: true, issues: [] }, first62, undefined, [first62, fu65]);
+    assert.equal(qc?.pass, false);
+    assert.ok(qc?.issues.some((x) => /Follow-up 1 is too long \(65 words\)/.test(x)), JSON.stringify(qc));
+  });
+
+  it("AI fail with one word-count issue AND one real issue -> real issue kept, pass false", () => {
+    const first62 = makeWordsBody(62);
+    const qc = cleanQc(
+      { pass: false, issues: ["Follow-up 1 is too brief (28 words).", "Invented client Acme not present in lead evidence."] },
+      first62
+    );
+    assert.equal(qc?.pass, false);
+    assert.deepEqual(qc?.issues, ["Invented client Acme not present in lead evidence."]);
+  });
+
+  it("AI fail with empty issues -> pass false", () => {
+    const first62 = makeWordsBody(62);
+    const qc = cleanQc({ pass: false, issues: [] }, first62);
+    assert.equal(qc?.pass, false);
+    assert.deepEqual(qc?.issues, []);
+  });
+
+  it("qcSystem() text: follow-ups have no 50-word minimum and code counts words", () => {
+    const sys = qcSystem({ name: "Web", offer: "Next.js web apps", customer: "B2B SaaS", good: "", bad: "", criteria: "", strictness: "balanced", one_line: "We build Next.js apps." });
+    assert.match(sys, /first email 50 to 90 words/i);
+    assert.match(sys, /follow-ups 60 words or under with no minimum/i);
+    assert.match(sys, /Kestrel counts words in code/i);
+    assert.match(sys, /never fail an email on word count itself/i);
+  });
+
+  // Review fix (30 Nov 2026): issues about a part of the email are real QC findings, even when they mention a length.
+  // Before, "Subject line is too long (9 words)" was dropped as a word-count issue and the fail became a pass.
+  for (const issue of [
+    "Subject line is too long (9 words); use 3 to 6 words.",
+    "The question is too long; keep it under 15 words.",
+    "The icebreaker is 25 words; shorten it to one specific detail.",
+    "The first line is too short to be specific to this lead.",
+    "The sign-off is too long; use the sender's sign-off only.",
+  ]) {
+    it(`keeps an email-part issue and stays fail: ${issue}`, () => {
+      const first = makeWordsBody(62);
+      const qc = cleanQc({ pass: false, issues: [issue] }, first, undefined, [first]);
+      assert.equal(qc?.pass, false, JSON.stringify(qc));
+      assert.ok(qc?.issues.includes(issue), JSON.stringify(qc));
+    });
+  }
+
+  it("still drops whole-email length issues for the first email and follow-ups", () => {
+    const first = makeWordsBody(62);
+    const fu = "Is a short video part of your plans this quarter?";
+    for (const issue of ["Email body is too short (45 words). Must be 50 to 90 words.", "Follow-up 2 is too brief: 10 words.", "Word count is below the minimum."]) {
+      const qc = cleanQc({ pass: false, issues: [issue] }, first, undefined, [first, fu]);
+      assert.equal(qc?.pass, true, `${issue} -> ${JSON.stringify(qc)}`);
+    }
   });
 });

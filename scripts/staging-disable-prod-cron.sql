@@ -1,4 +1,5 @@
 -- STAGING ONLY (kestrel-staging, ref xjqtgvhnbyepfinqonzm). NEVER run this on live: on live these jobs MUST call kestrelleads.com.
+-- Note: superseded for new environments by supabase/migrations/084_cron_app_url.sql (reads URL from Vault 'kestrel:app-url').
 --   node scripts/run-sql.mjs --staging scripts/staging-disable-prod-cron.sql
 -- Why (29 Nov 2026): the shared migrations (017, 032, 042, 055) schedule pg_cron jobs that POST to the production site
 -- https://kestrelleads.com/api/... every minute. On staging that means staging's timer calls production. Staging has no
