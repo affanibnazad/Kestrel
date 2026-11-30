@@ -18,7 +18,7 @@
 // working, the wing beats and little stars spin around the mark.
 
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { DOUBLE_CHECK, toBlocks, type AskContext, type ProposedAction } from "@/lib/assistant";
+import { DOUBLE_CHECK, KEEP_GOING_Q, toBlocks, type AskContext, type ProposedAction } from "@/lib/assistant";
 import { scriptedTurn, STARTERS, type Receipt, type Turn } from "@/lib/ai-chat-script";
 import { liveTurn, runProposedAction, type LiveMessage } from "@/lib/ai-chat-live";
 import { loadThread, saveThread } from "@/lib/ai-threads";
@@ -47,7 +47,12 @@ type Msg = {
   error?: string;      // it stopped partway: shown under what was written, with Try again
   retryQ?: string;     // the question, for Try again
   actions?: ProposedAction[];
+  auto?: boolean;      // "keep going", sent by the chat itself after an answer ran out of time (Phase 4)
 };
+
+// A long task keeps going by itself at most this many times (each one a new answer, with its own time and one of
+// the day's messages), so it can work for about four minutes in all.
+const KEEP_GOING_MAX = 3;
 
 const SAVE_KEY = "kestrel-ai-chat-v1";
 
@@ -600,6 +605,8 @@ export default function AiChat({ question, onAsked, place, threadId }: {
   const stick = useRef(true);
   // Where the conversation was started from (see ChatQuestion). Sent with every question of this chat.
   const where = useRef<AskContext | null>(place?.context ?? null);
+  // Phase 4: the next "keep going" round to send (its number), set when an answer ran out of time with work done.
+  const [keepGoing, setKeepGoing] = useState(0);
   // In a place, the context follows the page (another step clicked, another lead traced).
   const placeContext = place?.context;
   useEffect(() => { if (placeContext) where.current = placeContext; }, [placeContext]);
@@ -703,7 +710,7 @@ export default function AiChat({ question, onAsked, place, threadId }: {
   // Asks a question. It says whether the question actually started, so a
   // question that arrives while Kestrel is busy can wait instead of being lost.
   // `replace` (Try again) takes the failed question and answer out first and asks again.
-  const ask = useCallback((question: string, replace?: string[]): boolean => {
+  const ask = useCallback((question: string, replace?: string[], round = 0): boolean => {
     const q = question.trim();
     if (!q || busyRef.current) return false;
     const gone = new Set(replace ?? []);
@@ -724,7 +731,7 @@ export default function AiChat({ question, onAsked, place, threadId }: {
 
     setMsgs((all) => [
       ...all.filter((m) => !gone.has(m.id)),
-      { id: userId, role: "user", text: q, files: sent },
+      { id: userId, role: "user", text: q, files: sent, ...(round ? { auto: true } : {}) },
       { id: botId, role: "bot", phase: "thinking", startedAt: t0, thoughts: [], turn: { steps: [], answer: "", receipts: [], context: { title: "What I am looking at", rows: [] } } },
     ]);
 
@@ -788,6 +795,8 @@ export default function AiChat({ question, onAsked, place, threadId }: {
         }));
         setWritingId(botId);
         idle();
+        // Not finished, but work was done: carry on by itself, while this chat is still open.
+        if (live.more && round < KEEP_GOING_MAX && bridgeFor(saveKey).set) setKeepGoing(round + 1);
         return;
       }
 
@@ -826,7 +835,7 @@ export default function AiChat({ question, onAsked, place, threadId }: {
     })();
 
     return true;
-  }, [patch, files, msgs, bridge, busyRef]);
+  }, [patch, files, msgs, bridge, busyRef, saveKey]);
 
   // A question handed in from the App (the search box at the top) or from the
   // address bar (?q=) is asked once. It waits for the saved conversation to come
@@ -842,6 +851,15 @@ export default function AiChat({ question, onAsked, place, threadId }: {
     askRef.current = ask;
     onAskedRef.current = onAsked;
   });
+  // Sends "keep going" once the finished note is on screen (the chat is free again by then).
+  useEffect(() => {
+    if (!keepGoing) return;
+    const t = setTimeout(() => {
+      setKeepGoing(0);
+      askRef.current(KEEP_GOING_Q, undefined, keepGoing);
+    }, 600);
+    return () => clearTimeout(t);
+  }, [keepGoing]);
   useEffect(() => {
     if (!loaded) return;
     const urlQuestion = () => {
@@ -981,6 +999,9 @@ export default function AiChat({ question, onAsked, place, threadId }: {
               ) : null}
 
               {msgs.map((m) => {
+                if (m.role === "user" && m.auto) return (
+                  <div className={styles.msgAuto} key={m.id}>Not finished yet, so Kestrel kept working…</div>
+                );
                 if (m.role === "user") return (
                   <div className={styles.msgUser} key={m.id}>
                     <span>{m.text}</span>
