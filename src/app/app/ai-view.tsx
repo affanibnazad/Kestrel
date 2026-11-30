@@ -262,10 +262,10 @@ export default function AiView({ account, leads, demo, editable, onLeads, toast,
 
   // Claude Code / Codex: the same job files as the extension.
   async function leadData(ids: string[]) {
-    const out: { id: string; data: LeadData }[] = [];
+    const out: { id: string; data: LeadData; email: string | null }[] = [];
     for (let i = 0; i < ids.length; i += 200) {
-      const { data } = await sb().from("leads").select("id,data").in("id", ids.slice(i, i + 200));
-      out.push(...((data ?? []) as { id: string; data: LeadData }[]));
+      const { data } = await sb().from("leads").select("id,email,data").in("id", ids.slice(i, i + 200));
+      out.push(...((data ?? []) as { id: string; data: LeadData; email: string | null }[]));
     }
     return out;
   }
