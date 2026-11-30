@@ -1,9 +1,9 @@
 # Kestrel — Client Intelligence & Outreach Platform
 
 > **Founder & Content Strategist:** Affan Ibn Azad (Norven Studio)  
-> **Technical Stack:** Next.js 16.4.6 (Turbopack) | React 19.3.0 | TypeScript 5 | Supabase PostgreSQL 16 | Tailwind CSS v4 | Playwright  
-> **Status:** Phase 1.5 Production Readiness Baseline Accepted | Outstanding Security Verification Requirements Active in Backlog  
-> **Reported Test Execution:** 308 / 308 Automated Tests Passed | 0 TypeScript Errors | 0 Lint Warnings | 93 / 93 Statically Compiled Routes  
+> **Technical Stack:** Next.js 16.4.6 (Turbopack) | React 19.3.0 | TypeScript 5 | Supabase PostgreSQL 16 | Tailwind CSS 4.3.3 | Playwright  
+> **Status:** Active Development on Next.js App Router + Remote Supabase Staging (`xjqtgvhnbyepfinqonzm`)  
+> **Verified Code Counts:** `130` Node Unit Tests (`npm run test:unit`) | `94` Forward + `9` Rollback + `1` Pre-Flight SQL Files | `40` API Route Handlers (`46` total `route.ts`) | `26` Page Routes (`101` statically generated paths in `next build`)  
 
 ---
 
@@ -14,9 +14,9 @@ Kestrel is a service-agnostic **Client Intelligence & Outreach Platform** develo
 ### Core Architectural Principles
 1. **Evidence Over Hallucinated Insight**: Recommendations and outreach drafts must cite direct observations (website copy, technology tags, hiring signals) with verified source URLs and timestamps.
 2. **Capability Truthfulness**: AI generates copy strictly from configured service proof points without inventing team members, case studies, or unverified claims.
-3. **Strict Multi-Tenant Isolation**: Multi-tenant database boundary enforced via PostgreSQL Row Level Security (RLS) across all 54 database tables.
+3. **Strict Multi-Tenant Isolation**: Multi-tenant database boundary enforced via PostgreSQL Row Level Security (RLS) across all `69` tables defined in forward migrations (`65` application tables + `4` internal backup/metadata tables).
 4. **Defensive UI & Error Containment**: Modular view-level error boundaries (`ViewErrorBoundary`) isolate view crashes without degrading sidebar navigation or global application shell state.
-5. **Flat Minimalist Design System**: Strictly adheres to Norven Studio's verified design language (Apple SF Pro typography, capsule toggles, 100% rounded pill buttons, zero floating shadows, four themes, single outer outlines).
+5. **Flat Minimalist Design System**: Strictly adheres to Norven Studio's verified design language (Apple SF Pro typography, capsule toggles, 100% rounded pill buttons, zero floating shadows, three themes — `light`, `dark`, and `auto` — and single outer outlines).
 
 ---
 
@@ -26,40 +26,40 @@ Kestrel is a service-agnostic **Client Intelligence & Outreach Platform** develo
                   ┌──────────────────────────────────────────────┐
                   │                Client Layer                  │
                   │  Next.js 16.4 App Router / React 19 / CSS v4 │
-                  │  - Modular Shell (src/app/app/shell.tsx)     │
-                  │  - 14 Modular Views (Leads, Campaigns, etc.) │
+                  │  - App Shell (src/app/app/shell.tsx)         │
+                  │  - 60 App UI TSX Files + 26 page.tsx Routes  │
                   │  - ViewErrorBoundary & Generation Guards     │
                   └──────────────────────┬───────────────────────┘
                                          │ HTTP / Server Actions / Proxy
                                          ▼
                   ┌──────────────────────────────────────────────┐
                   │             Server & API Layer               │
-                  │  34 Next.js Serverless Route Handlers        │
+                  │  40 API Route Handlers (46 total route.ts)   │
                   │  - Auth Guard & SSRF Protection (proxy.ts)   │
                   │  - Mail Sending Engine (Nodemailer/ImapFlow) │
-                  │  - AI Gateway (Anthropic/Gemini/OpenAI)      │
+                  │  - AI Router (Groq / Anthropic / Custom)     │
                   │  - Rate Limiting & HMAC Signature Validation │
                   └──────────────────────┬───────────────────────┘
                                          │ PostgreSQL Session (RLS)
                                          ▼
                   ┌──────────────────────────────────────────────┐
                   │           Database Layer (Supabase)          │
-                  │  54 Tables (100% RLS Enabled)                │
-                  │  - 36 Tables with Active Tenant Policies     │
-                  │  - 18 Tables Default-Deny (Zero Policies)    │
-                  │  - 212 SECURITY DEFINER RPCs (search_path)   │
-                  │  - 69 Sequential SQL Migrations              │
+                  │  69 Tables (65 App + 4 Internal, 100% RLS)   │
+                  │  - 46 Tables with Explicit RLS Policies      │
+                  │  - 23 Tables Default-Deny (Zero Policies)    │
+                  │  - 247 SECURITY DEFINER Functions (latest)   │
+                  │  - 94 Forward Migrations (+9 Rollbacks +1)   │
                   └──────────────────────────────────────────────┘
 ```
 
 ### Key Directories
-- `src/app/`: Next.js App Router entry points, marketing pages, legal pages, and 34 serverless API route handlers (`src/app/api/`).
-- `src/app/app/`: Modular view components (`shell.tsx`, `campaigns-view.tsx`, `leads-view.tsx`, `inbox-view.tsx`, `pipeline-view.tsx`, etc.).
-- `src/lib/`: Core business logic modules (`campaign.ts`, `inbox.ts`, `leads.ts`, `site-read.ts`, `scoring.ts`, `lemon.ts`, `assistant.ts`).
-- `supabase/migrations/`: All 80 sequential database migrations (`001_initial_schema.sql` through `080_...sql`).
-- `scripts/`: Automated test suites and administration utilities.
-- `docs/`: Canonical system documentation (`DESIGN.md`, `PROGRESS.md`, `BLUEPRINT.md`, `ADMIN_PORTAL_PLAN.md`).
-- `page-rules/`: Design and layout rules for every individual view.
+- `src/app/`: Next.js App Router entry points, `26` `page.tsx` routes, and `40` API route handlers under `src/app/api/` (`46` total `route.ts` handlers including auth, extension, connect, and download routes).
+- `src/app/app/`: `60` TSX files covering the main shell and modular views (`shell.tsx`, `campaigns-view.tsx`, `inbox-view.tsx`, `pipeline-view.tsx`, `about-view.tsx`, `lead-brain/`, etc.).
+- `src/lib/`: Core business logic modules (`ai-router/`, `ai-jobs.ts`, `lead-steps.ts`, `campaign.ts`, `inbox.ts`, `leads.ts`, `site-read.ts`, `scoring.ts`, `lemon.ts`, `assistant.ts`).
+- `supabase/migrations/`: `104` SQL files total — `94` forward migrations (`85` numbered between `001_accounts.sql` and `088_admin_mfa.sql` plus `9` dated `2026*.sql` files), `9` rollback scripts (`8` `*_rollback.sql` plus `rollback_workstream1.sql`), and `1` read-only pre-flight check script (`079_lead_brain_BEFORE.sql`).
+- `tests/` & `scripts/`: `6` Node unit test suites (`130` tests via `npm run test:unit`) and `11` end-to-end verification scripts (`scripts/verify-*.mjs`).
+- `docs/`: Canonical system documentation (`DESIGN.md`, `PROGRESS.md`, `BLUEPRINT.md`, `ADMIN_PORTAL_PLAN.md`, `HANDOFF.md`).
+- `page-rules/`: Design and layout rules for individual screens.
 
 ---
 
@@ -123,12 +123,13 @@ All configurable environment variables are documented in `.env.example`. Real cr
 
 ## 5. Database Schema & Migration Instructions
 
-Kestrel requires a strict chain of **69 sequential SQL migrations** located in `supabase/migrations/`.
+Kestrel's database schema lives in `supabase/migrations/` (`104` SQL files total).
 
 ### Migration Chain Details
-- **Migration Count:** 69 migrations (`001_accounts.sql` through `069_grant_my_team_id.sql`).
-- **Clean Execution Time:** ~1.87 seconds on a clean local PostgreSQL 16 database with 0 errors.
-- **DEF-03 Resolution:** Migration `069_grant_my_team_id.sql` explicitly grants `EXECUTE` on `public.my_team_id(boolean)` to role `authenticated`, closing the permission gap without altering RLS security boundaries.
+- **Forward Migrations:** `94` files (`85` numbered between `001_accounts.sql` and `088_admin_mfa.sql`, plus `9` dated `2026*.sql` files). Number `080` is shared by two files (`080_ai_jobs_rate_limit_retries.sql`, `080_ai_worker_rpc.sql`); `083` and `085` live on other branches; migrations `076` and `086` do not exist (reason unknown).
+- **Rollback Scripts:** `9` files (`8` `*_rollback.sql` files + `rollback_workstream1.sql`).
+- **Pre-Flight Check Script:** `1` read-only file (`079_lead_brain_BEFORE.sql`).
+- **Tenant Helper Grant:** `20261123e_grant_my_team_id.sql` explicitly grants `EXECUTE` on `public.my_team_id(boolean)` to role `authenticated`.
 
 ### Applying Migrations via Supabase CLI
 ```bash
@@ -139,33 +140,18 @@ supabase db push
 ```
 
 ### Table & Row Level Security (RLS) Breakdown
-- **100% RLS Enabled:** All 54 tables have `relrowsecurity = true`.
-- **36 Tables with Active Policies:** Enforce tenant isolation via helper functions:
-  - `is_member(team_id)`: Restricts read access to active team members.
-  - `can_edit(team_id)`: Restricts write/delete access to owners, managers, or members.
-  - `can_block(team_id)`: Governs do-not-contact and reply classification.
-  - `user_id = auth.uid()`: Protects personal preferences and extension keys.
-  - `team_id = my_team_id(true)`: Restricts team webhooks.
-- **18 Tables Default-Deny (Zero Direct Policies):**  
-  Tables: `access_codes`, `access_grants`, `admin_actions`, `admins`, `assistant_kestrel_keys`, `assistant_model_names`, `assistant_settings`, `commissions`, `contact_messages`, `creator_applications`, `creators`, `google_mail_settings`, `integration_outbox`, `lemon_settings`, `offers`, `referrals`, `team_keys`, `verifier_settings`.  
-  Direct REST queries by `anon` or `authenticated` return 0 rows (default-deny). Access is mediated exclusively by privileged `SECURITY DEFINER` RPCs that validate caller authorization in procedural code.
+- **100% RLS Enabled:** All `69` tables defined across forward migrations (`65` application tables + `4` internal backup/metadata tables) have `ENABLE ROW LEVEL SECURITY`.
+- **46 Tables with Explicit Policies:** Enforce tenant/owner isolation via helper functions (`is_member(team_id)`, `can_edit(team_id)`, `can_block(team_id)`, `user_id = auth.uid()`, `team_id = my_team_id(true)`).
+- **23 Tables Default-Deny (Zero Direct Policies):** `19` application tables (`access_codes`, `access_grants`, `admin_actions`, `admin_security`, `admins`, `assistant_kestrel_keys`, `assistant_model_names`, `assistant_settings`, `commissions`, `contact_messages`, `creator_applications`, `creators`, `google_mail_settings`, `integration_outbox`, `lemon_settings`, `offers`, `referrals`, `team_keys`, `verifier_settings`) plus `4` internal backup/metadata tables (`_campaign_deletions_invalid_users_backup`, `_campaign_deletions_orphans_backup`, `_workstream1_baseline_metadata`, `_workstream1_vault_triggers_baseline_metadata`). Access is mediated exclusively by `SECURITY DEFINER` RPCs or server privileges.
 
-### SECURITY DEFINER Function Inventory (212 Functions)
-An authoritative query of PostgreSQL catalog `pg_proc` in schema `public` confirms 212 functions with `prosecdef = true`:
-- **Mutually Exclusive Categories:**
-  - Internal Triggers (`returns trigger`): **17**
-  - Server-Secret Gated Backend RPCs (`server_secret text`): **43**
-  - Admin Governance RPCs (`is_admin()` check): **13**
-  - Authenticated Regular User RPCs (`is_member(team_id)`): **117**
-  - Internal Helper Functions (no public caller grants): **22**
-  - **Total: 212 functions (17 + 43 + 13 + 117 + 22 = 212)**
-- **Search Path Configuration:** 100% (212 / 212) have an explicit fixed `search_path` configured (162 `public`, 40 `public, vault`, 6 `public, extensions`, 4 `public, vault, extensions`, 0 unpinned/NULL).
+### SECURITY DEFINER Function Inventory
+Across all forward migrations, `321` non-comment `SECURITY DEFINER` declarations resolve to **`247` latest active `SECURITY DEFINER` function definitions** (`245` distinct function names, out of `264` total parsed functions). Run `node` / Python against `supabase/migrations/*.sql` or see the security audit before production release.
 
 ---
 
 ## 6. API Route Handlers
 
-Kestrel includes **34 server-side route handlers** under `src/app/api/`:
+Kestrel includes **`40` API route handlers** under `src/app/api/**/route.ts` (plus `6` app/auth/extension/connect `route.ts` handlers = **`46` total `route.ts` files**). Key endpoints include:
 
 | Route | Methods | Authentication | Description |
 |---|---|---|---|
@@ -189,65 +175,56 @@ Kestrel includes **34 server-side route handlers** under `src/app/api/`:
 
 ## 7. Testing & Quality Verification Suite
 
-Kestrel includes **6 portable automated test suites** covering 308 verification points. All tests execute with zero machine-specific path dependencies.
+Kestrel includes **`6` Node unit test suites (`130` tests across `19` sub-suites in `tests/*.test.mjs`)** plus **`11` Playwright/staging verification scripts (`scripts/verify-*.mjs`)**.
 
 ### Automated Test Scripts
 
-Run each suite via npm:
+Run the suites via npm:
 
 ```bash
-# 1. Authentication & Demo Mode Boundaries (13 tests)
-npm run test:auth
+# 1. All pure-function Node unit tests (130 tests across 6 files)
+npm run test:unit
 
-# 2. PostgreSQL RLS Multi-Tenant Isolation (25 tests)
-npm run test:multitenant
+# 2. AI router, worker retries, QC, and greeting rules (98 tests in tests/ai-router.test.mjs)
+npm run test:ai
 
-# 3. ViewErrorBoundary & Defensive UI (15 tests)
-npm run test:errors
-
-# 4. Core UI/UX, Design Rules & Layout (26 tests)
-npm run test:all
-
-# 5. Client State, Navigation & Race Conditions (52 tests)
-npm run test:navigation
-
-# 6. Production Readiness, Security Headers & Assets (177 tests)
-npm run test:readiness
-
-# Run all 308 tests sequentially:
+# 3. Staging end-to-end verification suites (6 scripts: auth, multitenant, errors, all, navigation, readiness)
 npm run test:full
+
+# 4. Visual baseline diff & staging preflight
+npm run test:design-lock
+npm run preflight:staging
 ```
 
 ### Static Analysis & Build Verification
 ```bash
 # TypeScript compiler check (0 errors)
-npx tsc --noEmit
+npx next typegen && npx tsc --noEmit
 
-# ESLint code style check (0 warnings)
+# ESLint code style check
 npm run lint
 
-# Production Next.js Turbopack compilation (93/93 pages compiled)
+# Production Next.js Turbopack compilation (101 statically generated paths)
 npm run build
 ```
 
 ---
 
-## 8. Current Development Phase & Outstanding Security Backlog
+## 8. Current Development Phase & Staging Status
 
 > [!IMPORTANT]
-> **Independent Audit Notice:**  
-> Kestrel is currently accepted as a **Phase 1.5 engineering development baseline**.  
-> The 308 passing automated tests demonstrate local component health, layout compliance, and database RLS policy logic under local simulation. They do **not** constitute external production certification.
+> **Verification Scope Notice:**  
+> Staging end-to-end scripts execute against the dedicated remote Supabase staging project (`xjqtgvhnbyepfinqonzm`), while unit tests (`npm run test:unit`, `130` tests) validate pure application and routing logic without mocks on staging UI.
 
-The following **5 security limitations** are preserved in `docs/KESTREL_SECURITY_BACKLOG.md` and remain **OPEN, ACTIVE, and UNRESOLVED**:
+The following items remain tracked in the security verification backlog:
 
 | # | Limitation | Classification | Description & Planned Resolution |
 |---|---|---|---|
-| **L-01** | **No Authenticated Cross-Tenant HTTP Testing** | `NOT TESTED` | Live concurrent HTTP requests across two separate authenticated team sessions against Next.js API routes must be executed. |
-| **L-02** | **No Dedicated Remote Supabase Staging Project** | `NOT TESTED` | Staging tests ran against a local PostgreSQL 16 database (`kestrel_staging_test`). A dedicated remote Supabase project with isolated secrets has not yet been deployed. |
-| **L-03** | **No Real Supabase Auth Sessions Tested** | `NOT TESTED` | Tests simulated JWT claims via PostgreSQL session variables. Live Supabase GoTrue access tokens and session refresh flows were not exercised due to unconfigured SMTP. |
-| **L-04** | **Database Table Coverage Scope Limitation** | `TEST VERIFIED (SCOPED)` | The 25 database tests cover their specified scenarios (leads, campaigns, sequences, webhooks, team rules). 49 of the 54 tables have not undergone automated cross-tenant penetration testing. |
-| **L-05** | **SECURITY DEFINER Functions Audit Incomplete** | `STATICALLY VERIFIED (PARTIAL)` | While search paths and categories have been reconciled, an individual procedural security review of all 212 functions must be completed in Phase 2.1 before production deployment. |
+| **L-01** | **Cross-Tenant HTTP Request Suite** | `PARTIAL` | Concurrent HTTP tests across multiple authenticated team sessions on all newer `/api/*` routes remain to be expanded. |
+| **L-02** | **Remote Staging Project** | `ACTIVE` | Dedicated remote Supabase staging project `xjqtgvhnbyepfinqonzm` is configured via `.env.staging.local`. |
+| **L-03** | **Real Supabase Auth Sessions** | `ACTIVE (STAGING)` | Playwright staging scripts sign in with real Supabase staging test users (`test:auth`, `preflight:staging`). |
+| **L-04** | **Full Table RLS Matrix** | `SCOPED` | `69` tables (`65` app + `4` internal backup/metadata) have `ENABLE ROW LEVEL SECURITY`; per-table cross-tenant checks should be kept current as new tables are added. |
+| **L-05** | **SECURITY DEFINER Audit** | `IN PROGRESS` | `247` latest active `SECURITY DEFINER` function definitions exist across forward migrations and require ongoing procedural review of `search_path`, auth/team checks, and grants. |
 
 ---
 
