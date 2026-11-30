@@ -48,6 +48,15 @@ returns trigger
 language plpgsql
 as $$
 begin
+  -- Postgres itself clears team_id / admin_id when a team or a user is deleted (on delete set null). That UPDATE
+  -- must go through, or deleting any team or admin user with an audit row fails. Every other edit, and every
+  -- delete, is refused. (Review of ag/admin-audit, 30 Nov 2026.)
+  if TG_OP = 'UPDATE'
+     and (to_jsonb(NEW) - 'team_id' - 'admin_id') = (to_jsonb(OLD) - 'team_id' - 'admin_id')
+     and (NEW.team_id is null or NEW.team_id is not distinct from OLD.team_id)
+     and (NEW.admin_id is null or NEW.admin_id is not distinct from OLD.admin_id) then
+    return NEW;
+  end if;
   raise exception 'admin_actions is append-only';
 end;
 $$;
