@@ -8,10 +8,11 @@ import { aiLeadError, aiAnswer, aiOne, writeChecked, NEEDS_RESEARCH } from "@/li
 import { runAiTask, AI_TASKS, checkKestrelAllowance } from "@/lib/ai-router";
 import { runDueAiJobs, executeClaimedJob } from "@/lib/ai-jobs";
 import { callProvider, ProviderCallError, costOf, jsonOnlyNote } from "@/lib/ai-router/providers";
-import { sequenceSchema, readJson, EMPTY_SENDER, assemble, emailSystem, emailPayload, qcSystem, qcPayload, countWords, cleanParts, cleanQc, hasObservations, cleanResearch, numbersNotInQuote } from "@/lib/ai";
+import { emailJob, sequenceSchema, readJson, EMPTY_SENDER, assemble, emailSystem, emailPayload, qcSystem, qcPayload, countWords, cleanParts, cleanQc, hasObservations, cleanResearch, numbersNotInQuote } from "@/lib/ai";
 import { sortBestLeads, fillStepDefaults, looksLikeInlineColdEmail } from "@/lib/assistant";
 import { CHAT_SYSTEM, CHAT_TOOLS } from "@/lib/assistant-prompt";
 import { renderAll } from "@/lib/sequence";
+import { trustedFirstName, isGenericInbox } from "@/lib/email-check";
 
 // Ensure server secret is valid for standalone test runner
 process.env.MAIL_SERVER_SECRET = "1234567890123456789012345678901234";
@@ -2354,5 +2355,77 @@ describe("QC word count", () => {
       const qc = cleanQc({ pass: false, issues: [issue] }, first, undefined, [first, fu]);
       assert.equal(qc?.pass, true, `${issue} -> ${JSON.stringify(qc)}`);
     }
+  });
+});
+
+describe("Greeting rule (trustedFirstName + isGenericInbox + emailPayload)", () => {
+  it("row a: lead contact whose own email equals the send-to email -> contact first name", () => {
+    const lead = { name: "Acme", email: "vp@acme.com", contacts: [{ name: "Jane Doe", position: "VP Sales", email: "vp@acme.com" }] };
+    assert.equal(trustedFirstName("Jane", lead), "Jane");
+    const pay = emailPayload(lead);
+    assert.equal(pay.contact_name, "Jane Doe");
+    assert.equal(pay.contact_role, "VP Sales");
+    assert.equal(pay.name_from_email, "");
+  });
+
+  it("row b: send-to local part gives a first name (nameFromEmail) -> that name", () => {
+    const lead = { name: "Acme", email: "sarah@acme.com", contacts: [] };
+    assert.equal(trustedFirstName("Sarah", lead), "Sarah");
+    const pay = emailPayload(lead);
+    assert.equal(pay.contact_name, "");
+    assert.equal(pay.contact_role, "");
+    assert.equal(pay.name_from_email, "Sarah");
+  });
+
+  it("row c: send-to local part matches a lead contact by pattern (jane, jane.doe, janedoe, jdoe, j.doe) -> contact first name", () => {
+    for (const local of ["jane", "jane.doe", "janedoe", "jdoe", "j.doe"]) {
+      const lead = { name: "Acme", email: `${local}@acme.com`, contacts: [{ name: "Jane Doe", position: "Founder" }] };
+      assert.equal(trustedFirstName("Jane", lead), "Jane", `${local}@acme.com`);
+      const pay = emailPayload(lead);
+      assert.equal(pay.contact_name, "Jane Doe", `${local}@acme.com payload contact_name`);
+      assert.equal(pay.contact_role, "Founder", `${local}@acme.com payload contact_role`);
+    }
+  });
+
+  it("row d: role inbox (info, hello, team, support, sales, founders) -> 'there', even if contacts exist", () => {
+    for (const inbox of ["info@acme.com", "hello@acme.com", "team@acme.com", "support@acme.com", "sales@acme.com", "founders@acme.com"]) {
+      assert.equal(isGenericInbox(inbox), true, inbox);
+      const lead = { name: "Acme", email: inbox, contacts: [{ name: "Jane Doe", position: "CEO", email: inbox }] };
+      assert.equal(trustedFirstName("Jane", lead), "there", inbox);
+      const pay = emailPayload(lead);
+      assert.equal(pay.contact_name, "", inbox);
+      assert.equal(pay.contact_role, "", inbox);
+      assert.equal(pay.name_from_email, "", inbox);
+    }
+    assert.equal(isGenericInbox("jane@acme.com"), false);
+  });
+
+  it("row e: no send-to email or unrecognized local part -> 'there'", () => {
+    assert.equal(trustedFirstName("Jane", { name: "Acme", email: "", contacts: [{ name: "Jane Doe" }] }), "there");
+    assert.equal(trustedFirstName("Jane", { name: "Acme", email: null, contacts: [{ name: "Jane Doe" }] }), "there");
+    assert.equal(trustedFirstName("Jane", { name: "Acme", email: "x99@acme.com", contacts: [{ name: "Jane Doe" }] }), "there");
+    const payNoEmail = emailPayload({ name: "Acme", contacts: [{ name: "Jane Doe", position: "CEO" }] });
+    assert.equal(payNoEmail.contact_name, "");
+    assert.equal(payNoEmail.name_from_email, "");
+  });
+
+  it("named greeting scenarios: jane@, jdoe@, hello@, sarah@, company Acme, hallucinated Bob", () => {
+    assert.equal(trustedFirstName("Jane", { name: "Acme", email: "jane@acme.com", contacts: [{ name: "Jane Doe" }] }), "Jane");
+    assert.equal(trustedFirstName("Jane", { name: "Acme", email: "jdoe@acme.com", contacts: [{ name: "Jane Doe" }] }), "Jane");
+    assert.equal(trustedFirstName("Jane", { name: "Acme", email: "hello@acme.com", contacts: [{ name: "Jane Doe" }] }), "there");
+    assert.equal(trustedFirstName("Sarah", { name: "Acme", email: "sarah@acme.com", contacts: [] }), "Sarah");
+    assert.equal(trustedFirstName("Acme", { name: "Acme", email: "acme@acme.com", contacts: [{ name: "Acme Team" }] }), "there");
+    assert.equal(trustedFirstName("Bob", { name: "Acme", email: "jane@acme.com", contacts: [{ name: "Jane Doe" }] }), "there");
+  });
+});
+
+describe("Greeting rule: job files (Claude Code / Codex)", () => {
+  it("emailJob uses the leads.email column, so a named contact is greeted", () => {
+    const job = emailJob({ name: "Web", offer: "Video", customer: "SaaS", good: "", bad: "", criteria: "", strictness: "balanced" }, EMPTY_SENDER,
+      [{ id: "l1", email: "jane@acme.com", data: { name: "Acme", contacts: [{ name: "Jane Doe", position: "CEO" }] } }]);
+    assert.equal(job.leads[0].contact_name, "Jane Doe");
+    const noEmail = emailJob({ name: "Web", offer: "Video", customer: "SaaS", good: "", bad: "", criteria: "", strictness: "balanced" }, EMPTY_SENDER,
+      [{ id: "l2", data: { name: "Acme", contacts: [{ name: "Jane Doe" }] } }]);
+    assert.equal(noEmail.leads[0].contact_name, "");
   });
 });

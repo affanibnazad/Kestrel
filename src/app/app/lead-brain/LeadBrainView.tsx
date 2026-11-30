@@ -84,8 +84,8 @@ type Props = {
   /** The App's saved theme (Profile → Appearance). The Light / Dark / Gradient buttons change it for the whole App. */
   theme?: LeadBrainTheme;
   onTheme?: (theme: Exclude<LeadBrainTheme, "auto">) => void;
-  /** Sends a question to Kestrel AI (opens the chat with it). */
-  onAsk?: (question: string) => void;
+  /** Sends a question to Kestrel AI (opens the chat with it), with the step clicked and the lead traced, if any. */
+  onAsk?: (question: string, where: { node: string | null; lead: string | null }) => void;
 };
 
 // The fit leaves room for the HUD at the top and the legend + Ask bar at the bottom (same numbers as the concept's fit()).
@@ -935,7 +935,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
             e.preventDefault();
             const q = ask.trim();
             if (!q || !onAsk) return;
-            onAsk(q);
+            onAsk(q, { node: selectedNodeId, lead: traceLeadId });
             setAsk("");
           }}
         >

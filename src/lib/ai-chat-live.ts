@@ -8,7 +8,7 @@
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { supabaseReady } from "@/lib/supabase/config";
 import { readNdjson } from "@/lib/ndjson";
-import type { ProposedAction } from "@/lib/assistant";
+import type { AskContext, ProposedAction } from "@/lib/assistant";
 import type { Step } from "@/lib/ai-chat-script";
 
 // One message of the conversation, in the shape the route expects. The assistant
@@ -39,15 +39,20 @@ const PAINT_MS = 32;
 // Ask the route. The listener hears each step and each piece of thinking as it arrives, so the page can show
 // the work while it happens.
 // (A bare function still works: it hears each new step, as the parked first chat expects.)
-export async function liveTurn(history: LiveMessage[], listener: LiveListener | ((s: Step) => void) = {}): Promise<LiveResult> {
+export async function liveTurn(history: LiveMessage[], listener: LiveListener | ((s: Step) => void) = {}, context?: AskContext | null): Promise<LiveResult> {
   const listen: LiveListener = typeof listener === "function"
     ? { onSteps: (all) => listener(all[all.length - 1]) }
     : listener;
   // No Supabase in this build, or nobody is logged in: keep the scripted answer.
   if (!supabaseReady) return { kind: "fallback" };
   try {
-    const { data } = await supabaseBrowser().auth.getSession();
-    if (!data.session) return { kind: "fallback" };
+    // The sign-in check can wait forever on the browser's auth lock (another tab refreshing the session).
+    // After 5s it goes on: the route checks the sign-in itself and answers 401 when there is none.
+    const session = await Promise.race([
+      supabaseBrowser().auth.getSession().then(({ data }) => (data.session ? "yes" : "no")),
+      new Promise<"unknown">((resolve) => setTimeout(() => resolve("unknown"), 5_000)),
+    ]);
+    if (session === "no") return { kind: "fallback" };
   } catch {
     return { kind: "fallback" };
   }
@@ -57,7 +62,7 @@ export async function liveTurn(history: LiveMessage[], listener: LiveListener | 
     res = await fetch("/api/assistant", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ messages: history, stream: true }),
+      body: JSON.stringify({ messages: history, stream: true, ...(context ? { context } : {}) }),
       signal: AbortSignal.timeout(60_000),
     });
   } catch {
