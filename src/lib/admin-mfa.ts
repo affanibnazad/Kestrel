@@ -63,8 +63,22 @@ export type AdminMfaAccessResult =
   | { ok: true; gate: AdminMfaGateState }
   | { ok: false; status: 403 | 500; error: string; gate: AdminMfaGateState | null };
 
+const MISSING_088 = /schema cache|PGRST202|does not exist|Could not find the function/i;
+
+// "Is this user an admin account", before any two-step check. After 088, is_admin() itself
+// returns false for a password-only session while two-step is on, so the code screen needs
+// is_admin_account() to know whom to show it to. Before 088 it falls back to is_admin().
+export async function isAdminAccount(sb: Pick<AdminCheckClient, "rpc">): Promise<{ admin: boolean; error: boolean }> {
+  const acct = await sb.rpc("is_admin_account");
+  if (!acct.error) return { admin: acct.data === true, error: false };
+  if (!MISSING_088.test(acct.error.message || "")) return { admin: false, error: true };
+  const legacy = await sb.rpc("is_admin");
+  if (legacy.error) return { admin: false, error: true };
+  return { admin: legacy.data === true, error: false };
+}
+
 export async function checkAdminMfaAccess(sb: AdminCheckClient): Promise<AdminMfaAccessResult> {
-  const { data: adminFlag, error: adminErr } = await sb.rpc("is_admin");
+  const { admin: adminFlag, error: adminErr } = await isAdminAccount(sb);
   if (adminErr) {
     return { ok: false, status: 500, error: "Could not verify admin access.", gate: null };
   }
@@ -75,7 +89,7 @@ export async function checkAdminMfaAccess(sb: AdminCheckClient): Promise<AdminMf
   const { data: reqData, error: reqErr } = await sb.rpc("admin_mfa_required");
   if (reqErr) {
     // Migration 088 may not be applied yet: MFA requirement defaults to OFF.
-    if (/admin_mfa_required|schema cache|PGRST202|does not exist/i.test(reqErr.message || "")) {
+    if (MISSING_088.test(reqErr.message || "")) {
       return {
         ok: true,
         gate: decideAdminMfaGate({ requireMfa: false, currentLevel: null, hasVerifiedFactor: false }),

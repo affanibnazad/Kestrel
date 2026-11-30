@@ -51,7 +51,8 @@ describe("Admin MFA gate decision (088)", () => {
     if (!nonAdmin.ok) assert.equal(nonAdmin.status, 403);
 
     const aal1Admin = await checkAdminMfaAccess({
-      rpc: async (fn) => ({ data: fn === "is_admin" || fn === "admin_mfa_required", error: null }),
+      // After 088, is_admin() is false for this aal1 session; is_admin_account() is still true.
+      rpc: async (fn) => ({ data: fn === "is_admin_account" || fn === "admin_mfa_required", error: null }),
       auth: {
         mfa: {
           getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal1" }, error: null }),
@@ -66,7 +67,7 @@ describe("Admin MFA gate decision (088)", () => {
     }
 
     const aal2Admin = await checkAdminMfaAccess({
-      rpc: async (fn) => ({ data: fn === "is_admin" || fn === "admin_mfa_required", error: null }),
+      rpc: async (fn) => ({ data: ["is_admin", "is_admin_account", "admin_mfa_required"].includes(fn), error: null }),
       auth: {
         mfa: {
           getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal2" }, error: null }),
@@ -82,6 +83,27 @@ describe("Admin MFA gate decision (088)", () => {
     assert.match(sql, /require_mfa\s+boolean\s+not\s+null\s+default\s+false/i);
     assert.match(sql, /auth\.jwt\(\)\s*->>\s*'aal'/);
     assert.match(sql, /update public\.admin_security set require_mfa = false/i);
-    assert.doesNotMatch(sql, /create or replace function public\.is_admin/i);
+    // is_admin() is redefined so direct admin RPC calls also need aal2 while two-step is on.
+    const body = sql.match(/create or replace function public\.is_admin\(\)[\s\S]*?\$\$([\s\S]*?)\$\$/i);
+    assert.ok(body, "088 must redefine public.is_admin()");
+    assert.match(body[1], /admins where user_id = auth\.uid\(\)/);
+    assert.match(body[1], /require_mfa/);
+    assert.match(body[1], /'aal2'/);
+    // The rollback restores the 009 body.
+    const rb = readFileSync(new URL("../supabase/migrations/088_admin_mfa_rollback.sql", import.meta.url), "utf8");
+    assert.match(rb, /create or replace function public\.is_admin\(\)[\s\S]*select exists \(select 1 from admins where user_id = auth\.uid\(\)\);/i);
+  });
+
+  it("isAdminAccount falls back to is_admin before 088 and fails closed on other errors", async () => {
+    const { isAdminAccount } = await import("../src/lib/admin-mfa.ts");
+    const pre088 = await isAdminAccount({
+      rpc: async (fn) =>
+        fn === "is_admin_account"
+          ? { data: null, error: { message: "Could not find the function public.is_admin_account without parameters in the schema cache" } }
+          : { data: fn === "is_admin", error: null },
+    });
+    assert.deepEqual(pre088, { admin: true, error: false });
+    const broken = await isAdminAccount({ rpc: async () => ({ data: true, error: { message: "connection reset" } }) });
+    assert.deepEqual(broken, { admin: false, error: true });
   });
 });

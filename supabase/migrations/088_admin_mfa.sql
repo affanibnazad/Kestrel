@@ -1,6 +1,6 @@
 -- 088_admin_mfa.sql
 -- Job 5: Two-step sign-in (Supabase Auth TOTP MFA) for Kestrel platform admins.
--- Off by default (require_mfa = false). Does NOT modify public.is_admin().
+-- Off by default (require_mfa = false). When on, public.is_admin() also requires aal2.
 -- Safe to run more than once. Rollback: 088_admin_mfa_rollback.sql.
 --
 -- Emergency kill switch if an admin loses their authenticator device:
@@ -37,7 +37,43 @@ $$;
 revoke all on function public.admin_mfa_required() from public, anon;
 grant execute on function public.admin_mfa_required() to authenticated;
 
--- 3. Only Kestrel admins can change require_mfa, and turning it ON requires an aal2 session
+-- 3. is_admin_account(): "is this user in admins", with no two-step check. The app uses it
+--    only to decide whether to show the two-step code screen. It grants no access itself.
+create or replace function public.is_admin_account()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.admins where user_id = auth.uid());
+$$;
+
+revoke all on function public.is_admin_account() from public, anon;
+grant execute on function public.is_admin_account() to authenticated;
+
+-- 4. is_admin() now also needs a verified code (aal2) when require_mfa is on. Every admin
+--    RPC and policy checks is_admin(), so this one change covers direct database calls too,
+--    not only the app screens. With require_mfa off it behaves exactly as in 009.
+--    Approved on the project decision card, 2026-11-30.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.admins where user_id = auth.uid())
+     and (
+       not coalesce((select require_mfa from public.admin_security where id), false)
+       or coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
+     );
+$$;
+
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+-- 5. Only Kestrel admins can change require_mfa, and turning it ON requires an aal2 session
 --    so an admin cannot lock themselves (or other admins) out before verifying TOTP.
 create or replace function public.set_admin_mfa_required(on_flag boolean)
 returns boolean
@@ -49,7 +85,7 @@ declare
   v_on  boolean := coalesce(on_flag, false);
   v_aal text := nullif(trim(coalesce(auth.jwt() ->> 'aal', '')), '');
 begin
-  if not coalesce(public.is_admin(), false) then
+  if not coalesce(public.is_admin_account(), false) then
     raise exception 'Only Kestrel admins can change admin two-step settings';
   end if;
 
