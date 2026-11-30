@@ -13,6 +13,7 @@ import OwnerVerifier from "./owner-verifier";
 import OwnerOffers from "./owner-offers";
 import OwnerUsage from "./owner-usage";
 import OwnerHealth from "./owner-health";
+import OwnerAudit from "./owner-audit";
 import { csvCell } from "@/lib/csv-cell";
 
 // The owner panel (Kestrel admins only): the business at a glance, everyone using Kestrel, access codes and messages.
@@ -40,6 +41,7 @@ const TABS = [
   ["assistant", "Assistant"],
   ["google", "Google sign-in"],
   ["verifier", "Email verifier"],
+  ["audit", "Audit log"],
   ["messages", "Messages"],
 ] as const;
 const STATE_NAMES: Record<State, string> = { trial: "On trial", ended: "Trial ended", paid: "Paying", free: "Free access" };
@@ -213,6 +215,7 @@ export default function OwnerView({ toast, demo }: { toast: (t: string) => void;
       {tab === "offers" ? <OwnerOffers toast={toast} /> : null}
       {tab === "usage" ? <OwnerUsage toast={toast} /> : null}
       {tab === "health" ? <OwnerHealth demo={demo} /> : null}
+      {tab === "audit" ? <OwnerAudit demo={demo} /> : null}
 
       {tab === "overview" && errorMsg ? (
         <div className="join-card" style={{ margin: "20px 0", padding: "24px", textAlign: "center" }}>
