@@ -195,6 +195,31 @@ export const EXPORT_COLUMNS: Record<ExportKey, readonly string[]> = {
 
 export type ExportRow = Record<string, unknown>;
 
+// Reads every page of one table. It stops only on an empty page, never on a short one:
+// PostgREST caps each response at the project's max-rows setting, which can be below
+// pageSize, and stopping on a short page would cut the export without any error.
+export async function readAllPages(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: ExportRow[] | null; error: { message: string } | null }>,
+  opts: { pageSize?: number; single?: boolean; outOfTime?: () => boolean } = {}
+): Promise<{ pages: ExportRow[][]; rows: number; error?: string; timedOut?: boolean }> {
+  const pageSize = opts.pageSize ?? EXPORT_PAGE_SIZE;
+  const pages: ExportRow[][] = [];
+  let rows = 0;
+  let from = 0;
+  while (true) {
+    if (opts.outOfTime?.()) return { pages, rows, timedOut: true };
+    const { data, error } = await fetchPage(from, from + pageSize - 1);
+    if (error) return { pages, rows, error: error.message };
+    const batch = Array.isArray(data) ? data : [];
+    if (batch.length === 0) break;
+    pages.push(batch);
+    rows += batch.length;
+    if (opts.single) break;
+    from += batch.length;
+  }
+  return { pages, rows };
+}
+
 export type TeamExportPayload = {
   exported_at: string;
   team_id: string;

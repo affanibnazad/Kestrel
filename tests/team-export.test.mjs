@@ -75,3 +75,42 @@ describe("Team export allowlist & builder", () => {
     assert.equal(result.counts.team_about, 1);
   });
 });
+
+describe("Team export paging", () => {
+  // A fake table read that, like PostgREST, never returns more than maxRows per request.
+  function fakeTable(total, maxRows) {
+    const calls = [];
+    const fetchPage = async (from, to) => {
+      calls.push([from, to]);
+      const end = Math.min(to + 1, from + maxRows, total);
+      const data = [];
+      for (let i = from; i < end; i++) data.push({ id: i });
+      return { data, error: null };
+    };
+    return { fetchPage, calls };
+  }
+
+  it("reads every row when the server caps pages below the page size", async () => {
+    const { readAllPages } = await import("../src/lib/team-export.ts");
+    const { fetchPage } = fakeTable(1200, 500);
+    const res = await readAllPages(fetchPage, { pageSize: 1000 });
+    assert.equal(res.rows, 1200);
+    assert.equal(new Set(res.pages.flat().map((r) => r.id)).size, 1200);
+  });
+
+  it("reads an exact multiple of the page size and stops on the empty page", async () => {
+    const { readAllPages } = await import("../src/lib/team-export.ts");
+    const { fetchPage, calls } = fakeTable(2000, 1000);
+    const res = await readAllPages(fetchPage, { pageSize: 1000 });
+    assert.equal(res.rows, 2000);
+    assert.equal(calls.length, 3);
+  });
+
+  it("reports a read error and a timeout", async () => {
+    const { readAllPages } = await import("../src/lib/team-export.ts");
+    const failing = await readAllPages(async () => ({ data: null, error: { message: "boom" } }));
+    assert.equal(failing.error, "boom");
+    const late = await readAllPages(fakeTable(10, 10).fetchPage, { outOfTime: () => true });
+    assert.equal(late.timedOut, true);
+  });
+});

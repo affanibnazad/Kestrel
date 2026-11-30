@@ -7,6 +7,7 @@ import {
   EXPORT_COLUMNS,
   EXPORT_PAGE_SIZE,
   EXPORT_TABLES,
+  readAllPages,
   type ExportKey,
   type ExportRow,
 } from "@/lib/team-export";
@@ -56,52 +57,32 @@ export async function GET() {
 
   for (const spec of EXPORT_TABLES) {
     const columns = EXPORT_COLUMNS[spec.key].join(",");
-    const tablePages: ExportRow[][] = [];
-    let from = 0;
+    const result = await readAllPages(
+      (from, to) => {
+        let query = sb.from(spec.table).select(columns).eq(spec.teamColumn, teamId);
+        for (const orderCol of spec.orderBy) query = query.order(orderCol, { ascending: true });
+        return query.range(from, to) as unknown as PromiseLike<{ data: ExportRow[] | null; error: { message: string } | null }>;
+      },
+      { pageSize: EXPORT_PAGE_SIZE, single: spec.single, outOfTime: () => Date.now() - startedAt >= DEFAULT_EXPORT_BUDGET_MS }
+    );
+    rowsExportedSoFar += result.rows;
 
-    while (true) {
-      if (Date.now() - startedAt >= DEFAULT_EXPORT_BUDGET_MS) {
-        return NextResponse.json(
-          {
-            error: `Export stopped before the 60s limit while reading "${spec.table}". Completed ${completedTables.length} of ${EXPORT_TABLES.length} tables (${rowsExportedSoFar} rows fetched so far).`,
-            completedTables,
-            currentTable: spec.table,
-            rowsExportedSoFar,
-          },
-          { status: 504 }
-        );
-      }
-
-      let query = sb
-        .from(spec.table)
-        .select(columns)
-        .eq(spec.teamColumn, teamId);
-
-      for (const orderCol of spec.orderBy) {
-        query = query.order(orderCol, { ascending: true });
-      }
-
-      const { data, error } = await query.range(from, from + EXPORT_PAGE_SIZE - 1);
-      if (error) {
-        return NextResponse.json(
-          { error: `Failed reading "${spec.table}": ${error.message}` },
-          { status: 500 }
-        );
-      }
-
-      const batch = (Array.isArray(data) ? data : []) as unknown as ExportRow[];
-      if (batch.length > 0) {
-        tablePages.push(batch);
-        rowsExportedSoFar += batch.length;
-      }
-
-      if (spec.single || batch.length < EXPORT_PAGE_SIZE) {
-        break;
-      }
-      from += EXPORT_PAGE_SIZE;
+    if (result.timedOut) {
+      return NextResponse.json(
+        {
+          error: `Export stopped before the 60s limit while reading "${spec.table}". Completed ${completedTables.length} of ${EXPORT_TABLES.length} tables (${rowsExportedSoFar} rows fetched so far).`,
+          completedTables,
+          currentTable: spec.table,
+          rowsExportedSoFar,
+        },
+        { status: 504 }
+      );
+    }
+    if (result.error) {
+      return NextResponse.json({ error: `Failed reading "${spec.table}": ${result.error}` }, { status: 500 });
     }
 
-    pagesByTable[spec.key] = tablePages;
+    pagesByTable[spec.key] = result.pages;
     completedTables.push(spec.key);
   }
 
