@@ -50,6 +50,44 @@ type Msg = {
 
 const SAVE_KEY = "kestrel-ai-chat-v1";
 
+// An answer keeps going when the person leaves Kestrel AI (for Lead Brain, Leads, ...): opening Kestrel AI
+// again mounts a new chat, so the answer is handed to whichever chat is open now, or written into the saved
+// copy when none is. Before (30 Nov 2026) the answer went to the closed chat and was lost, and the saved
+// copy kept the question on "Thinking" forever.
+const bridge: {
+  set: ((fn: (all: Msg[]) => Msg[]) => void) | null;   // the open chat's setMsgs, once its saved copy is back
+  setBusy: ((b: boolean) => void) | null;
+  busy: { current: boolean };                           // one question at a time, across chats
+  running: Set<string>;                                 // answers still being worked out (bot message ids)
+} = { set: null, setBusy: null, busy: { current: false }, running: new Set() };
+
+function updateSaved(fn: (all: Msg[]) => Msg[]) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    if (saved && Array.isArray(saved.msgs)) localStorage.setItem(SAVE_KEY, JSON.stringify({ msgs: fn(saved.msgs as Msg[]) }));
+  } catch { /* private window */ }
+}
+
+// A saved answer still on "Thinking" that nothing is working on (the page was reloaded or closed mid-answer)
+// becomes a stopped answer with Try again, instead of a timer that counts up forever.
+const STOPPED = "This answer stopped because the page was closed or reloaded. Try again.";
+function settleOrphans(all: Msg[]): Msg[] {
+  return all.map((m, i) => {
+    if (m.role !== "bot" || bridge.running.has(m.id) || (m.phase !== "thinking" && !m.live)) return m;
+    const q = all[i - 1]?.role === "user" ? all[i - 1].text : undefined;
+    const partial = m.turn?.answer?.trim() || "";
+    return {
+      ...m, phase: "answer", live: false, failed: !partial, error: STOPPED, retryQ: q,
+      tookMs: m.tookMs ?? undefined,
+      turn: { ...(m.turn ?? { receipts: [], context: { title: "What I am looking at", rows: [] } }), steps: (m.turn?.steps ?? []).map((s) => ({ ...s, state: "done" as const })), answer: partial },
+    } as Msg;
+  });
+}
+
+// The chat never waits longer than this for one answer, whatever happens on the way (a sign-in check that
+// never returns, a stream that never ends). The route itself stops at about 50s.
+const ANSWER_WATCHDOG_MS = 80_000;
+
 type ChatTheme = "light" | "dark" | "gradient";
 
 const KIND_ICON: Record<Receipt["kind"], string> = {
@@ -539,7 +577,7 @@ export default function AiChat({ question, onAsked }: {
   const fileInput = useRef<HTMLInputElement>(null);
   // The busy flag as a ref too, so a question can be started from a click
   // handler without waiting for the next render.
-  const busyRef = useRef(false);
+  const busyRef = bridge.busy;
   // Whether the conversation is pinned to the newest message. It is released
   // when the person scrolls up to read, and taken again when they come back.
   const stick = useRef(true);
@@ -566,11 +604,19 @@ export default function AiChat({ question, onAsked }: {
     const t = setTimeout(() => {
       try {
         const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-        if (saved && Array.isArray(saved.msgs)) setMsgs(saved.msgs as Msg[]);
+        if (saved && Array.isArray(saved.msgs)) setMsgs(settleOrphans(saved.msgs as Msg[]));
       } catch { /* private window: start empty */ }
+      // From now on, answers still being worked out (maybe asked before the person left) land here.
+      bridge.set = setMsgs;
+      bridge.setBusy = setBusy;
+      setBusy(bridge.busy.current);
       setLoaded(true);
     }, 0);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      if (bridge.set === setMsgs) bridge.set = null;
+      if (bridge.setBusy === setBusy) bridge.setBusy = null;
+    };
   }, []);
   useEffect(() => {
     if (!loaded) return;
@@ -586,8 +632,10 @@ export default function AiChat({ question, onAsked }: {
   }, []);
   useEffect(() => { toEnd(true); }, [msgs, toEnd]);
 
+  // Goes to whichever chat is open now, or to the saved copy when the person has left Kestrel AI.
   const patch = useCallback((id: string, fn: (m: Msg) => Msg) => {
-    setMsgs((all) => all.map((m) => (m.id === id ? fn(m) : m)));
+    const apply = (all: Msg[]) => all.map((m) => (m.id === id ? fn(m) : m));
+    if (bridge.set) bridge.set(apply); else updateSaved(apply);
   }, []);
 
   // Asks a question. It says whether the question actually started, so a
@@ -606,6 +654,7 @@ export default function AiChat({ question, onAsked }: {
     setFiles([]);
     busyRef.current = true;
     setBusy(true);
+    bridge.running.add(botId);
 
     // The scripted answer, used when this browser has no session.
     const scripted = scriptedTurn(q);
@@ -631,17 +680,23 @@ export default function AiChat({ question, onAsked }: {
       { role: "user", content: q },
     ];
 
-    const idle = () => { busyRef.current = false; setBusy(false); };
+    const idle = () => { bridge.running.delete(botId); busyRef.current = false; bridge.setBusy?.(false); };
 
     void (async () => {
       // Never leave the answer on "Thinking": any unexpected failure becomes a visible error.
       // The answer streams in: thinking first (the Thinking section stays open), then the
       // answer text (the section folds into "Thought for Xs" and the words follow the model).
       let writing = false;
-      const live = await liveTurn(history, {
-        onSteps: (steps) => patch(botId, (m) => ({ ...m, turn: { ...m.turn!, steps } })),
-        onThinking: (thoughts, thoughtAt) => patch(botId, (m) => ({ ...m, thoughts, thoughtAt })),
+      let over = false;   // after the watchdog gives up, late pieces of the answer are ignored
+      let watchdog: ReturnType<typeof setTimeout> | undefined;
+      const tooLong = new Promise<Awaited<ReturnType<typeof liveTurn>>>((resolve) => {
+        watchdog = setTimeout(() => resolve({ kind: "error", error: "Kestrel AI took too long. Try again." }), ANSWER_WATCHDOG_MS);
+      });
+      const live = await Promise.race([tooLong, liveTurn(history, {
+        onSteps: (steps) => !over && patch(botId, (m) => ({ ...m, turn: { ...m.turn!, steps } })),
+        onThinking: (thoughts, thoughtAt) => !over && patch(botId, (m) => ({ ...m, thoughts, thoughtAt })),
         onText: (answer) => {
+          if (over) return;
           if (answer && !writing) { writing = true; setWritingId(botId); }
           // A note before a tool call is taken back (it moves into the thinking): back to Thinking.
           if (!answer) writing = false;
@@ -653,7 +708,8 @@ export default function AiChat({ question, onAsked }: {
             turn: { ...m.turn!, answer },
           }));
         },
-      }).catch((): Awaited<ReturnType<typeof liveTurn>> => ({ kind: "error", error: "Kestrel AI could not answer just now. Try again." }));
+      }).catch((): Awaited<ReturnType<typeof liveTurn>> => ({ kind: "error", error: "Kestrel AI could not answer just now. Try again." }))])
+        .finally(() => { over = true; clearTimeout(watchdog); });
 
       if (live.kind === "live") {
         const rows = live.usage ? [{ label: "Messages today", value: `${live.usage.used} of ${live.usage.limit}` }] : [];
