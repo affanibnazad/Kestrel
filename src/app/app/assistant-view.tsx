@@ -5,6 +5,7 @@ import { Tip } from "@/components/ui";
 import AssistantPersonal from "./assistant-personal";
 import AssistantChat, { type ChatQuestion } from "./assistant-chat";
 import AiActivityView from "./ai-activity-view";
+import AiConversations from "./ai-conversations";
 
 type Acct = { team_id: string; role: string } | null;
 
@@ -30,7 +31,7 @@ export default function AssistantView({
   onChanged?: () => void;
   dnc?: unknown;
 }) {
-  const [tab, setTab] = useState<"chat" | "tools" | "activity" | "personal">("chat");
+  const [tab, setTab] = useState<"chat" | "conversations" | "tools" | "activity" | "personal">("chat");
 
   // A question sent from the search box at the top of the App opens the chat.
   useEffect(() => {
@@ -42,7 +43,8 @@ export default function AssistantView({
   // The chat is the one tab that fills the page: the App tells the shell so the
   // pane can become exactly one screen tall and the composer stays at the bottom.
   useEffect(() => {
-    if (tab !== "chat") {
+    // Conversations too: an open conversation is a chat, and the list scrolls inside the page.
+    if (tab !== "chat" && tab !== "conversations") {
       onChatFrame?.(false);
       return;
     }
@@ -51,7 +53,7 @@ export default function AssistantView({
   }, [tab, onChatFrame]);
 
   return (
-    <div className={`app-page as-page${tab === "chat" ? " as-chat-page" : ""}`}>
+    <div className={`app-page as-page${tab === "chat" || tab === "conversations" ? " as-chat-page" : ""}`}>
       <header className="head">
         <div>
           <h1>
@@ -61,6 +63,8 @@ export default function AssistantView({
           <span className="sub">
             {tab === "chat"
               ? "Ask about your leads, campaigns, replies and sending"
+              : tab === "conversations"
+              ? "Everything you asked, on any page, on every device"
               : tab === "tools"
               ? "Score many leads and write their emails at once"
               : tab === "activity"
@@ -78,6 +82,15 @@ export default function AssistantView({
               onClick={() => setTab("chat")}
             >
               Chat
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "conversations"}
+              className={tab === "conversations" ? "on" : ""}
+              onClick={() => setTab("conversations")}
+            >
+              Conversations
             </button>
             <button
               type="button"
@@ -113,6 +126,10 @@ export default function AssistantView({
         <AssistantPersonal account={account} demo={demo} toast={toast} />
       ) : tab === "activity" ? (
         <AiActivityView account={account} demo={demo} />
+      ) : tab === "conversations" ? (
+        <div className="as-chat-wrap as-conv-list">
+          <AiConversations demo={demo} />
+        </div>
       ) : tab === "chat" ? (
         <div className="as-chat-wrap">
           <AssistantChat question={question} onAsked={onAsked} />
