@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { checkAdminMfaAccess } from "@/lib/admin-mfa";
 import { serverSecret } from "@/lib/assistant-server";
 import { presetBaseUrl, type AiSlotId } from "@/lib/ai-slots";
 
@@ -10,8 +11,8 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   const sb = await supabaseServer();
-  const { data: admin } = await sb.rpc("is_admin");
-  if (admin !== true) return NextResponse.json({ error: "Only Kestrel admins can load slot models." }, { status: 403 });
+  const gate = await checkAdminMfaAccess(sb);
+  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
 
   const body = (await req.json().catch(() => ({}))) as {
     slot?: AiSlotId;

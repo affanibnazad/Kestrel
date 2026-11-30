@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { checkAdminMfaAccess } from "@/lib/admin-mfa";
 
 type UsageTeam = {
   id: string;
@@ -27,8 +28,8 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   const sb = await supabaseServer();
-  const { data: admin } = await sb.rpc("is_admin");
-  if (!admin) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
+  const gate = await checkAdminMfaAccess(sb);
+  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
 
   const [usageRes, healthRes] = await Promise.all([
     sb.rpc("admin_usage", { days: 30 }),

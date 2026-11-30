@@ -106,6 +106,7 @@ import ConnectionsKeys from "./connections-keys";
 import SideDrawer from "./side-drawer";
 import { SpamCheckPanel } from "./spam-check";
 import OwnerView from "./owner-view";
+import type { AdminMfaGateState } from "@/lib/admin-mfa";
 import PrivacyDataView from "./privacy-data-view";
 import CreatorPage from "./creator-page";
 import McpView from "./mcp-view";
@@ -250,7 +251,7 @@ function pageList(page: number, pages: number) {
 
 
 
-export default function AppShell({ email, loading = false, preview = false, account: initialAccount = null, demo, initialView = "home", isDemoMode = false }: { email: string; loading?: boolean; preview?: boolean; account?: Account | null; demo?: LeadRow[]; initialView?: string; isDemoMode?: boolean }) {
+export default function AppShell({ email, loading = false, preview = false, account: initialAccount = null, demo, initialView = "home", isDemoMode = false, adminMfaGate = null }: { email: string; loading?: boolean; preview?: boolean; account?: Account | null; demo?: LeadRow[]; initialView?: string; isDemoMode?: boolean; adminMfaGate?: AdminMfaGateState | null }) {
   const [account, setAccount] = useState<Account | null>(initialAccount);
   useEffect(() => {
     Promise.resolve().then(() => setAccount(initialAccount));
@@ -1342,7 +1343,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
                               </div>
                             ) : view === "rules" ? <RulesView account={account} leads={leads} demo={Boolean(demo)} toast={setToast} onLeads={(p) => setLeads((ls) => ls.map((l) => (p[l.id] ? { ...l, ...p[l.id] } : l)))} />
                               : view === "dnc" ? <DncView rows={dnc} leads={leads} canBlock={canBlock} canRemove={editable} add={addDnc} remove={removeDnc} />
-                                : view === "owner" ? <OwnerView toast={setToast} demo={Boolean(demo || isDemoMode)} />
+                                : view === "owner" ? <OwnerView toast={setToast} demo={Boolean(demo || isDemoMode)} mfaGate={adminMfaGate} />
                                   : view === "creator" && isCreator ? <CreatorPage toast={setToast} />
                                     : view === "plan" ? <PlanView account={account} />
                                       : view === "team" ? <TeamView account={account} go={pick} />

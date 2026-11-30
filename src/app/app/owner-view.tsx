@@ -14,6 +14,9 @@ import OwnerOffers from "./owner-offers";
 import OwnerUsage from "./owner-usage";
 import OwnerHealth from "./owner-health";
 import OwnerAudit from "./owner-audit";
+import OwnerSecurity from "./owner-security";
+import AdminMfaGate from "./admin-mfa-gate";
+import { decideAdminMfaGate, type AdminMfaGateState } from "@/lib/admin-mfa";
 import { csvCell } from "@/lib/csv-cell";
 
 // The owner panel (Kestrel admins only): the business at a glance, everyone using Kestrel, access codes and messages.
@@ -42,6 +45,7 @@ const TABS = [
   ["google", "Google sign-in"],
   ["verifier", "Email verifier"],
   ["audit", "Audit log"],
+  ["security", "Two-step sign-in"],
   ["messages", "Messages"],
 ] as const;
 const STATE_NAMES: Record<State, string> = { trial: "On trial", ended: "Trial ended", paid: "Paying", free: "Free access" };
@@ -73,8 +77,10 @@ const DEMO_OWNER_DATA: Data = {
   messages: []
 };
 
-export default function OwnerView({ toast, demo }: { toast: (t: string) => void; demo?: boolean }) {
+export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: string) => void; demo?: boolean; mfaGate?: AdminMfaGateState | null }) {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("overview");
+  const [clientGate, setClientGate] = useState<AdminMfaGateState | null>(mfaGate);
+  const effectiveGate = clientGate ?? mfaGate;
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -129,10 +135,35 @@ export default function OwnerView({ toast, demo }: { toast: (t: string) => void;
       setErrorMsg(null);
       return;
     }
+    if (mfaGate && mfaGate.status !== "allow") {
+      setClientGate(mfaGate);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setErrorMsg(null);
     try {
-      const { data: d, error } = await supabaseBrowser().rpc("admin_overview");
+      const sb = supabaseBrowser();
+      const { data: reqData, error: reqErr } = await sb.rpc("admin_mfa_required");
+      if (!reqErr && reqData === true) {
+        const [aalRes, facRes] = await Promise.all([
+          sb.auth.mfa.getAuthenticatorAssuranceLevel(),
+          sb.auth.mfa.listFactors(),
+        ]);
+        const verified = (facRes.data?.totp ?? []).filter((f) => f.status === "verified");
+        const gate = decideAdminMfaGate({
+          requireMfa: true,
+          currentLevel: aalRes.data?.currentLevel ?? null,
+          hasVerifiedFactor: verified.length > 0,
+        });
+        if (gate.status !== "allow") {
+          setClientGate(gate);
+          setLoading(false);
+          return;
+        }
+      }
+      setClientGate(null);
+      const { data: d, error } = await sb.rpc("admin_overview");
       if (error) {
         setErrorMsg(error.message || "You don't have access.");
         setData(null);
@@ -166,7 +197,7 @@ export default function OwnerView({ toast, demo }: { toast: (t: string) => void;
       setData(null);
       setLoading(false);
     }
-  }, [demo]);
+  }, [demo, mfaGate]);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
 
   const people = useMemo(() => (data?.people ?? []).filter((p) =>
@@ -200,6 +231,16 @@ export default function OwnerView({ toast, demo }: { toast: (t: string) => void;
     ["Leads collected", t.leads.toLocaleString(), `${t.extensions} extensions active this week`],
   ] : [];
 
+  if (!demo && effectiveGate && effectiveGate.status !== "allow") {
+    return (
+      <AdminMfaGate
+        mode={effectiveGate.status}
+        toast={toast}
+        onVerified={() => window.location.reload()}
+      />
+    );
+  }
+
   return (
     <div className="app-page">
       <header className="head"><div><h1>Owner <Tip text="Only you (Kestrel admins) can see this page: the business at a glance, everyone using Kestrel, access codes and contact messages." /></h1>
@@ -216,6 +257,7 @@ export default function OwnerView({ toast, demo }: { toast: (t: string) => void;
       {tab === "usage" ? <OwnerUsage toast={toast} /> : null}
       {tab === "health" ? <OwnerHealth demo={demo} /> : null}
       {tab === "audit" ? <OwnerAudit demo={demo} /> : null}
+      {tab === "security" ? <OwnerSecurity demo={demo} toast={toast} /> : null}
 
       {tab === "overview" && errorMsg ? (
         <div className="join-card" style={{ margin: "20px 0", padding: "24px", textAlign: "center" }}>

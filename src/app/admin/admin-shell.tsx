@@ -2,10 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import OwnerView from "@/app/app/owner-view";
+import AdminMfaGate from "@/app/app/admin-mfa-gate";
+import type { AdminMfaGateState } from "@/lib/admin-mfa";
 
-export default function AdminShell({ email }: { email: string }) {
+export default function AdminShell({
+  email,
+  mfaGate,
+}: {
+  email: string;
+  mfaGate?: AdminMfaGateState | null;
+}) {
   const [toast, setToast] = useState("");
+  const router = useRouter();
+  const locked = Boolean(mfaGate && mfaGate.status !== "allow");
 
   return (
     <div className="app-shell">
@@ -39,7 +50,18 @@ export default function AdminShell({ email }: { email: string }) {
           </div>
         ) : null}
 
-        <OwnerView toast={setToast} demo={false} />
+        {locked && mfaGate && mfaGate.status !== "allow" ? (
+          <AdminMfaGate
+            mode={mfaGate.status}
+            toast={setToast}
+            onVerified={() => {
+              router.refresh();
+              window.location.reload();
+            }}
+          />
+        ) : (
+          <OwnerView toast={setToast} demo={false} mfaGate={mfaGate} />
+        )}
       </main>
     </div>
   );
