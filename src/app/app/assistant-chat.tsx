@@ -21,6 +21,7 @@ import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, use
 import { DOUBLE_CHECK, toBlocks, type AskContext, type ProposedAction } from "@/lib/assistant";
 import { scriptedTurn, STARTERS, type Receipt, type Turn } from "@/lib/ai-chat-script";
 import { liveTurn, runProposedAction, type LiveMessage } from "@/lib/ai-chat-live";
+import { loadThread, saveThread } from "@/lib/ai-threads";
 import { Line, MARK_PATHS } from "@/components/ui";
 import { Check, ChevronDown, CircleAlert, LoaderCircle, RotateCcw } from "lucide-react";
 import "./ai-chat.css";
@@ -69,11 +70,19 @@ function bridgeFor(key: string): Bridge {
   return b;
 }
 
+// This browser's copy: the messages, when they last changed (at, ms) and the saved conversation's id (thread).
+type LocalCopy = { msgs: Msg[]; at?: number; thread?: string | null };
 function updateSaved(key: string, fn: (all: Msg[]) => Msg[]) {
   try {
-    const saved = JSON.parse(localStorage.getItem(key) || "null");
-    if (saved && Array.isArray(saved.msgs)) localStorage.setItem(key, JSON.stringify({ msgs: fn(saved.msgs as Msg[]) }));
+    const saved = JSON.parse(localStorage.getItem(key) || "null") as LocalCopy | null;
+    if (saved && Array.isArray(saved.msgs)) localStorage.setItem(key, JSON.stringify({ ...saved, msgs: fn(saved.msgs), at: Date.now() }));
   } catch { /* private window */ }
+}
+
+// The name a saved conversation shows in Kestrel AI → Conversations: its first question.
+function titleOf(msgs: Msg[]): string {
+  const q = msgs.find((m) => m.role === "user" && m.text)?.text ?? "";
+  return q.replace(/\s+/g, " ").trim().slice(0, 120) || "Conversation";
 }
 
 // A saved answer still on "Thinking" that nothing is working on (the page was reloaded or closed mid-answer)
@@ -556,12 +565,18 @@ export type ChatQuestion = { text: string; id: number; context?: AskContext | nu
 // sends that place's context, and shows as a compact panel (no Context rail).
 export type ChatPlace = { key: string; context: AskContext; starters?: { q: string; hint: string }[] };
 
-export default function AiChat({ question, onAsked, place }: {
+export default function AiChat({ question, onAsked, place, threadId }: {
   question?: ChatQuestion | null;
   onAsked?: () => void;         // called once the question has been sent
   place?: ChatPlace;
+  threadId?: string | null;     // open this saved conversation (Kestrel AI → Conversations)
 }) {
-  const saveKey = place ? `kestrel-ai-place-v1:${place.key}` : SAVE_KEY;
+  const placeKey = place?.key ?? "main";
+  const saveKey = threadId ? `kestrel-ai-thread-v1:${threadId}` : place ? `kestrel-ai-place-v1:${place.key}` : SAVE_KEY;
+  // The saved conversation (database) this chat writes to; null until the first save, and again after New chat.
+  const savedId = useRef<string | null>(null);
+  // Right after loading, the conversation is already saved: the first change to msgs is the load itself.
+  const skipSave = useRef(true);
   const bridge = bridgeFor(saveKey);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -606,14 +621,28 @@ export default function AiChat({ question, onAsked, place }: {
     };
   }, []);
 
-  // Keep the conversation in this browser.
+  // The conversation comes back from this browser's copy and from the saved one (every device), whichever is newer.
+  // A question handed in waits for this (it is asked only once loaded is true), so it is never wiped by the load.
   useEffect(() => {
     const bridge = bridgeFor(saveKey);
-    const t = setTimeout(() => {
-      try {
-        const saved = JSON.parse(localStorage.getItem(saveKey) || "null");
-        if (saved && Array.isArray(saved.msgs)) setMsgs(settleOrphans(saved.msgs as Msg[], bridge));
-      } catch { /* private window: start empty */ }
+    let alive = true;
+    const t = setTimeout(async () => {
+      let local: LocalCopy | null = null;
+      try { local = JSON.parse(localStorage.getItem(saveKey) || "null") as LocalCopy | null; } catch { /* private window */ }
+      if (local && !Array.isArray(local.msgs)) local = null;
+      const remote = await loadThread(placeKey, threadId);
+      if (!alive) return;
+      const remoteAt = remote ? Date.parse(remote.updated_at) || 0 : 0;
+      let start: Msg[] = local?.msgs ?? [];
+      savedId.current = local?.thread ?? null;
+      // Newer here (an answer that came in after the person left, or New chat): keep it, and save it.
+      skipSave.current = !(local && (local.at ?? 0) > remoteAt + 2_000);
+      if (remote && Array.isArray(remote.msgs) && (threadId || !local || (local.at ?? 0) <= remoteAt + 2_000)) {
+        start = remote.msgs as Msg[];
+        savedId.current = remote.id;
+        skipSave.current = true;
+      }
+      setMsgs(settleOrphans(start, bridge));
       // From now on, answers still being worked out (maybe asked before the person left) land here.
       bridge.set = setMsgs;
       bridge.setBusy = setBusy;
@@ -621,15 +650,39 @@ export default function AiChat({ question, onAsked, place }: {
       setLoaded(true);
     }, 0);
     return () => {
+      alive = false;
       clearTimeout(t);
       if (bridge.set === setMsgs) bridge.set = null;
       if (bridge.setBusy === setBusy) bridge.setBusy = null;
     };
-  }, [saveKey]);
+  }, [saveKey, placeKey, threadId]);
+  // Every change is kept in this browser at once, and saved for every device once no answer is still coming in.
   useEffect(() => {
     if (!loaded) return;
-    try { localStorage.setItem(saveKey, JSON.stringify({ msgs })); } catch { /* private window */ }
-  }, [msgs, loaded, saveKey]);
+    const skip = skipSave.current;
+    skipSave.current = false;
+    const keep = (at: number) => {
+      try { localStorage.setItem(saveKey, JSON.stringify({ msgs, at, thread: savedId.current })); } catch { /* private window */ }
+    };
+    if (skip) {
+      // Just loaded: keep the copy here, with the time it was saved, so the newer one still wins next time.
+      try {
+        const was = JSON.parse(localStorage.getItem(saveKey) || "null") as LocalCopy | null;
+        keep(was?.at && was.thread === savedId.current ? was.at : Date.now() - 5_000);
+      } catch { /* private window */ }
+      return;
+    }
+    keep(Date.now());
+    if (!msgs.length || msgs.some((m) => m.role === "bot" && (m.phase === "thinking" || m.live))) return;
+    const timer = setTimeout(() => {
+      void saveThread({ id: savedId.current, placeKey, title: titleOf(msgs), context: where.current, msgs }).then((id) => {
+        if (!id) return;
+        savedId.current = id;
+        keep(Date.now());
+      });
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [msgs, loaded, saveKey, placeKey]);
 
   // The conversation follows the newest message, unless the person has
   // scrolled up to read something.
@@ -838,6 +891,7 @@ export default function AiChat({ question, onAsked, place }: {
 
   function newChat() {
     where.current = place?.context ?? null;
+    savedId.current = null;   // the next question starts a new saved conversation; the old one stays in Conversations
     setMsgs([]);
     setText("");
     setFiles([]);
