@@ -319,7 +319,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
             base[k] = saved[k];
           }
         }
-        setPositions(base);
+        Promise.resolve().then(() => setPositions(base));
       }
     } catch {
       // ignore storage errors

@@ -1,6 +1,5 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import http from "node:http";
 
 // Import REAL source modules using tsx TypeScript & @/ alias support
@@ -22,7 +21,7 @@ const CUSTOMER_MSG = "Kestrel AI can't answer right now. Try again in a minute."
 // Helper to construct mock supabase client for unit testing runAiTask
 function createMockSb(options = {}) {
   return {
-    from: (table) => ({
+    from: () => ({
       select: () => ({
         eq: (_col, val) => ({
           maybeSingle: async () => {
@@ -1564,13 +1563,9 @@ describe("AI-4b: runDueAiJobs & serverSecret allowance", () => {
       serverSecret: process.env.MAIL_SERVER_SECRET,
       serverTeamAi: { provider: "groq", model: "openai/gpt-oss-120b", key: "gsk_test" },
     };
-    let wCalls = 0;
     const wPlan = {
       ...basePlan,
-      providerFn: async () => {
-        wCalls++;
-        return { text: draftJson, usage: { input_tokens: 10, output_tokens: 10 } };
-      },
+      providerFn: async () => ({ text: draftJson, usage: { input_tokens: 10, output_tokens: 10 } }),
     };
     const qcPlan = {
       ...basePlan,
@@ -2201,7 +2196,7 @@ describe("Writer fallback review fixes (29 Nov 2026)", () => {
     let n = 0;
     const out = await executeClaimedJob(sb, { id: "j-qt", team_id: "t1", user_id: null, lead_id: "l-qc-time", offer_id: "o1", sequence_id: null, kind: "write", attempts: 1, max_attempts: 3, payload: {} },
       // 16 s left: QC try 1 times out, try 2 is refused with "no time left" (the exact staging case).
-      Date.now() + 16_000, "srv-sec", async (p) => {
+      Date.now() + 16_000, "srv-sec", async () => {
         n++;
         if (n === 1) return { text: draft, usage: { input_tokens: 10, output_tokens: 10 } };
         throw new ProviderCallError("groq timed out after 1ms", undefined, true);

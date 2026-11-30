@@ -152,7 +152,6 @@ async function main() {
       process.exit(1);
     }
 
-    const prevUrl = page.url();
     await page.locator(linkSelector).first().click();
     await page.waitForTimeout(500);
     const newUrl = page.url();
