@@ -258,7 +258,7 @@ export default function AboutView({ account, demo, editable, toast }: { account:
         </div>
       </section>
 
-      <div className="about-grid">
+      <div className="about-stack">
         <section className="join-card about-sec prof-form">
           <b>Your business <Tip text="The AI uses what you do and your website to understand you. Sender, postal address and signature go at the end of every email, as the email law asks." /></b>
           <div className="row2">{sf("Business name", "business", "e.g. Northlight Studio")}{sf("Sender name", "sender_name", "e.g. Alex from Northlight")}</div>
@@ -465,7 +465,7 @@ export default function AboutView({ account, demo, editable, toast }: { account:
             {field("What you sell", "offer", "e.g. Short-form video editing for agencies")}
             {field("One line on what you do (in every email)", "one_line", "e.g. We turn long videos into weekly short clips.")}
 
-            <h3 className="ksc-section-title" style={{ marginTop: 12 }}>Who it&apos;s for</h3>
+            <h3 className="ksc-section-title">Who it&apos;s for</h3>
             {field("Ideal customer", "customer", "e.g. Marketing agencies with 5 to 50 people")}
             {field("Good signs", "good", "e.g. Posts video weekly, hiring an editor")}
             {field("Disqualifiers", "bad", "e.g. Has an in-house video team")}
@@ -485,7 +485,7 @@ export default function AboutView({ account, demo, editable, toast }: { account:
             {field("Risk reversal", "risk_reversal", "e.g. Full revision until satisfied or money-back guarantee", 1, "Guarantees or terms that lower risk.")}
             {field("First step offer", "first_step", "e.g. 1 free test edit from existing footage", 1, "Low-risk starting offer, e.g. 1 free test edit.")}
 
-            <h3 className="ksc-section-title" style={{ marginTop: 12 }}>Signals + proof</h3>
+            <h3 className="ksc-section-title">Signals + proof</h3>
             {field("Buying triggers", "buying_triggers", "e.g. Hiring a video editor, launched a new podcast or YouTube channel", 2, "Observable events: hiring, launches, funding.")}
 
             <div className="in">
