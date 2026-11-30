@@ -65,7 +65,7 @@
 
   /* ==========================================================================
      Kestrel UI Redesign Tokens (U0 — Section 0 & Reference v2)
-     Three themes: light (solid), dark (solid), gradient (soft color washes)
+     Themes: light (solid), dark (solid), and auto (follows the OS)
      ========================================================================== */
   --u-page: #eef0f3;
   --u-panel: #ffffff;
@@ -154,7 +154,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="gradient"]) {
+  :root:not([data-theme="light"]) {
     --k-bg: #0E1015;
     --k-sidebar: #13161C;
     --k-surface: #181B22;
@@ -233,72 +233,6 @@
   --u-warning-bg: #2b2416 !important;
   --u-danger-text: #f85149 !important;
   --u-danger-bg: #321616 !important;
-}
-
-:root[data-theme="gradient"] {
-  --k-bg: #ECEEF2 !important;
-  --k-sidebar: #F7F8FA !important;
-  --k-surface: #FFFFFF !important;
-  --k-hover: #F1F3F7 !important;
-  --k-active: #E4E8F0 !important;
-  --k-border: #E2E6EE !important;
-  --k-text: #0F172A !important;
-  --k-muted: #64748B !important;
-  --k-faint: #94A3B8 !important;
-  --k-accent: #6366F1 !important;
-  --k-research: #0EA5E9 !important;
-  --k-fit: #8B5CF6 !important;
-  --k-opportunity: #F59E0B !important;
-  --k-success: #10B981 !important;
-  --k-warning: #F59E0B !important;
-  --k-danger: #EF4444 !important;
-  --bg: var(--k-bg) !important;
-  --card: var(--k-surface) !important;
-  --label: var(--k-text) !important;
-  --label2: var(--k-muted) !important;
-  --hair: var(--k-border) !important;
-  --tile: var(--k-surface) !important;
-  --v2-page: var(--k-bg) !important;
-  --v2-card: var(--k-surface) !important;
-  --v2-line: var(--k-border) !important;
-  --v2-ink: var(--k-text) !important;
-  --v2-muted: var(--k-muted) !important;
-  --v2-faint: var(--k-faint) !important;
-  color-scheme: light;
-
-  /* UI Redesign Tokens (U0 Gradient Mode — Section 0 & Reference v2) */
-  --u-page: #fbfbfd !important;
-  --u-panel: rgba(255, 255, 255, 0.55) !important;
-  --u-row: #ffffff !important;
-  --u-raised: #ffffff !important;
-  --u-border: #e6e3f0 !important;
-  --u-border-strong: #d9d6e6 !important;
-  --u-selected: #ffffff !important;
-  --u-text: #1d1d22 !important;
-  --u-text-secondary: #5f6470 !important;
-  --u-text-muted: #6b7080 !important;
-  --u-text-muted-raised: #6b7080 !important;
-  --u-accent: #5b54e8 !important;
-  --u-accent-text: #ffffff !important;
-  --u-ok-bg: linear-gradient(100deg, #d9f7e4 0%, #bdeccf 100%) !important;
-  --u-ok-text: #14713a !important;
-  --u-ok-dot: #22a653 !important;
-  --u-btn-bg: #ffffff !important;
-  --u-btn-hover: #f6f5fb !important;
-  --u-focus: #5b54e8 !important;
-    --u-page: #fbfbfd !important;
-  --u-page-wash: radial-gradient(60% 60% at 0% 0%, color-mix(in srgb, #d6c6ff 70%, #fff) 0%, rgba(255, 255, 255, 0) 70%),
-                 radial-gradient(55% 60% at 100% 0%, color-mix(in srgb, #bcecd2 70%, #fff) 0%, rgba(255, 255, 255, 0) 70%),
-                 radial-gradient(60% 65% at 100% 100%, color-mix(in srgb, #ffd2ad 70%, #fff) 0%, rgba(255, 255, 255, 0) 70%),
-                 radial-gradient(55% 60% at 0% 100%, color-mix(in srgb, #c2dbff 70%, #fff) 0%, rgba(255, 255, 255, 0) 70%) !important;
-  --u-row-wash: none !important;
-
-  --u-success-text: #14713a !important;
-  --u-success-bg: #e3f6ea !important;
-  --u-warning-text: #855600 !important;
-  --u-warning-bg: #fff8c5 !important;
-  --u-danger-text: #cf222e !important;
-  --u-danger-bg: #ffebe9 !important;
 }
 
 * {
@@ -19904,8 +19838,7 @@ a.btn:focus-visible {
 .kc-size select,
 :root[data-look="v2"] .kc-size select,
 :root[data-theme="light"] .kc-size select,
-:root[data-theme="dark"] .kc-size select,
-:root[data-theme="gradient"] .kc-size select {
+:root[data-theme="dark"] .kc-size select {
   display: inline-flex !important;
   align-items: center !important;
   height: 28px !important;
@@ -19936,14 +19869,12 @@ a.btn:focus-visible {
   transition: all .15s ease !important;
 }
 
-.kc-size select:hover,
-:root[data-theme="gradient"] .kc-size select:hover {
+.kc-size select:hover {
   background-color: #F8FAFC !important;
   border-color: #CBD5E1 !important;
 }
 
-.kc-size select:focus,
-:root[data-theme="gradient"] .kc-size select:focus {
+.kc-size select:focus {
   border-color: #818CF8 !important;
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.12) !important;
 }
@@ -25120,11 +25051,11 @@ body:has(.kinbox-page) .ask-fab {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="gradient"]) .kinbox-item:hover {
+  :root:not([data-theme="light"]) .kinbox-item:hover {
     background: var(--k-hover);
   }
 
-  :root:not([data-theme="light"]):not([data-theme="gradient"]) .kinbox-item.on {
+  :root:not([data-theme="light"]) .kinbox-item.on {
     background: var(--k-active);
     border-color: var(--k-border);
   }
@@ -26164,7 +26095,6 @@ body:has(.kinbox-page) .ask-fab {
 
 .klead-social-section .biz-soc a,
 :root[data-look="v2"] .klead-social-section .biz-soc a,
-:root[data-theme="gradient"] .klead-social-section .biz-soc a,
 :root[data-theme="light"] .klead-social-section .biz-soc a {
   width: auto !important;
   height: auto !important;
@@ -26189,7 +26119,6 @@ body:has(.kinbox-page) .ask-fab {
 
 .klead-social-section .biz-soc a:hover,
 :root[data-look="v2"] .klead-social-section .biz-soc a:hover,
-:root[data-theme="gradient"] .klead-social-section .biz-soc a:hover,
 :root[data-theme="light"] .klead-social-section .biz-soc a:hover {
   background: transparent !important;
   color: #0F172A !important;
@@ -26220,7 +26149,6 @@ body:has(.kinbox-page) .ask-fab {
 /* Fit Indicators: Only a dot with text, NO background pill/box shapes */
 .klead-verdict,
 :root[data-look="v2"] .klead-verdict,
-:root[data-theme="gradient"] .klead-verdict,
 :root[data-theme="light"] .klead-verdict,
 :root[data-theme="dark"] .klead-verdict {
   display: inline-flex !important;
@@ -26348,7 +26276,7 @@ body:has(.kinbox-page) .ask-fab {
 }
 
 /* ======================================================================
-   THEME SYSTEM: Light, Dark, SaaS Gradient, Automatic
+   THEME SYSTEM: Light, Dark, Automatic
    ====================================================================== */
 
 /* --- 1. GLOBAL ROOT VARIABLES FOR PANE, BODY & APP --- */
@@ -26639,560 +26567,6 @@ body:has(.kinbox-page) .ask-fab {
   color: #E2E8F0 !important;
 }
 
-/* --- 4. SAAS GRADIENT THEME (Modern Colorful SaaS Dashboard Look) --- */
-:root[data-theme="gradient"],
-:root[data-look="v2"][data-theme="gradient"] {
-  --k-bg: #ECEEF2 !important;
-  --k-sidebar: #F7F8FA !important;
-  --k-surface: #FFFFFF !important;
-  --k-hover: #F1F3F7 !important;
-  --k-active: #E4E8F0 !important;
-  --k-border: #E2E6EE !important;
-  --k-text: #0F172A !important;
-  --k-muted: #64748B !important;
-  --k-faint: #94A3B8 !important;
-  --k-accent: #6366F1 !important;
-  --k-research: #0EA5E9 !important;
-  --k-fit: #8B5CF6 !important;
-  --k-opportunity: #F59E0B !important;
-  --k-success: #10B981 !important;
-  --k-warning: #F59E0B !important;
-  --k-danger: #EF4444 !important;
-  color-scheme: light;
-}
-
-:root[data-theme="gradient"] .app,
-:root[data-theme="gradient"] .pane,
-:root[data-theme="gradient"] body,
-:root[data-theme="gradient"] .app-page,
-:root[data-theme="gradient"] .kpage,
-:root[data-theme="gradient"] .as,
-:root[data-theme="gradient"] .as-scroll,
-:root[data-theme="gradient"] .kinbox-page {
-  background: var(--u-page-wash, none), var(--u-page, #fbfbfd) !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .side.kside {
-  background: #F7F8FA !important;
-  border-right: 1px solid #E2E6EE !important;
-}
-
-:root[data-theme="gradient"] .kside-search {
-  background: #ECEEF3 !important;
-  border: 1px solid #E2E6EE !important;
-  border-radius: 10px !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kside-search input {
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kside-search input::placeholder {
-  color: #94A3B8 !important;
-}
-
-:root[data-theme="gradient"] .knav {
-  color: #64748B !important;
-  border-radius: 10px !important;
-}
-
-:root[data-theme="gradient"] .knav:hover {
-  background: #EEF1F6 !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .knav.on {
-  background: #FFFFFF !important;
-  border: 1px solid #D5DAE3 !important;
-  box-shadow: none !important;
-  border-radius: 9999px !important;
-  color: #0F172A !important;
-  font-weight: 600 !important;
-}
-
-:root[data-theme="gradient"] .knav.on::before {
-  display: none !important;
-}
-
-:root[data-theme="gradient"] .ksub {
-  color: #64748B !important;
-  border-radius: 9999px !important;
-}
-
-:root[data-theme="gradient"] .ksub:hover {
-  background: #EEF1F6 !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .ksub.on {
-  background: #FFFFFF !important;
-  border: 1px solid #D5DAE3 !important;
-  box-shadow: none !important;
-  border-radius: 9999px !important;
-  color: #0F172A !important;
-  font-weight: 600 !important;
-}
-
-:root[data-theme="gradient"] .kit-top {
-  background: #FFFFFF !important;
-  border-bottom: 1px solid #E2E6EE !important;
-}
-
-:root[data-theme="gradient"] .kit-top-btn,
-:root[data-theme="gradient"] .kit-caret {
-  color: #0F172A !important;
-}
-
-/* Headings in SaaS Gradient */
-:root[data-theme="gradient"] .head h1,
-:root[data-theme="gradient"] .khead h1,
-:root[data-theme="gradient"] h1,
-:root[data-theme="gradient"] h2,
-:root[data-theme="gradient"] h3 {
-  color: #0F172A !important;
-  -webkit-text-fill-color: initial !important;
-  font-weight: 600 !important;
-}
-
-:root[data-theme="gradient"] .head .sub,
-:root[data-theme="gradient"] .khead .sub {
-  color: #64748B !important;
-}
-
-/* Modern SaaS Cards with Radiant Shiny Gradients at Top-Right - Flat with no floating shadow */
-:root[data-theme="gradient"] .kcard,
-:root[data-theme="gradient"] .kd-card,
-:root[data-theme="gradient"] .table-card,
-:root[data-theme="gradient"] .join-card,
-:root[data-theme="gradient"] .prof-form,
-:root[data-theme="gradient"] .today-tile,
-:root[data-theme="gradient"] .as-compose,
-:root[data-theme="gradient"] .kinbox-sidebar,
-:root[data-theme="gradient"] .kinbox-main {
-  background: radial-gradient(ellipse 65% 55% at 85% 0%, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 45%, transparent 75%), #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  border-radius: 16px !important;
-  box-shadow: none !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kcard:hover,
-:root[data-theme="gradient"] .table-card:hover {
-  border-color: #C7D2FE !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-/* Radiant Multi-Color Themes on Metrics and Campaign Cards (Violet, Cyan, Amber, Emerald) - Flat */
-:root[data-theme="gradient"] .metric,
-:root[data-theme="gradient"] .kcamp-card {
-  position: relative;
-  border: 1px solid #E2E6EE !important;
-  border-radius: 16px !important;
-  box-shadow: none !important;
-  color: #0F172A !important;
-  transition: border-color 0.2s ease !important;
-}
-
-:root[data-theme="gradient"] .metric:hover,
-:root[data-theme="gradient"] .kcamp-card:hover {
-  transform: none !important;
-  border-color: #C7D2FE !important;
-  box-shadow: none !important;
-}
-
-:root[data-theme="gradient"] .metric:nth-child(1),
-:root[data-theme="gradient"] .kcamp-card:nth-child(3n+1) {
-  background: radial-gradient(circle at 85% 0%, rgba(168, 85, 247, 0.22), rgba(99, 102, 241, 0.08) 45%, transparent 75%), #FFFFFF !important;
-}
-
-:root[data-theme="gradient"] .metric:nth-child(2),
-:root[data-theme="gradient"] .kcamp-card:nth-child(3n+2) {
-  background: radial-gradient(circle at 85% 0%, rgba(56, 189, 248, 0.25), rgba(59, 130, 246, 0.08) 45%, transparent 75%), #FFFFFF !important;
-}
-
-:root[data-theme="gradient"] .metric:nth-child(3),
-:root[data-theme="gradient"] .kcamp-card:nth-child(3n+3) {
-  background: radial-gradient(circle at 85% 0%, rgba(251, 146, 60, 0.25), rgba(249, 115, 22, 0.08) 45%, transparent 75%), #FFFFFF !important;
-}
-
-:root[data-theme="gradient"] .metric:nth-child(4) {
-  background: radial-gradient(circle at 85% 0%, rgba(16, 185, 129, 0.22), rgba(14, 165, 233, 0.08) 45%, transparent 75%), #FFFFFF !important;
-}
-
-/* Pipeline Columns & Cards */
-:root[data-theme="gradient"] .pipe-col {
-  background: #E8EBF1 !important;
-  border: 1px solid #DFE3EB !important;
-  border-radius: 16px !important;
-  box-shadow: none !important;
-}
-
-:root[data-theme="gradient"] .pipe-col-h b {
-  color: #1E293B !important;
-}
-
-:root[data-theme="gradient"] .pipe-card {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  border-radius: 16px !important;
-  min-height: 124px !important;
-  box-sizing: border-box !important;
-  box-shadow: none !important;
-  color: #0F172A !important;
-  transition: border-color 0.15s ease !important;
-}
-
-:root[data-theme="gradient"] .pipe-card:hover {
-  transform: none !important;
-  border-color: #818CF8 !important;
-  box-shadow: none !important;
-}
-
-/* Leads Card List */
-:root[data-theme="gradient"] .klead-card {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  border-radius: 9999px !important;
-  box-shadow: none !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .klead-card:hover {
-  background: #FAFBFD !important;
-  border-color: #C7D2FE !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-/* Primary Shiny SaaS Gradient Buttons */
-:root[data-theme="gradient"] .kbtn.go,
-:root[data-theme="gradient"] .btn.go,
-:root[data-theme="gradient"] .kcamp-add {
-  background: linear-gradient(135deg, #4F46E5 0%, #6366F1 50%, #8B5CF6 100%) !important;
-  color: #FFFFFF !important;
-  border: 0 !important;
-  border-radius: 9999px !important;
-  box-shadow: none !important;
-  font-weight: 600 !important;
-  transition: opacity 0.15s ease, background-color 0.15s ease !important;
-  transform: none !important;
-}
-
-:root[data-theme="gradient"] .kbtn.go:hover,
-:root[data-theme="gradient"] .btn.go:hover,
-:root[data-theme="gradient"] .kcamp-add:hover {
-  filter: brightness(1.06);
-  transform: none !important;
-  box-shadow: none !important;
-}
-
-/* Unified SaaS Gradient Pill Send Button [ Send Message | 🕒 ] */
-:root[data-theme="gradient"] .kc-send-pill-group {
-  display: inline-flex !important;
-  align-items: center !important;
-  border-radius: 9999px !important;
-  background: linear-gradient(135deg, #4F46E5 0%, #6366F1 50%, #8B5CF6 100%) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(99, 102, 241, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-  color: #FFFFFF !important;
-  transition: all 0.15s ease !important;
-  overflow: visible !important;
-}
-
-:root[data-theme="gradient"] .kc-send-pill-group:hover {
-  filter: brightness(1.06) !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45) !important;
-}
-
-:root[data-theme="gradient"] .kc-send-pill-main {
-  background: transparent !important;
-  color: #FFFFFF !important;
-  border: 0 !important;
-  border-radius: 9999px 0 0 9999px !important;
-  box-shadow: none !important;
-  height: 36px !important;
-  padding: 0 16px 0 18px !important;
-  font-weight: 600 !important;
-  font-size: 13.5px !important;
-  cursor: pointer !important;
-}
-
-:root[data-theme="gradient"] .kc-send-pill-main:hover {
-  background: transparent !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-:root[data-theme="gradient"] .kc-send-pill-clock {
-  display: grid !important;
-  place-items: center !important;
-  width: 36px !important;
-  height: 36px !important;
-  background: transparent !important;
-  border-left: 1px solid rgba(255, 255, 255, 0.25) !important;
-  border-radius: 0 9999px 9999px 0 !important;
-  color: #FFFFFF !important;
-  cursor: pointer !important;
-}
-
-:root[data-theme="gradient"] .kc-send-pill-clock .line-ic {
-  color: #FFFFFF !important;
-  stroke: #FFFFFF !important;
-}
-
-/* Folded Rail in SaaS Gradient Theme */
-:root[data-theme="gradient"] .app.collapsed .side.kside {
-  background: #F8FAFC !important;
-  border-right: 1px solid #E2E6EE !important;
-}
-
-:root[data-theme="gradient"] .app.collapsed .knav {
-  color: #64748B !important;
-  border: 1px solid transparent !important;
-}
-
-:root[data-theme="gradient"] .app.collapsed .knav:hover {
-  background: #EEF1F6 !important;
-  color: #0F172A !important;
-  border-color: #E2E6EE !important;
-}
-
-:root[data-theme="gradient"] .app.collapsed .knav.on {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  box-shadow: none !important;
-  color: #6366F1 !important;
-}
-
-:root[data-theme="gradient"] .app.collapsed .knav.on .knav-ic,
-:root[data-theme="gradient"] .app.collapsed .knav.on .line-ic {
-  color: #6366F1 !important;
-  stroke: #6366F1 !important;
-}
-
-/* Inbox page filter and action buttons in SaaS Gradient */
-:root[data-theme="gradient"] .kinbox-filter-btn {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kinbox-filter-btn:hover {
-  background: #F8FAFC !important;
-  border-color: #CBD5E1 !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kinbox-filter-btn.on {
-  background: linear-gradient(135deg, #4F46E5 0%, #6366F1 50%, #8B5CF6 100%) !important;
-  border-color: transparent !important;
-  color: #FFFFFF !important;
-  box-shadow: none !important;
-}
-
-:root[data-theme="gradient"] .kinbox-filter-btn.on .line-ic {
-  color: #FFFFFF !important;
-  stroke: #FFFFFF !important;
-}
-
-:root[data-theme="gradient"] .kinbox-compose-btn {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kinbox-compose-btn:hover {
-  background: #F8FAFC !important;
-  border-color: #CBD5E1 !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kinbox-compose-btn.on {
-  background: linear-gradient(135deg, #4F46E5 0%, #6366F1 50%, #8B5CF6 100%) !important;
-  border-color: transparent !important;
-  color: #FFFFFF !important;
-  box-shadow: none !important;
-}
-
-:root[data-theme="gradient"] .kinbox-compose-btn.on .line-ic {
-  color: #FFFFFF !important;
-  stroke: #FFFFFF !important;
-}
-
-:root[data-theme="gradient"] .kinbox-pill-btn {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kinbox-pill-btn:hover:not(:disabled) {
-  background: #F8FAFC !important;
-  border-color: #CBD5E1 !important;
-}
-
-:root[data-theme="gradient"] .kinbox-pill-btn.active {
-  background: #EEF2FF !important;
-  border: 1px solid #C7D2FE !important;
-  color: #6366F1 !important;
-}
-
-:root[data-theme="gradient"] .kinbox-pill-btn.active .line-ic {
-  stroke: #6366F1 !important;
-}
-
-/* White Capsule Review Button */
-:root[data-theme="gradient"] .klead-review-btn {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  color: #0F172A !important;
-  border-radius: 9999px !important;
-  font-weight: 600 !important;
-  box-shadow: none !important;
-  transition: all 0.15s ease !important;
-}
-
-:root[data-theme="gradient"] .klead-review-btn:hover {
-  background: linear-gradient(135deg, #4F46E5, #7C3AED) !important;
-  color: #FFFFFF !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-
-:root[data-theme="gradient"] .klead-more-btn {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  color: #64748B !important;
-  border-radius: 9999px !important;
-}
-
-:root[data-theme="gradient"] .klead-more-btn:hover {
-  background: #F1F4F9 !important;
-  color: #0F172A !important;
-  border-color: #CBD5E1 !important;
-}
-
-/* Secondary & Menu Buttons */
-:root[data-theme="gradient"] .kbtn,
-:root[data-theme="gradient"] .btn.glass {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  color: #0F172A !important;
-  border-radius: 9999px !important;
-  box-shadow: none !important;
-}
-
-:root[data-theme="gradient"] .kmenu {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  color: #0F172A !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-}
-
-:root[data-theme="gradient"] .seg:not([role="tablist"]) button {
-  border-radius: 9999px !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-
-:root[data-theme="gradient"] .seg:not([role="tablist"]) button.on {
-  background: #FFFFFF !important;
-  color: #0F172A !important;
-  font-weight: 600 !important;
-  box-shadow: none !important;
-}
-
-/* Inputs & Search */
-:root[data-theme="gradient"] .search,
-:root[data-theme="gradient"] .kcamp-search,
-:root[data-theme="gradient"] .kinput,
-:root[data-theme="gradient"] .kside-search,
-:root[data-theme="gradient"] .acct-bar input[type="search"],
-:root[data-theme="gradient"] input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not(.search input):not(.kcamp-search input):not(.kinput input):not(.kside-search input):not(.kinbox-search-wrap input):not(.ai-search input):not(.app-top .ai-search input):not(.kpd-rail-search input):not([class*="-search"] input):not([class*="rail"] input):not([class*="-pill"] input),
-:root[data-theme="gradient"] select:not(.kinbox-snooze-select):not(.kinbox-snooze-pill select):not([class*="-pill"] select):not(.kc-size select):not(.as-model-capsule select),
-:root[data-theme="gradient"] textarea {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  border-radius: 10px !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kinbox-search-wrap {
-  background: #FFFFFF !important;
-  border: 1px solid #E2E6EE !important;
-  border-radius: 9999px !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kinbox-search-wrap:focus-within {
-  border-color: #818CF8 !important;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12) !important;
-}
-
-:root[data-theme="gradient"] .kinbox-snooze-pill {
-  border: 1px solid #E2E6EE !important;
-  background: #FFFFFF !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] .kinbox-snooze-pill:hover {
-  background: #F8FAFC !important;
-  border-color: #CBD5E1 !important;
-}
-
-:root[data-theme="gradient"] .kinbox-snooze-select {
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] input:focus,
-:root[data-theme="gradient"] textarea:focus,
-:root[data-theme="gradient"] select:focus,
-:root[data-theme="gradient"] .kinput:focus-within {
-  border-color: #818CF8 !important;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12) !important;
-}
-
-:root[data-theme="gradient"] .as-user {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-:root[data-theme="gradient"] .as-user p {
-  background: #F1F5F9 !important;
-  color: #0F172A !important;
-  border: 1px solid #E2E8F0 !important;
-  border-radius: 18px 18px 4px 18px !important;
-  box-shadow: none !important;
-}
-
-:root[data-theme="gradient"] .as-bot .as-text {
-  color: #0F172A !important;
-}
-
-:root[data-theme="gradient"] table.leads th,
-:root[data-theme="gradient"] .kd-table th,
-:root[data-theme="gradient"] .ktable th {
-  color: #64748B !important;
-  border-bottom: 1px solid #E2E6EE !important;
-}
-
-:root[data-theme="gradient"] table.leads td,
-:root[data-theme="gradient"] .kd-table td,
-:root[data-theme="gradient"] .ktable td {
-  color: #0F172A !important;
-  border-bottom: 1px solid #EEF1F6 !important;
-}
-
-:root[data-theme="gradient"] table.leads tbody tr:hover,
-:root[data-theme="gradient"] .kd-table tbody tr:hover,
-:root[data-theme="gradient"] .ktable tbody tr:hover {
-  background: #F8FAFC !important;
-}
-
 /* ==========================================================================
    UNIVERSAL: Clean Single Outer Outlines across all pages & themes
    Rule: ONLY the outer container/pill/capsule has an outline/border.
@@ -27242,21 +26616,7 @@ body:has(.kinbox-page) .ask-fab {
 :root[data-theme="dark"] .app-top .ai-search input,
 :root[data-theme="dark"] .acct-bar input,
 :root[data-theme="dark"] .kinbox-snooze-select,
-:root[data-theme="dark"] .kinbox-snooze-pill select,
-:root[data-theme="gradient"] .search input,
-:root[data-theme="gradient"] .kcamp-search input,
-:root[data-theme="gradient"] .kinbox-search-wrap input,
-:root[data-theme="gradient"] .kinput input,
-:root[data-theme="gradient"] .kside-search input,
-:root[data-theme="gradient"] .ai-search input,
-:root[data-theme="gradient"] .app-top .ai-search input,
-:root[data-theme="gradient"] .acct-bar input,
-:root[data-theme="gradient"] .kinbox-snooze-select,
-:root[data-theme="gradient"] .kinbox-snooze-pill select,
-:root[data-theme="gradient"] [class*="-search"] input,
-:root[data-theme="gradient"] [class*="-search-wrap"] input,
-:root[data-theme="gradient"] [class*="-pill"] select,
-:root[data-theme="gradient"] [class*="-pill"] input {
+:root[data-theme="dark"] .kinbox-snooze-pill select {
   border: 0 !important;
   border-radius: 0 !important;
   outline: none !important;
@@ -27313,13 +26673,7 @@ body:has(.kinbox-page) .ask-fab {
 :root[data-theme="dark"] .kinbox-search-wrap input:focus,
 :root[data-theme="dark"] .kinput input:focus,
 :root[data-theme="dark"] .kside-search input:focus,
-:root[data-theme="dark"] .kinbox-snooze-select:focus,
-:root[data-theme="gradient"] .search input:focus,
-:root[data-theme="gradient"] .kcamp-search input:focus,
-:root[data-theme="gradient"] .kinbox-search-wrap input:focus,
-:root[data-theme="gradient"] .kinput input:focus,
-:root[data-theme="gradient"] .kside-search input:focus,
-:root[data-theme="gradient"] .kinbox-snooze-select:focus {
+:root[data-theme="dark"] .kinbox-snooze-select:focus {
   border: 0 !important;
   border-radius: 0 !important;
   outline: none !important;
@@ -27427,12 +26781,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="dark"] .ktabs,
 :root[data-theme="dark"] .kcamp-tabs [role="tablist"],
 :root[data-theme="dark"] .int-tabs,
-:root[data-theme="dark"] .br-filters,
-:root[data-theme="gradient"] .seg,
-:root[data-theme="gradient"] .ktabs,
-:root[data-theme="gradient"] .kcamp-tabs [role="tablist"],
-:root[data-theme="gradient"] .int-tabs,
-:root[data-theme="gradient"] .br-filters {
+:root[data-theme="dark"] .br-filters {
   display: inline-flex !important;
   align-items: center !important;
   border-radius: 9999px !important;
@@ -27484,10 +26833,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="light"] .kcamp-tabs [role="tab"],
 :root[data-theme="dark"] .seg button,
 :root[data-theme="dark"] .ktabs button,
-:root[data-theme="dark"] .kcamp-tabs [role="tab"],
-:root[data-theme="gradient"] .seg button,
-:root[data-theme="gradient"] .ktabs button,
-:root[data-theme="gradient"] .kcamp-tabs [role="tab"] {
+:root[data-theme="dark"] .kcamp-tabs [role="tab"] {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -27526,10 +26872,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-look="v2"] .seg button:hover:not(.on):not([aria-selected="true"]),
 :root[data-look="v2"] .ktabs button:hover:not(.on):not([aria-selected="true"]),
 :root[data-look="v2"] .kcamp-tabs [role="tab"]:hover:not(.on):not([aria-selected="true"]),
-:root[data-theme="light"] .seg button:hover:not(.on):not([aria-selected="true"]),
-:root[data-theme="gradient"] .seg button:hover:not(.on):not([aria-selected="true"]),
-:root[data-theme="gradient"] .ktabs button:hover:not(.on):not([aria-selected="true"]),
-:root[data-theme="gradient"] .kcamp-tabs [role="tab"]:hover:not(.on):not([aria-selected="true"]) {
+:root[data-theme="light"] .seg button:hover:not(.on):not([aria-selected="true"]) {
   color: #0F172A !important;
   background: rgba(255, 255, 255, 0.45) !important;
   border-radius: 9999px !important;
@@ -27565,13 +26908,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-look="v2"] .seg[role="tablist"] button.on,
 :root[data-theme="light"] .seg button.on,
 :root[data-theme="light"] .ktabs button.on,
-:root[data-theme="light"] .kcamp-tabs [role="tab"].on,
-:root[data-theme="gradient"] .seg button.on,
-:root[data-theme="gradient"] .seg button[aria-selected="true"],
-:root[data-theme="gradient"] .ktabs button.on,
-:root[data-theme="gradient"] .ktabs button[aria-selected="true"],
-:root[data-theme="gradient"] .kcamp-tabs [role="tab"].on,
-:root[data-theme="gradient"] .kcamp-tabs [role="tab"][aria-selected="true"] {
+:root[data-theme="light"] .kcamp-tabs [role="tab"].on {
   background: #FFFFFF !important;
   color: #0F172A !important;
   font-weight: 600 !important;
@@ -27763,9 +27100,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-look="v2"] .knav.on,
 :root[data-look="v2"] .ksub.on,
 :root[data-theme="light"] .knav.on,
-:root[data-theme="light"] .ksub.on,
-:root[data-theme="gradient"] .knav.on,
-:root[data-theme="gradient"] .ksub.on {
+:root[data-theme="light"] .ksub.on {
   border-radius: 9999px !important;
   box-shadow: none !important;
   border: 1px solid #D5DAE3 !important;
@@ -27787,9 +27122,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 .knav.on::before,
 .ksub.on::before,
 :root[data-look="v2"] .knav.on::before,
-:root[data-look="v2"] .ksub.on::before,
-:root[data-theme="gradient"] .knav.on::before,
-:root[data-theme="gradient"] .ksub.on::before {
+:root[data-look="v2"] .ksub.on::before {
   display: none !important;
   content: none !important;
 }
@@ -27799,8 +27132,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
    ========================================================================== */
 .klead-card,
 :root[data-look="v2"] .klead-card,
-:root[data-theme="light"] .klead-card,
-:root[data-theme="gradient"] .klead-card {
+:root[data-theme="light"] .klead-card {
   border-radius: 9999px !important;
   padding: 10px 22px !important;
   background: #FFFFFF !important;
@@ -27812,8 +27144,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 
 .klead-card:hover,
 :root[data-look="v2"] .klead-card:hover,
-:root[data-theme="light"] .klead-card:hover,
-:root[data-theme="gradient"] .klead-card:hover {
+:root[data-theme="light"] .klead-card:hover {
   background: #FAFBFD !important;
   border-color: #CBD5E1 !important;
   box-shadow: none !important;
@@ -27899,14 +27230,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="dark"] .metric,
 :root[data-theme="dark"] .kcamp-card,
 :root[data-theme="dark"] .pipe-card,
-:root[data-theme="dark"] .klead-card,
-:root[data-theme="gradient"] .kcard,
-:root[data-theme="gradient"] .table-card,
-:root[data-theme="gradient"] .metric,
-:root[data-theme="gradient"] .kcamp-card,
-:root[data-theme="gradient"] .pipe-card,
-:root[data-theme="gradient"] .klead-card,
-:root[data-theme="gradient"] .kinbox-card {
+:root[data-theme="dark"] .klead-card {
   box-shadow: none !important;
 }
 
@@ -27923,13 +27247,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-look="v2"] .metric:hover,
 :root[data-look="v2"] .kcamp-card:hover,
 :root[data-look="v2"] .pipe-card:hover,
-:root[data-look="v2"] .klead-card:hover,
-:root[data-theme="gradient"] .kcard:hover,
-:root[data-theme="gradient"] .table-card:hover,
-:root[data-theme="gradient"] .metric:hover,
-:root[data-theme="gradient"] .kcamp-card:hover,
-:root[data-theme="gradient"] .pipe-card:hover,
-:root[data-theme="gradient"] .klead-card:hover {
+:root[data-look="v2"] .klead-card:hover {
   box-shadow: none !important;
   transform: none !important;
 }
@@ -27992,8 +27310,7 @@ header button,
 
 .as-user p,
 :root[data-look="v2"] .as-user p,
-:root[data-theme="light"] .as-user p,
-:root[data-theme="gradient"] .as-user p {
+:root[data-theme="light"] .as-user p {
   margin: 0 !important;
   max-width: 75% !important;
   padding: 9px 16px !important;
@@ -28047,8 +27364,7 @@ header button,
 .as-model-capsule,
 :root[data-look="v2"] .as-model-capsule,
 :root[data-theme="light"] .as-model-capsule,
-:root[data-theme="dark"] .as-model-capsule,
-:root[data-theme="gradient"] .as-model-capsule {
+:root[data-theme="dark"] .as-model-capsule {
   position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -28082,12 +27398,6 @@ header button,
   color: #F1F5F9 !important;
 }
 
-:root[data-theme="gradient"] .as-model-capsule {
-  background: #FFFFFF !important;
-  border-color: #D1D5DB !important;
-  color: #0F172A !important;
-}
-
 .as-model-icon {
   position: static !important;
   display: inline-flex !important;
@@ -28104,8 +27414,7 @@ header button,
 .as-model-capsule select,
 :root[data-look="v2"] .as-model-capsule select,
 :root[data-theme="light"] .as-model-capsule select,
-:root[data-theme="dark"] .as-model-capsule select,
-:root[data-theme="gradient"] .as-model-capsule select {
+:root[data-theme="dark"] .as-model-capsule select {
   position: static !important;
   display: inline-block !important;
   border: none !important;
@@ -28200,8 +27509,7 @@ header button,
 /* 1. User Profile Menu (.kside-menu): Restored to clean rectangular card with rounded corners */
 .kside-menu,
 :root[data-look="v2"] .kside-menu,
-:root[data-theme="light"] .kside-menu,
-:root[data-theme="gradient"] .kside-menu {
+:root[data-theme="light"] .kside-menu {
   position: absolute !important;
   bottom: calc(100% + 10px) !important;
   left: 8px !important;
@@ -28232,7 +27540,6 @@ header button,
 :root[data-look="v2"] .app.collapsed .kside-menu,
 :root[data-theme="light"] .app.collapsed .kside-menu,
 :root[data-theme="dark"] .app.collapsed .kside-menu,
-:root[data-theme="gradient"] .app.collapsed .kside-menu,
 .app.collapsed .kside-menu {
   position: fixed !important;
   left: 64px !important;
@@ -28406,8 +27713,7 @@ table.leads input[type="checkbox"],
 .in input[type="checkbox"],
 .camp-boxes input[type="checkbox"],
 :root[data-theme="light"] input[type="checkbox"],
-:root[data-theme="dark"] input[type="checkbox"],
-:root[data-theme="gradient"] input[type="checkbox"] {
+:root[data-theme="dark"] input[type="checkbox"] {
   -webkit-appearance: none !important;
   appearance: none !important;
   width: 20px !important;
@@ -28446,8 +27752,7 @@ table.leads input[type="checkbox"],
 input[type="checkbox"]:hover,
 :root[data-look="v2"] input[type="checkbox"]:hover,
 .klead-chk-box input[type="checkbox"]:hover,
-:root[data-theme="light"] input[type="checkbox"]:hover,
-:root[data-theme="gradient"] input[type="checkbox"]:hover {
+:root[data-theme="light"] input[type="checkbox"]:hover {
   border-color: #6366F1 !important;
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15) !important;
 }
@@ -28463,8 +27768,7 @@ table.leads input[type="checkbox"]:checked,
 .ktable input[type="checkbox"]:checked,
 .in input[type="checkbox"]:checked,
 .camp-boxes input[type="checkbox"]:checked,
-:root[data-theme="light"] input[type="checkbox"]:checked,
-:root[data-theme="gradient"] input[type="checkbox"]:checked {
+:root[data-theme="light"] input[type="checkbox"]:checked {
   background-color: #4F46E5 !important;
   border-color: #4F46E5 !important;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.5 8.5L6.5 11.5L12.5 4.5' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
@@ -28482,8 +27786,7 @@ table.leads input[type="checkbox"]:indeterminate,
 .ktable input[type="checkbox"]:indeterminate,
 .in input[type="checkbox"]:indeterminate,
 .camp-boxes input[type="checkbox"]:indeterminate,
-:root[data-theme="light"] input[type="checkbox"]:indeterminate,
-:root[data-theme="gradient"] input[type="checkbox"]:indeterminate {
+:root[data-theme="light"] input[type="checkbox"]:indeterminate {
   background-color: #4F46E5 !important;
   border-color: #4F46E5 !important;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 8H12' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") !important;
@@ -28582,13 +27885,7 @@ form[role="search"],
 :root[data-theme="dark"] .kcamp-search,
 :root[data-theme="dark"] .kinbox-search-wrap,
 :root[data-theme="dark"] .kside-search,
-:root[data-theme="dark"] .ai-search,
-:root[data-theme="gradient"] .kinput,
-:root[data-theme="gradient"] .search,
-:root[data-theme="gradient"] .kcamp-search,
-:root[data-theme="gradient"] .kinbox-search-wrap,
-:root[data-theme="gradient"] .kside-search,
-:root[data-theme="gradient"] .ai-search {
+:root[data-theme="dark"] .ai-search {
   border-radius: 9999px !important;
 }
 
@@ -28605,8 +27902,7 @@ form[role="search"],
 .acct-bar input[type="search"],
 :root[data-look="v2"] .acct-bar input[type="search"],
 :root[data-theme="light"] .acct-bar input[type="search"],
-:root[data-theme="dark"] .acct-bar input[type="search"],
-:root[data-theme="gradient"] .acct-bar input[type="search"] {
+:root[data-theme="dark"] .acct-bar input[type="search"] {
   border-radius: 9999px !important;
 }
 
@@ -28641,10 +27937,6 @@ form[role="search"],
   background: #0B0E14 !important;
 }
 
-:root[data-theme="gradient"] .kpd-redesign {
-  background: #ECEEF2 !important;
-}
-
 /* 1. Left Rail (Campaign Switcher) */
 .kpd-left-rail {
   width: 280px !important;
@@ -28662,13 +27954,6 @@ form[role="search"],
   border-right-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-:root[data-theme="gradient"] .kpd-left-rail {
-  background: rgba(240, 242, 246, 0.85) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  backdrop-filter: blur(16px) !important;
-  border-right-color: rgba(99, 102, 241, 0.12) !important;
-}
-
 .kpd-rail-head {
   padding: 16px !important;
   border-bottom: 1px solid #E2E8F0 !important;
@@ -28681,10 +27966,6 @@ form[role="search"],
 :root[data-theme="dark"] .kpd-rail-head {
   background: #121620 !important;
   border-bottom-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-:root[data-theme="gradient"] .kpd-rail-head {
-  background: rgba(255, 255, 255, 0.7) !important;
 }
 
 .kpd-rail-title-row {
@@ -28738,7 +28019,6 @@ form[role="search"],
 
 .kpd-rail-search input,
 :root[data-look="v2"] .kpd-rail-search input,
-:root[data-theme="gradient"] .kpd-rail-search input,
 :root[data-theme="light"] .kpd-rail-search input,
 :root[data-theme="dark"] .kpd-rail-search input {
   border: 0 !important;
@@ -28770,8 +28050,7 @@ button.kpd-rail-item,
 .kpd-left-rail button.kpd-rail-item,
 :root[data-look="v2"] .kpd-left-rail button.kpd-rail-item,
 :root[data-theme="light"] .kpd-left-rail button.kpd-rail-item,
-:root[data-theme="dark"] .kpd-left-rail button.kpd-rail-item,
-:root[data-theme="gradient"] .kpd-left-rail button.kpd-rail-item {
+:root[data-theme="dark"] .kpd-left-rail button.kpd-rail-item {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
@@ -29163,11 +28442,6 @@ button.kpd-rail-item,
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-:root[data-theme="gradient"] .kpd-kpi-card {
-  background: #FFFFFF !important;
-  border-color: rgba(99, 102, 241, 0.14) !important;
-}
-
 .kpd-kpi-label {
   font-size: 12.5px !important;
   font-weight: 500 !important;
@@ -29244,13 +28518,6 @@ button.kpd-rail-item,
 :root[data-theme="dark"] .kpd-right-inspector {
   background: #121620 !important;
   border-left-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-:root[data-theme="gradient"] .kpd-right-inspector {
-  background: rgba(255, 255, 255, 0.85) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  backdrop-filter: blur(16px) !important;
-  border-left-color: rgba(99, 102, 241, 0.12) !important;
 }
 
 .kpd-insp-section {
@@ -29419,7 +28686,7 @@ button.kpd-rail-item,
    - Zero Floating Shadows (Flat Minimalist, 1px solid flat borders)
    - Apple SF Pro Native Typography
    - Single Outer Outline on Inputs, Selects & Dropdowns
-   - Perfect Theme Contrast Across Light, Dark, and Gradient
+   - Perfect Theme Contrast Across Light and Dark
    ========================================================================== */
 
 /* 1. Remove all button cursor reactions, scale transforms, and translateY hover lifts */
@@ -29552,12 +28819,6 @@ h1, h2, h3, h4, h5, h6, p, span, a {
   color-scheme: dark;
   --k-text: #F3F4F6 !important;
   --k-muted: #9CA3AF !important;
-}
-
-:root[data-theme="gradient"] {
-  color-scheme: light;
-  --k-text: #0F172A !important;
-  --k-muted: #64748B !important;
 }
 
 /* 7. Tabular Numbers for Metrics, Dates, and Counters */
@@ -30080,8 +29341,8 @@ a {
 [data-theme="light"] .u-badge-connected,
 :root[data-theme="light"] .u-badge,
 :root[data-theme="light"] .u-badge-connected,
-:root:not([data-theme="dark"]):not([data-theme="gradient"]) .u-badge-connected,
-:root:not([data-theme="dark"]):not([data-theme="gradient"]) .u-badge {
+:root:not([data-theme="dark"]) .u-badge-connected,
+:root:not([data-theme="dark"]) .u-badge {
   background: #111113 !important;
   color: #ffffff !important;
   border: 0.2px solid #111113 !important;
@@ -30092,8 +29353,8 @@ a {
 [data-theme="light"] .u-badge-connected::before,
 :root[data-theme="light"] .u-badge::before,
 :root[data-theme="light"] .u-badge-connected::before,
-:root:not([data-theme="dark"]):not([data-theme="gradient"]) .u-badge-connected::before,
-:root:not([data-theme="dark"]):not([data-theme="gradient"]) .u-badge::before {
+:root:not([data-theme="dark"]) .u-badge-connected::before,
+:root:not([data-theme="dark"]) .u-badge::before {
   background: #ffffff !important;
 }
 
@@ -30110,21 +29371,6 @@ a {
 :root[data-theme="dark"] .u-badge::before,
 :root[data-theme="dark"] .u-badge-connected::before {
   background: #111113 !important;
-}
-
-[data-theme="gradient"] .u-badge,
-[data-theme="gradient"] .u-badge-connected,
-:root[data-theme="gradient"] .u-badge,
-:root[data-theme="gradient"] .u-badge-connected {
-  background: linear-gradient(90deg, #ffffff 0%, var(--tint, #bcecd2) 100%) !important;
-  border: 0.2px solid color-mix(in srgb, var(--tint, #bcecd2) 92%, #000000) !important;
-  color: #1d1d22 !important;
-}
-[data-theme="gradient"] .u-badge::before,
-[data-theme="gradient"] .u-badge-connected::before,
-:root[data-theme="gradient"] .u-badge::before,
-:root[data-theme="gradient"] .u-badge-connected::before {
-  background: color-mix(in srgb, var(--tint, #bcecd2) 45%, #000000) !important;
 }
 
 /* 2. Untested Badge ("Saved, not tested") */
@@ -30156,17 +29402,6 @@ a {
   background: #8a8a8a !important;
 }
 
-[data-theme="gradient"] .u-badge-untested,
-:root[data-theme="gradient"] .u-badge-untested {
-  background: #ffffff !important;
-  color: #5f6470 !important;
-  border: 0.2px solid #d6d8df !important;
-}
-[data-theme="gradient"] .u-badge-untested::before,
-:root[data-theme="gradient"] .u-badge-untested::before {
-  background: #8a8d96 !important;
-}
-
 /* 3. Error Badge ("Key not working") */
 .u-badge-error,
 :root .u-badge-error,
@@ -30194,17 +29429,6 @@ a {
 [data-theme="dark"] .u-badge-error::before,
 :root[data-theme="dark"] .u-badge-error::before {
   background: #ff7b72 !important;
-}
-
-[data-theme="gradient"] .u-badge-error,
-:root[data-theme="gradient"] .u-badge-error {
-  background: #ffebe9 !important;
-  color: #cf222e !important;
-  border: 0.2px solid #cf222e !important;
-}
-[data-theme="gradient"] .u-badge-error::before,
-:root[data-theme="gradient"] .u-badge-error::before {
-  background: #cf222e !important;
 }
 
 /* Groups */
@@ -30273,56 +29497,6 @@ a {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   line-height: 1.4 !important;
-}
-
-/* Gradient Theme Corner Washes (Palette: purple, blue, peach, green, pink, yellow) */
-[data-theme="gradient"] .u-row.t1,
-[data-theme="gradient"] .u-list-row.t1,
-[data-theme="gradient"] .row.t1,
-[data-theme="gradient"] .u-wash-1,
-[data-theme="gradient"] .u-wash-purple {
-  --tint: #d6c6ff;
-  --u-row-wash: radial-gradient(140% 240% at 100% 0%, #d6c6ff 0%, color-mix(in srgb, #d6c6ff 45%, #ffffff) 30%, color-mix(in srgb, #d6c6ff 15%, #ffffff) 55%, rgba(255,255,255,0) 80%) !important;
-}
-[data-theme="gradient"] .u-row.t2,
-[data-theme="gradient"] .u-list-row.t2,
-[data-theme="gradient"] .row.t2,
-[data-theme="gradient"] .u-wash-2,
-[data-theme="gradient"] .u-wash-blue {
-  --tint: #c2dbff;
-  --u-row-wash: radial-gradient(140% 240% at 100% 0%, #c2dbff 0%, color-mix(in srgb, #c2dbff 45%, #ffffff) 30%, color-mix(in srgb, #c2dbff 15%, #ffffff) 55%, rgba(255,255,255,0) 80%) !important;
-}
-[data-theme="gradient"] .u-row.t3,
-[data-theme="gradient"] .u-list-row.t3,
-[data-theme="gradient"] .row.t3,
-[data-theme="gradient"] .u-wash-3,
-[data-theme="gradient"] .u-wash-peach {
-  --tint: #ffd2ad;
-  --u-row-wash: radial-gradient(140% 240% at 100% 0%, #ffd2ad 0%, color-mix(in srgb, #ffd2ad 45%, #ffffff) 30%, color-mix(in srgb, #ffd2ad 15%, #ffffff) 55%, rgba(255,255,255,0) 80%) !important;
-}
-[data-theme="gradient"] .u-row.t4,
-[data-theme="gradient"] .u-list-row.t4,
-[data-theme="gradient"] .row.t4,
-[data-theme="gradient"] .u-wash-4,
-[data-theme="gradient"] .u-wash-green {
-  --tint: #bcecd2;
-  --u-row-wash: radial-gradient(140% 240% at 100% 0%, #bcecd2 0%, color-mix(in srgb, #bcecd2 45%, #ffffff) 30%, color-mix(in srgb, #bcecd2 15%, #ffffff) 55%, rgba(255,255,255,0) 80%) !important;
-}
-[data-theme="gradient"] .u-row.t5,
-[data-theme="gradient"] .u-list-row.t5,
-[data-theme="gradient"] .row.t5,
-[data-theme="gradient"] .u-wash-5,
-[data-theme="gradient"] .u-wash-pink {
-  --tint: #ffc6da;
-  --u-row-wash: radial-gradient(140% 240% at 100% 0%, #ffc6da 0%, color-mix(in srgb, #ffc6da 45%, #ffffff) 30%, color-mix(in srgb, #ffc6da 15%, #ffffff) 55%, rgba(255,255,255,0) 80%) !important;
-}
-[data-theme="gradient"] .u-row.t6,
-[data-theme="gradient"] .u-list-row.t6,
-[data-theme="gradient"] .row.t6,
-[data-theme="gradient"] .u-wash-6,
-[data-theme="gradient"] .u-wash-yellow {
-  --tint: #ffe48f;
-  --u-row-wash: radial-gradient(140% 240% at 100% 0%, #ffe48f 0%, color-mix(in srgb, #ffe48f 45%, #ffffff) 30%, color-mix(in srgb, #ffe48f 15%, #ffffff) 55%, rgba(255,255,255,0) 80%) !important;
 }
 
 /* Advanced Button */
@@ -30445,11 +29619,6 @@ a {
 :root[data-theme="light"] .u-btn.solid,
 :root[data-theme="light"] .u-btn-solid,
 :root[data-theme="light"] button.u-btn-solid,
-[data-theme="gradient"] .u-btn.solid,
-[data-theme="gradient"] .u-btn-solid,
-:root[data-theme="gradient"] .u-btn.solid,
-:root[data-theme="gradient"] .u-btn-solid,
-:root[data-theme="gradient"] button.u-btn-solid,
 :root:not([data-theme="dark"]) .u-btn.solid,
 :root:not([data-theme="dark"]) .u-btn-solid,
 :root:not([data-theme="dark"]) button.u-btn-solid {
@@ -30468,11 +29637,6 @@ a {
 :root[data-theme="light"] .u-btn.solid:hover,
 :root[data-theme="light"] .u-btn-solid:hover,
 :root[data-theme="light"] button.u-btn-solid:hover,
-[data-theme="gradient"] .u-btn.solid:hover,
-[data-theme="gradient"] .u-btn-solid:hover,
-:root[data-theme="gradient"] .u-btn.solid:hover,
-:root[data-theme="gradient"] .u-btn-solid:hover,
-:root[data-theme="gradient"] button.u-btn-solid:hover,
 :root:not([data-theme="dark"]) .u-btn.solid:hover,
 :root:not([data-theme="dark"]) .u-btn-solid:hover,
 :root:not([data-theme="dark"]) button.u-btn-solid:hover {
@@ -31489,13 +30653,6 @@ a {
   color: #ececec !important;
 }
 
-:root[data-theme="gradient"] .u-side,
-:root[data-theme="gradient"] .side {
-  background: transparent !important;
-  backdrop-filter: none !important;
-  border-right: 1px solid var(--u-border) !important;
-}
-
 :root[data-theme="light"] .u-side,
 :root[data-theme="light"] .side {
   background: transparent !important;
@@ -31728,10 +30885,6 @@ a {
   :root[data-theme="dark"] .u-side,
   :root[data-theme="dark"] .side {
     background: #1a1a1a !important;
-  }
-  :root[data-theme="gradient"] .u-side,
-  :root[data-theme="gradient"] .side {
-    background: #ffffff !important;
   }
   :root[data-theme="light"] .u-side,
   :root[data-theme="light"] .side {

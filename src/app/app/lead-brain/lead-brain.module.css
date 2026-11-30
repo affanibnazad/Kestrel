@@ -43,8 +43,7 @@
 }
 
 /* Layered wash: four wide glows that fade to nothing, so there is depth but no hard edge.
-   Dark: a violet / blue nebula. Light: faint violet and blue light. Gradient: lavender, mint, peach and sky
-   corners like the campaign cards. A soft vignette darkens the outer edge a little. */
+   Dark: a violet / blue nebula. Light: faint violet and blue light. A soft vignette darkens the outer edge a little. */
 .nebula {
   position: absolute;
   inset: -20%;
@@ -221,7 +220,7 @@
   outline-offset: 2px;
 }
 
-/* Light / Dark / Gradient, under the HUD buttons (same place as the concept) */
+/* Light / Dark, under the HUD buttons (same place as the concept) */
 .themeBar {
   position: absolute;
   right: 24px;
@@ -246,8 +245,7 @@
   transition: background-color 0.15s ease-out, scale 0.15s ease-out;
 }
 
-:global([data-theme="light"]) .themeBtn,
-:global([data-theme="gradient"]) .themeBtn {
+:global([data-theme="light"]) .themeBtn {
   background: var(--ds-btn-sec-bg);
 }
 
@@ -558,7 +556,7 @@
   white-space: normal;
 }
 
-/* Count badge: black in light, white in dark, blue-violet in gradient (the theme's main button colour) */
+/* Count badge: black in light, white in dark */
 .countBadge {
   position: absolute;
   top: -10px;
@@ -577,10 +575,6 @@
   border: 2px solid var(--lb-sky);
   box-sizing: border-box;
   font-variant-numeric: tabular-nums;
-}
-
-:global([data-theme="gradient"]) .countBadge {
-  border-color: var(--ds-card);
 }
 
 /* Ports: the wires start and end exactly here. Doubled class beats React Flow's default handle style. */
@@ -922,12 +916,6 @@
   font-size: 12px;
   font-weight: var(--ds-font-weight-medium);
   cursor: pointer;
-}
-
-:global([data-theme="gradient"]) .approveBtn {
-  background: linear-gradient(90deg, var(--ds-card) 0%, var(--ds-status-green-bg) 100%);
-  color: var(--ds-text);
-  border: 0.5px solid color-mix(in srgb, var(--ds-status-green-bg) 70%, var(--ds-text));
 }
 
 .approveBtn:disabled {

@@ -76,7 +76,7 @@ async function main() {
   const refUrl = `file://${path.resolve("docs/ui-reference/connections.html")}`;
   const realUrl = `${BASE_URL}/app?view=settings&tab=connections`;
 
-  const themes = ["light", "dark", "gradient"];
+  const themes = ["light", "dark"];
 
   const HIDE_DEV_INDICATOR_CSS = `
     nextjs-portal,

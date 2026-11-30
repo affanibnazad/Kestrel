@@ -99,7 +99,7 @@ async function runTests() {
     const noFloatingShadows = sampleShadows.every((s) => !s || s === "none" || s === "rgba(0, 0, 0, 0) 0px 0px 0px 0px");
     record("Zero floating shadows (flat minimalist)", noFloatingShadows);
 
-    // 7. Theme Switching: Light, Dark, Gradient
+    // 7. Theme Switching: Light, Dark
     console.log("7. Checking Theme switching & contrast...");
     await page.evaluate(() => {
       document.documentElement.setAttribute("data-theme", "light");
@@ -111,13 +111,8 @@ async function runTests() {
     });
     const darkBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
 
-    await page.evaluate(() => {
-      document.documentElement.setAttribute("data-theme", "gradient");
-    });
-    const gradientBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
-
     const themesWork = lightBg !== darkBg;
-    record("Themes toggle properly (light, dark, gradient)", themesWork, `Light: ${lightBg}, Dark: ${darkBg}, Gradient: ${gradientBg}`);
+    record("Themes toggle properly (light, dark)", themesWork, `Light: ${lightBg}, Dark: ${darkBg}`);
 
     // 8. Sidebar Sliding & Resizing Check (Claude / VS Code style)
     console.log("8. Verifying Sidebar Smooth Sliding & Resizing...");

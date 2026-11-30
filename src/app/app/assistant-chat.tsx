@@ -88,7 +88,7 @@ function settleOrphans(all: Msg[]): Msg[] {
 // never returns, a stream that never ends). The route itself stops at about 50s.
 const ANSWER_WATCHDOG_MS = 80_000;
 
-type ChatTheme = "light" | "dark" | "gradient";
+type ChatTheme = "light" | "dark";
 
 const KIND_ICON: Record<Receipt["kind"], string> = {
   leads: "people", replies: "inbox", campaigns: "folder", accounts: "mail",
@@ -123,7 +123,7 @@ const calm = () => typeof window !== "undefined" && window.matchMedia("(prefers-
 // with no work at all.
 function appLook(): ChatTheme {
   const t = document.documentElement.dataset.theme;
-  if (t === "dark" || t === "light" || t === "gradient") return t;
+  if (t === "dark" || t === "light") return t;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
@@ -156,27 +156,13 @@ function GemStar({ size = 9, delay = 0, x = "0px", y = "0px", className }: {
 }
 
 // The Kestrel mark, drawn as ink only (no tile around it). The three feathers
-// are the wing: while Kestrel is thinking or searching, the wing beats. In the
-// Gradient look the mark is painted with the brand gradient, and little motes
-// drift around it.
-function KMark({ size = 20, busy = false, theme = "light" }: { size?: number; busy?: boolean; theme?: ChatTheme }) {
-  // Each mark paints its own gradient, so two marks on one page never fight
-  // over the same gradient.
-  const uid = useId();
-  const gid = `kGrad${uid.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const paint = theme === "gradient" ? `url(#${gid})` : "currentColor";
+// are the wing: while Kestrel is thinking or searching, the wing beats, and
+// little motes drift around it. It takes the text colour of the App's theme.
+function KMark({ size = 20, busy = false }: { size?: number; busy?: boolean; theme?: ChatTheme }) {
+  const paint = "currentColor";
   return (
     <span className={`${styles.kWrap} ${busy ? styles.kBusy : ""}`}>
       <svg className={styles.kmark} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-        {theme === "gradient" ? (
-          <defs>
-            <linearGradient id={gid} x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0%" stopColor="#7EA5DE" />
-              <stop offset="52%" stopColor="#8B5CF6" />
-              <stop offset="100%" stopColor="#F472B6" />
-            </linearGradient>
-          </defs>
-        ) : null}
         <rect {...MARK_PATHS.stem} fill={paint} />
         {MARK_PATHS.feathers.map((f, i) => (
           <path key={f.d} d={f.d} fill={paint} opacity={f.opacity} className={styles.feather} style={{ animationDelay: `${i * 140}ms` }} />

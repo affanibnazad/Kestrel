@@ -8,7 +8,7 @@ This guide provides a step-by-step developer tutorial for adding or modifying pa
 
 The entire app is managed through the central shell:
 ```text
-src/app/app/page.tsx   → Initializes account and theme (Light, Dark, Gradient, Auto)
+src/app/app/page.tsx   → Initializes account and theme (Light, Dark, Auto)
 src/app/app/shell.tsx  → Controls sidebar navigation, layout state, and view switching
 ```
 
