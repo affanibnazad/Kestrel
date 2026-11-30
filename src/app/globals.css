@@ -10034,15 +10034,47 @@ main#content:focus {
   width: min(760px, 100%);
 }
 
-/* Ask Kestrel AI on a page: the chat fills the panel, its conversation scrolls inside, the composer stays at the bottom. */
-.drawer.ask-drawer {
+/* Kestrel AI on the page: a right column that slides in and pushes the page over (the left bar, the page and
+   this column sit side by side; nothing covers the page). On phones there is no room, so it fills the screen. */
+.ask-dock {
+  flex: 0 0 400px;
+  width: 400px;
+  height: 100vh;
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  padding-bottom: 16px;
+  padding: 18px 18px 14px;
+  border-left: 1px solid var(--k-border);
+  background: var(--k-surface);
+  color: var(--k-text);
+  box-sizing: border-box;
+  animation: ask-dock-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.ask-head { margin-bottom: 6px; }
+@keyframes ask-dock-in {
+  from { flex-basis: 0; width: 0; opacity: 0; }
+  to { flex-basis: 400px; width: 400px; opacity: 1; }
+}
+.ask-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.ask-head h2 { margin: 0 0 2px; font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
+.ask-head p { margin: 0; font-size: 13px; color: var(--k-muted); }
+.ask-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.u-app > .main { min-width: 0; }
 .dr-head-actions { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .ask-dock { animation: none; } }
+@media (max-width: 900px) {
+  .ask-dock { position: fixed; inset: 0; z-index: 75; width: 100%; height: 100%; border-left: 0; animation: none; }
+}
 .ask-head h2 { font-size: 20px; }
 .ask-body {
   flex: 1;

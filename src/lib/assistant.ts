@@ -10,7 +10,7 @@ export const ASSISTANT_PAGES: Record<string, string> = {
 
 // Where a question was asked (the page, the lead open there, the leads selected, and on Lead Brain the step that was
 // clicked). The server checks every id itself and reads the real data; this only says where to look.
-export type AskContext = { view: string; open_lead?: string | null; selected?: string[]; brain_node?: string | null };
+export type AskContext = { view: string; open_lead?: string | null; selected?: string[]; brain_node?: string | null; campaign_id?: string | null; conversation_id?: string | null };
 
 // Changes Kestrel AI may suggest. Nothing changes until the person clicks Confirm in the chat; the App then runs it
 // with that person's own permissions (the same buttons they could press themselves).
