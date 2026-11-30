@@ -18,7 +18,7 @@
 // working, the wing beats and little stars spin around the mark.
 
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { DOUBLE_CHECK, toBlocks, type ProposedAction } from "@/lib/assistant";
+import { DOUBLE_CHECK, toBlocks, type AskContext, type ProposedAction } from "@/lib/assistant";
 import { scriptedTurn, STARTERS, type Receipt, type Turn } from "@/lib/ai-chat-script";
 import { liveTurn, runProposedAction, type LiveMessage } from "@/lib/ai-chat-live";
 import { Line, MARK_PATHS } from "@/components/ui";
@@ -555,7 +555,8 @@ function Receipts({ receipts }: { receipts: Receipt[] }) {
 
 // A question handed in from the App (the search box at the top) or from the
 // address bar (?q=). The id makes sure the same question twice still asks twice.
-export type ChatQuestion = { text: string; id: number };
+// context: where it was asked (Lead Brain, an open lead...). The chat keeps it for the follow-ups too, until New chat.
+export type ChatQuestion = { text: string; id: number; context?: AskContext | null };
 
 export default function AiChat({ question, onAsked }: {
   question?: ChatQuestion | null;
@@ -581,6 +582,8 @@ export default function AiChat({ question, onAsked }: {
   // Whether the conversation is pinned to the newest message. It is released
   // when the person scrolls up to read, and taken again when they come back.
   const stick = useRef(true);
+  // Where the conversation was started from (see ChatQuestion). Sent with every question of this chat.
+  const where = useRef<AskContext | null>(null);
 
   // The App's look. The chat only reads it, so a change in Profile →
   // Appearance reaches the chat too.
@@ -708,7 +711,7 @@ export default function AiChat({ question, onAsked }: {
             turn: { ...m.turn!, answer },
           }));
         },
-      }).catch((): Awaited<ReturnType<typeof liveTurn>> => ({ kind: "error", error: "Kestrel AI could not answer just now. Try again." }))])
+      }, where.current).catch((): Awaited<ReturnType<typeof liveTurn>> => ({ kind: "error", error: "Kestrel AI could not answer just now. Try again." }))])
         .finally(() => { over = true; clearTimeout(watchdog); });
 
       if (live.kind === "live") {
@@ -792,6 +795,8 @@ export default function AiChat({ question, onAsked }: {
     if (prop) {
       if (askedId.current === propId) return;
       q = prop.text.trim();
+      // A question from another page brings that page with it; one from the top bar on the chat page keeps the old one.
+      if (prop.context && prop.context.view !== "ai" && prop.context.view !== "assistant") where.current = prop.context;
     } else {
       if (askedUrl.current) return;
       q = urlQuestion();
@@ -826,6 +831,7 @@ export default function AiChat({ question, onAsked }: {
   }
 
   function newChat() {
+    where.current = null;
     setMsgs([]);
     setText("");
     setFiles([]);

@@ -1180,7 +1180,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
             const q = (e.currentTarget.elements.namedItem("q") as HTMLInputElement).value;
             if (q.trim()) {
               chatAskId.current += 1;
-              setChatAsk({ text: q.trim(), id: chatAskId.current });
+              setChatAsk({ text: q.trim(), id: chatAskId.current, context: { view, open_lead: openLead } });
               setSearchQ("");
               pick("ai");
             }
@@ -1217,7 +1217,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
               onApproveLead={(leadId) => approveForOutreach([leadId])}
               theme={look.theme}
               onTheme={(t) => { const l = { ...look, theme: t }; setLook(l); saveLook(l); }}
-              onAsk={(q) => { chatAskId.current += 1; setChatAsk({ text: q, id: chatAskId.current }); pick("ai"); }}
+              onAsk={(q, at) => { chatAskId.current += 1; setChatAsk({ text: q, id: chatAskId.current, context: { view: "lead-brain", brain_node: at.node, open_lead: at.lead } }); pick("ai"); }}
             />
           ) : (view === "ai" || view === "assistant") ? <AssistantView account={account} demo={Boolean(demo)} editable={editable} toast={setToast} go={pick} addDnc={addDnc} onChanged={reload} dnc={dnc}
             question={chatAsk} onAsked={() => setChatAsk(null)} onChatFrame={setChatFrame}

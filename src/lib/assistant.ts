@@ -4,9 +4,13 @@
 // App pages Kestrel AI can open for the person (view ids from the App's left bar).
 export const ASSISTANT_PAGES: Record<string, string> = {
   home: "Home", autopilot: "Autopilot", all: "All Leads", campaigns: "Campaigns", inbox: "Replies", analytics: "Analytics", mailboxes: "Email accounts",
-  sequences: "Sequences", ai: "Kestrel AI", about: "Your business", rules: "Rules", pipeline: "Pipeline", dnc: "Do-not-contact", plan: "Plan and billing",
+  sequences: "Sequences", ai: "Kestrel AI", "lead-brain": "Lead Brain", about: "Your business", rules: "Rules", pipeline: "Pipeline", dnc: "Do-not-contact", plan: "Plan and billing",
   team: "Team", connections: "Integrations → Services", import: "Import and examples", get: "Integrations → Extension", progress: "Search progress", profile: "Your profile",
 };
+
+// Where a question was asked (the page, the lead open there, the leads selected, and on Lead Brain the step that was
+// clicked). The server checks every id itself and reads the real data; this only says where to look.
+export type AskContext = { view: string; open_lead?: string | null; selected?: string[]; brain_node?: string | null };
 
 // Changes Kestrel AI may suggest. Nothing changes until the person clicks Confirm in the chat; the App then runs it
 // with that person's own permissions (the same buttons they could press themselves).
