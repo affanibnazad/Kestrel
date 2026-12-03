@@ -48,11 +48,13 @@ export type BrainLead = {
   outreach_approved?: boolean;
 };
 
-export const W = { n: 184, sm: 164, sub: 48 } as const;
-export const H = { n: 62, sm: 50, sub: 48 } as const;
-export const COLX = 236;
-export const ZGAP = 44;
-export const ROWY = [0, 340, 680] as const;
+export const W = { n: 64, sm: 52, sub: 44 } as const;
+export const H = { n: 64, sm: 52, sub: 44 } as const;
+/** Name + status line under each square tile (plan: "name UNDER the tile"). */
+export const LABEL = { w: 136, h: 40 } as const;
+export const COLX = 148;
+export const ZGAP = 40;
+export const ROWY = [0, 360] as const;
 
 export const Z: BrainZoneDef[] = [
   { id: "collect", n: "1 · Collect", d: "Gather public facts about each lead" },
@@ -126,15 +128,21 @@ export const GRID: Record<string, [number, number]> = {
   sig: [3, 0],
   read: [4, 0],
   quote: [5, 0],
-  score: [0, 1],
-  explain: [1, 1],
-  approve: [2, 1],
-  angle: [3, 1],
-  write: [4, 1],
-  qc: [5, 1],
-  ready: [0, 2],
-  camp: [1, 2],
+  score: [6, 0],
+  explain: [7, 0],
+  approve: [8, 0],
+  angle: [0, 1],
+  write: [1, 1],
+  qc: [2, 1],
+  ready: [3, 1],
+  camp: [4, 1],
 };
+
+/** Columns where a new zone starts in each row; each one adds a ZGAP of space. */
+const ZONE_STARTS: number[][] = [
+  [3, 6],
+  [3],
+];
 
 export const PARENT: Record<string, string> = {
   m_fast: "read",
@@ -157,13 +165,13 @@ export function defPos(n: BrainNodeDef): { x: number; y: number } {
   if (PARENT[n.id]) {
     const parentNode = N.find((x) => x.id === PARENT[n.id])!;
     const p = defPos(parentNode);
-    return { x: p.x + W.n / 2 - W.sub / 2, y: p.y + H.n + 56 };
+    return { x: p.x + W.n / 2 - W.sub / 2, y: p.y + H.n + LABEL.h + 20 };
   }
   const g = GRID[n.id] ?? [0, 0];
   const s = nodeSize(n);
-  const zoneShift = g[0] >= 3 && g[1] < 2 ? ZGAP : 0;
+  const zoneShift = ZONE_STARTS[g[1]].filter((c) => g[0] >= c).length * ZGAP;
   const left = g[0] * COLX + zoneShift + (s === "sm" ? (W.n - W.sm) / 2 : 0);
-  const cy = ROWY[g[1]] + (s === "sm" ? n.y * 68 : 0);
+  const cy = ROWY[g[1]] + (s === "sm" ? n.y * 92 : 0);
   return { x: left, y: cy - H[s] / 2 };
 }
 
@@ -188,7 +196,7 @@ export function edgePath(
     return `M${sourceX} ${sourceY} C${sourceX} ${sourceY + 36},${targetX} ${targetY - 36},${targetX} ${targetY}`;
   }
   if (targetX < sourceX + 30) {
-    const my = targetY > sourceY + 120 ? targetY - 95 : (sourceY + targetY) / 2;
+    const my = targetY > sourceY + 120 ? targetY - 80 : (sourceY + targetY) / 2;
     const x1 = sourceX + 32;
     const x2 = targetX - 32;
     const dn = my > sourceY ? 1 : -1;
