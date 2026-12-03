@@ -3,7 +3,7 @@ import { dncIndex } from "@/lib/dnc";
 import { teamDnc } from "@/lib/dnc-server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { aiOne, aiPlan, writeChecked } from "@/lib/lead-steps";
-import { cleanVoiceNotes, readJson, voiceSystem, VOICE_SCHEMA, type Offer, type Provider } from "@/lib/ai";
+import { activeServicesFrom, cleanVoiceNotes, readJson, voiceSystem, VOICE_SCHEMA, type Offer, type Provider } from "@/lib/ai";
 import { aboutForAi, cleanAbout } from "@/lib/about";
 import { AI_TASKS, checkKestrelAllowance, kestrelGateError, runAiTask } from "@/lib/ai-router";
 import { LABEL_SCHEMA, LABEL_SYSTEM } from "@/lib/inbox";
@@ -180,13 +180,7 @@ export async function POST(request: Request) {
   const cleanAb = aboutRow ? cleanAbout(aboutRow) : null;
   const settings = ai ? { ...ai, about: aboutForAi(cleanAb) } : null;
   if (!offer) return NextResponse.json({ error: "Choose an offer profile first." }, { status: 400 });
-  const activeServices = ((allActiveOffers ?? []) as (Offer & { active?: boolean })[])
-    .filter((o) => o.active !== false)
-    .map((o) => ({
-      ...o,
-      // Only what the team wrote for this service: never a trigger guessed from the service name.
-      buying_triggers: o.buying_triggers || o.good || "",
-    }));
+  const activeServices = activeServicesFrom((allActiveOffers ?? []) as (Offer & { active?: boolean })[]);
   // The sequence: "default" = Kestrel's (first email + day 5, 10, 15), a sequence id = the team's own (database 015), none = first email only.
   let sequence: { steps: unknown; id: string } | "default" | null = null;
   if (task === "emails" && body.sequence === "default") sequence = "default";

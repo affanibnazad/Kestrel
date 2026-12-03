@@ -701,6 +701,14 @@ export function profileHash(o: Offer) {
 
 const line = (label: string, value: string) => (String(value || "").trim() ? `${label}: ${String(value).trim()}\n` : "");
 
+// The services a lead is matched against: the team's active offers. Buying triggers come only from what the team
+// wrote (buying triggers, else good signs), never guessed from the service name. Used by /api/ai and the worker.
+export function activeServicesFrom(offers: readonly (Offer & { active?: boolean | null })[] | null | undefined): Offer[] {
+  return (offers ?? [])
+    .filter((o) => o && o.active !== false)
+    .map((o) => ({ ...o, buying_triggers: o.buying_triggers || o.good || "" }));
+}
+
 export function fitSystem(o: Offer, about = "", activeServices?: Offer[]) {
   // One active service also uses the catalog prompt, so the lead is linked to that service by id.
   if (activeServices && activeServices.length > 0) {
