@@ -8374,14 +8374,6 @@ table.leads tr.sel {
   line-height: 1.4;
 }
 
-.owner-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  margin: 0 16px 8px;
-}
-
 .owner-note {
   margin-top: 0;
   font-size: 13px;
@@ -11938,10 +11930,6 @@ td>.contact {
   max-width: 760px;
 }
 
-.oa-kpis {
-  margin: 0 !important;
-}
-
 /* Rules and scoring (redesign: tabs, flat panels, actions in the header) */
 .rules-page .rules-cols {
   display: grid;
@@ -12721,74 +12709,6 @@ html.reduce-motion *::after {
   margin: 0 16px 16px;
 }
 
-.oa-h {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 -4px;
-}
-
-.oa-h h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.oa-set {
-  margin: 0 !important;
-  display: grid;
-  gap: 14px;
-}
-
-.oa-row {
-  display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-}
-
-.oa-row select,
-.oa-model-in input {
-  width: 100%;
-  max-width: 520px;
-}
-
-.oa-model-in {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.oa-label {
-  font-size: 13px;
-  color: var(--label2);
-}
-
-.oa-row .agree {
-  margin: 0;
-}
-
-.oa-foot {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 12px;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-
-@media (max-width: 700px) {
-  .oa-row {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-
-  .oa-row .seg {
-    flex-wrap: wrap;
-  }
-}
-
 /* Leads page: the lead lists as tabs (moved out of the left bar) */
 .leads-tabs {
   margin: 0 16px 10px;
@@ -13466,19 +13386,6 @@ a.btn:focus-visible {
 }
 
 /* Owner → Email verifier: the install line (database 045). */
-.ov-line {
-  white-space: pre-wrap;
-  word-break: break-all;
-  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
-  background: var(--fill);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin: 6px 0;
-}
-
-.oa-set h3 {
-  margin-top: 14px;
-}
 
 /* Offer for everyone (Owner → Offers, database 046). */
 .offer-banner {
@@ -13724,75 +13631,6 @@ a.btn:focus-visible {
 }
 
 /* Owner → Usage (database 050). */
-.usage-days select {
-  min-width: 140px;
-}
-
-.usage-row {
-  cursor: pointer;
-}
-
-.usage-row:hover td {
-  background: var(--tile);
-}
-
-.usage-flags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.usage-flags .pill {
-  white-space: nowrap;
-}
-
-.usage-detail {
-  margin: 0 16px 16px;
-  gap: 14px;
-}
-
-.usage-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.usage-box {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  min-width: 0;
-}
-
-.usage-box>b {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.usage-scroll {
-  max-height: 320px;
-  overflow: auto;
-  border-radius: 10px;
-}
-
-.usage-reason {
-  flex: 1 1 320px;
-}
-
-.usage-lock {
-  background: #b42318;
-  color: #fff;
-}
-
-.usage-lock:disabled {
-  opacity: .5;
-}
-
-@media (max-width: 1000px) {
-  .usage-grid {
-    grid-template-columns: 1fr;
-  }
-}
 
 /* In-app confirm / name dialog (components/dialog.tsx), instead of the browser's pop-ups. */
 .k-dialog {
@@ -28189,8 +28027,7 @@ a {
 /* Table and Component Horizontal Scrolling (No page overflow) */
 .table-card,
 .tbl-wrap,
-.acct-table,
-.usage-scroll {
+.acct-table {
   overflow-x: auto !important;
   max-width: 100% !important;
   -webkit-overflow-scrolling: touch;
@@ -28224,15 +28061,6 @@ a {
 
 /* Spacing fix (Affan, 3 Dec): stacked Owner cards (Keys, Offers, Email verifier) had 0px between them,
    and the trial banner sat 4px above the page cards. Same 16px gap everywhere. */
-.ov-wrap {
-  display: grid;
-  gap: 16px;
-}
-
-.ov-wrap > .join-card,
-.ov-wrap > section {
-  margin: 0 !important;
-}
 
 .lock-band {
   margin-bottom: 16px !important;
@@ -29414,4 +29242,64 @@ html:root body .ow-modal .ow-list > li { padding: 12px 0; }
 }
 @media (max-width: 960px) {
   html:root body .ow-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* OWNER U4 part 3 (Affan, 3 Dec): Usage, Email verifier, Google sign-in, Two-step sign-in, Audit log. */
+html:root body .ow-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html:root body .ow-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html:root body .ow-stat b .ow-tag { font-size: 14px; }
+html:root body .ow-stat > span { overflow-wrap: anywhere; }
+html:root body .ow-days { flex: 0 0 auto; width: 160px; }
+html:root body .ow-flags { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+html:root body .ow-table td .ow-flags { min-width: 140px; }
+html:root body .ow-page .ow-link.ow-strong { color: var(--u-text); font-weight: 600; text-align: left; white-space: normal; }
+html:root body .ow-page .cap { text-transform: capitalize; }
+html:root body .ow-page .ow-btn.bad { color: var(--cp-red); border-color: color-mix(in srgb, var(--cp-red) 45%, transparent); }
+html:root body .ow-bar > .ow-note { flex: 1 1 320px; max-width: none; }
+html:root body .ow-gap { margin-top: 12px; }
+html:root body .ow-table td.ow-id { max-width: 160px; overflow: hidden; text-overflow: ellipsis; color: var(--u-text-secondary); }
+
+/* Team usage pop-up */
+html:root body .ow-modal.xl { width: min(920px, 100%); }
+html:root body .ow-modal:focus { outline: 0; }
+html:root body .ow-modal > * { flex-shrink: 0; }
+html:root body .ow-ugrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+html:root body .ow-ugrid .ow-sec h2 { font-size: 14px; }
+html:root body .ow-tall { max-height: 280px; overflow-y: auto; }
+
+/* Numbered steps (Google sign-in, Email verifier) */
+html:root body .ow-steps { list-style: none; margin: 0; padding: 0; counter-reset: ow-step; }
+html:root body .ow-steps > li { counter-increment: ow-step; position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 0 14px 40px; }
+html:root body .ow-steps > li + li { border-top: 1px solid var(--u-border); }
+html:root body .ow-steps > li:last-child { padding-bottom: 0; }
+html:root body .ow-steps > li::before {
+  content: counter(ow-step); position: absolute; left: 0; top: 12px; display: grid; place-items: center; width: 26px; height: 26px;
+  border: 1px solid var(--u-border-strong); border-radius: 9999px; font-size: 13px; font-weight: 600; color: var(--u-text-secondary); font-variant-numeric: tabular-nums;
+}
+html:root body .ow-steps > li > b { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--u-text); }
+html:root body .ow-steps > li > span { font-size: 14px; line-height: 1.5; color: var(--u-text-secondary); overflow-wrap: anywhere; }
+html:root body .ow-steps > li > span b { font-weight: 600; color: var(--u-text); }
+html:root body .ow-steps-big > li:first-child { padding-top: 0; }
+html:root body .ow-steps-big > li:first-child::before { top: -2px; }
+html:root body .ow-steps .ow-inline { margin-top: 4px; align-items: center; }
+html:root body .ow-steps .ow-link { min-height: 0; line-height: 1.4; }
+html:root body .ow-copyline { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+html:root body .ow-code { font: inherit; font-size: 13px; color: var(--u-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; word-break: break-all; user-select: all; }
+html:root body .ow-line { margin: 4px 0 0; padding: 12px 14px; border: 1px solid var(--u-border); border-radius: 12px; background: var(--u-row); white-space: pre-wrap; line-height: 1.5; }
+
+/* Two-step sign-in */
+html:root body .ow-enroll { display: flex; align-items: center; gap: 20px; margin-top: 12px; flex-wrap: wrap; }
+html:root body .ow-qr { padding: 10px; border-radius: 12px; background: #ffffff; }
+html:root body .ow-qr img { display: block; }
+html:root body .ow-enroll > .ow-stack { flex: 1 1 260px; gap: 12px; }
+html:root body .ow-code-in { width: 180px; }
+
+@media (max-width: 960px) {
+  html:root body .ow-3 { grid-template-columns: 1fr; }
+  html:root body .ow-ugrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  html:root body .ow-2 { grid-template-columns: 1fr; }
+  html:root body .ow-days { width: 100%; }
+  html:root body .ow-code-in { width: 100%; }
 }

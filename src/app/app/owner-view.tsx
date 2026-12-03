@@ -8,7 +8,6 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { planName, type PlanId } from "@/lib/plans";
 import AccessView from "./access-view";
 import OwnerAi from "./owner-ai";
-import OwnerAssistant from "./owner-assistant";
 import OwnerGoogle from "./owner-google";
 import CreatorsView from "./creators-view";
 import OwnerVerifier from "./owner-verifier";
@@ -39,7 +38,7 @@ type Data = { totals: Totals; people: Person[]; messages: Message[] };
 const GROUPS = [
   ["Business", [["overview", "Overview"], ["health", "Funnel & Health"], ["people", "People"], ["usage", "Usage"], ["messages", "Messages"]]],
   ["Growth", [["access", "Access codes"], ["creators", "Creators"], ["offers", "Offers"]]],
-  ["Platform", [["ai", "AI"], ["assistant", "Assistant"], ["verifier", "Email verifier"], ["google", "Google sign-in"], ["keys", "Keys"]]],
+  ["Platform", [["ai", "AI"], ["verifier", "Email verifier"], ["google", "Google sign-in"], ["keys", "Keys"]]],
   ["Security", [["security", "Two-step sign-in"], ["audit", "Audit log"]]],
 ] as const;
 type Tab = (typeof GROUPS)[number][1][number][0];
@@ -232,7 +231,7 @@ export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: 
     ["Said yes to offers", t.news_ok, "May get news and discounts"],
     ["Leads collected", t.leads.toLocaleString(), `${t.extensions} extensions active this week`],
   ] : [];
-  const groups = GROUPS.map(([g, items]) => [g, items.filter(([id]) => !(allSlotsSet && id === "assistant"))] as const);
+  const groups = GROUPS;
   const stateLine = (p: Person) => p.state === "paid" ? `${planName(p.plan as PlanId)} · until ${short(p.paid_until)}` : p.state === "free" ? `until ${short(p.access_until)}` : p.state === "trial" ? `${Math.max(0, Math.ceil((Date.parse(p.trial_ends_at) - now) / 864e5))} days left` : `ended ${short(p.trial_ends_at)}`;
 
 
@@ -287,10 +286,9 @@ export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: 
           <main className="ow-main">
             {tab === "access" ? <AccessView toast={toast} embedded /> : null}
             {tab === "ai" ? <OwnerAi toast={toast} demo={demo} onSlotsStatus={setAllSlotsSet} /> : null}
-            {tab === "assistant" ? <OwnerAssistant toast={toast} demo={demo} /> : null}
-            {tab === "google" ? <OwnerGoogle toast={toast} /> : null}
+            {tab === "google" ? <OwnerGoogle toast={toast} demo={demo} /> : null}
             {tab === "creators" ? <CreatorsView toast={toast} /> : null}
-            {tab === "verifier" ? <OwnerVerifier toast={toast} /> : null}
+            {tab === "verifier" ? <OwnerVerifier toast={toast} demo={demo} /> : null}
             {tab === "offers" ? <OwnerOffers toast={toast} /> : null}
             {tab === "usage" ? <OwnerUsage toast={toast} /> : null}
             {tab === "health" ? <OwnerHealth demo={demo} /> : null}
