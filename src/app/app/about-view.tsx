@@ -264,7 +264,7 @@ export default function AboutView({ account, demo, editable, toast }: { account:
           <div className="row2">{sf("Business name", "business", "e.g. Northlight Studio")}{sf("Sender name", "sender_name", "e.g. Alex from Northlight")}</div>
           <label className="in"><span>Website</span><input value={about.website} inputMode="url" placeholder="https://yourbusiness.com" disabled={off} onChange={(e) => setAbout({ ...about, website: e.target.value })} /></label>
           <label className="in"><span>What you do <Tip text="A few plain sentences: what you make or do, for whom, and what makes you different. 20 characters or more." /></span>
-            <textarea rows={3} value={about.about} maxLength={2000} placeholder="e.g. We are a small video studio. We turn long videos into short weekly clips for marketing agencies." disabled={off} onChange={(e) => setAbout({ ...about, about: e.target.value })} /></label>
+            <textarea rows={3} value={about.about} maxLength={2000} placeholder="What you do, who you help, and what makes you different. Two or three plain sentences." disabled={off} onChange={(e) => setAbout({ ...about, about: e.target.value })} /></label>
           {sf("Postal address (email footer)", "address", "e.g. 12 High Street, Leeds LS1 4AB, United Kingdom", 2)}
           <div className="row2">{sf("Signature (optional)", "signature", "e.g. Best,\nAlex", 2)}{sf("Booking link (optional)", "booking_link", "https://cal.com/you/15min")}</div>
         </section>
@@ -455,20 +455,20 @@ export default function AboutView({ account, demo, editable, toast }: { account:
         <div className="about-grid">
           <div className="ksc-fields">
             <h3 className="ksc-section-title">Basics</h3>
-            <label className="in"><span>Service name</span><input value={offer.name} maxLength={40} disabled={off} placeholder="e.g. Video editing for agencies" onChange={(e) => setOffer({ ...offer, name: e.target.value })} /></label>
+            <label className="in"><span>Service name</span><input value={offer.name} maxLength={40} disabled={off} placeholder="The name on your price list" onChange={(e) => setOffer({ ...offer, name: e.target.value })} /></label>
             <label className="in"><span>Service category <Tip text="Blueprint classification of this offering." /></span>
               <select value={offer.service_type ?? ""} disabled={off} onChange={(e) => setOffer({ ...offer, service_type: e.target.value || null })}>
                 <option value="">Select category…</option>
                 {SERVICE_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
             </label>
-            {field("What you sell", "offer", "e.g. Short-form video editing for agencies")}
-            {field("One line on what you do (in every email)", "one_line", "e.g. We turn long videos into weekly short clips.")}
+            {field("What you sell", "offer", "What the client gets, in one sentence")}
+            {field("One line on what you do (in every email)", "one_line", "One plain sentence a stranger understands")}
 
             <h3 className="ksc-section-title">Who it&apos;s for</h3>
-            {field("Ideal customer", "customer", "e.g. Marketing agencies with 5 to 50 people")}
-            {field("Good signs", "good", "e.g. Posts video weekly, hiring an editor")}
-            {field("Disqualifiers", "bad", "e.g. Has an in-house video team")}
+            {field("Ideal customer", "customer", "Type of business, size and place")}
+            {field("Good signs", "good", "What you can see on their website that shows they need you")}
+            {field("Disqualifiers", "bad", "What shows they are not a fit")}
             {field("Other criteria", "criteria", "Anything else the AI should weigh")}
             <div className="in"><span>How strict <Tip text="Lenient keeps more leads as Maybe. Strict marks Good only with clear proof." /></span>
               <div className="seg">{(["lenient", "balanced", "strict"] as const).map((v) => (
@@ -477,16 +477,16 @@ export default function AboutView({ account, demo, editable, toast }: { account:
           </div>
           <div className="ksc-fields">
             <h3 className="ksc-section-title">The offer</h3>
-            {field("Deliverables", "deliverables", "e.g. 8 short-form clips per month, captions, vertical formats (9:16)", 2, "Explicit deliverables client gets, e.g. 8 short-form clips per month.")}
-            {field("Problems solved", "problems_solved", "e.g. Inconsistent social posting, internal editing bottleneck", 2, "Business pains this fixes, e.g. Inconsistent posting, editing bottleneck.")}
-            {field("Dream outcome", "dream_outcome", "e.g. Consistent weekly video presence without hiring in-house", 2, "Transformation the client wants, e.g. Consistent presence without hiring.")}
-            {field("Time to result", "time_to_result", "e.g. First batch delivered within 5 business days", 1, "How fast, e.g. First batch in 5 days.")}
-            {field("Client effort", "client_effort", "e.g. Upload raw footage once a week to shared drive", 1, "What client must do, e.g. Upload raw footage weekly.")}
-            {field("Risk reversal", "risk_reversal", "e.g. Full revision until satisfied or money-back guarantee", 1, "Guarantees or terms that lower risk.")}
-            {field("First step offer", "first_step", "e.g. 1 free test edit from existing footage", 1, "Low-risk starting offer, e.g. 1 free test edit.")}
+            {field("Deliverables", "deliverables", "What they get, how much and how often", 2, "Exactly what the client receives.")}
+            {field("Problems solved", "problems_solved", "The business problems this fixes", 2, "The pains a client has before they buy.")}
+            {field("Dream outcome", "dream_outcome", "The result the client wants", 2, "Where the client wants to be after working with you.")}
+            {field("Time to result", "time_to_result", "How fast they see the first result", 1, "For example, the first delivery date.")}
+            {field("Client effort", "client_effort", "What the client has to do", 1, "Time or materials you need from the client.")}
+            {field("Risk reversal", "risk_reversal", "A guarantee or terms that lower their risk", 1, "Guarantees or terms that lower risk.")}
+            {field("First step offer", "first_step", "A small, low-risk first step", 1, "A small first job or call before the full service.")}
 
             <h3 className="ksc-section-title">Signals + proof</h3>
-            {field("Buying triggers", "buying_triggers", "e.g. Hiring a video editor, launched a new podcast or YouTube channel", 2, "Observable events: hiring, launches, funding.")}
+            {field("Buying triggers", "buying_triggers", "Events you can see: hiring, a launch, new funding, a new location", 2, "Observable events: hiring, launches, funding.")}
 
             <div className="in">
               <span>Linked Proof Points <Tip text="Pick confirmed proof points from Your Business above to attach to this service. The AI only cites real proof." /></span>

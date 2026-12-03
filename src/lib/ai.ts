@@ -702,7 +702,8 @@ export function profileHash(o: Offer) {
 const line = (label: string, value: string) => (String(value || "").trim() ? `${label}: ${String(value).trim()}\n` : "");
 
 export function fitSystem(o: Offer, about = "", activeServices?: Offer[]) {
-  if (activeServices && activeServices.length > 1) {
+  // One active service also uses the catalog prompt, so the lead is linked to that service by id.
+  if (activeServices && activeServices.length > 0) {
     const catalogDesc = activeServices
       .map((s, idx) => {
         const idStr = s.id ? ` [ID: ${s.id}]` : "";
