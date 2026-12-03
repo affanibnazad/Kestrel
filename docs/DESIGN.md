@@ -53,7 +53,7 @@
 
 | Screen Name | Route / Identifier | Component Entry Point | Status |
 |---|---|---|---|
-| **Home (Overview)** | `/app?view=home` | `src/app/app/home-kit.tsx` | Active |
+| **Home (Overview)** | `/app?view=home` | `src/app/app/home-view.tsx` | Active |
 | **Leads Directory** | `/app?view=leads` | `src/app/app/shell.tsx` | Active |
 | **Pipeline (Kanban)** | `/app?view=pipeline` | `src/app/app/pipeline-view.tsx` | Active |
 | **Campaigns List** | `/app?view=campaigns` | `src/app/app/campaigns-view.tsx` | Active |

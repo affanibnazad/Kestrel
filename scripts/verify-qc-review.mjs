@@ -186,7 +186,7 @@ async function main() {
     await page.goto(`${BASE_URL}/app?view=owner`, { waitUntil: "networkidle" });
     await page.waitForTimeout(800);
     const landsOnOwner = (await page.locator("h1:has-text('Owner')").count()) > 0;
-    const hasHomeApp = (await page.locator(".home, .home-card, .today-grid, h1:has-text('Overview')").count()) > 0;
+    const hasHomeApp = (await page.locator(".hm-page, h1:has-text('Home')").count()) > 0;
     record(
       "Item 2b: Non-admin navigating to /app?view=owner safely lands on Home",
       !landsOnOwner && hasHomeApp,
