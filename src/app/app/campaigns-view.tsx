@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { Line, Tip } from "@/components/ui";
+import { Ban, ChevronRight, CircleCheck, LayoutGrid, List, Mail, Pause, PenLine, Plus, RefreshCw, Search, Send } from "lucide-react";
+import { Tip } from "@/components/ui";
 import type { LeadRow } from "@/lib/leads";
 import { MAILBOX_COLUMNS, type Mailbox } from "@/lib/mail";
-import { CAMPAIGN_COLUMNS, CAMPAIGN_COLUMNS_M2, CAMPAIGN_COLUMNS_M3, STATUS_NAMES, TIME_ZONES, rate, testOk, type BoxToday, type Campaign, type CampaignLeadStatus, type CampaignStatus } from "@/lib/campaign";
+import { CAMPAIGN_COLUMNS, CAMPAIGN_COLUMNS_M2, CAMPAIGN_COLUMNS_M3, STATUS_NAMES, STATUS_TONE, TIME_ZONES, rate, testOk, type BoxToday, type Campaign, type CampaignLeadStatus, type CampaignStatus } from "@/lib/campaign";
 import { cleanSteps } from "@/lib/sequence";
 import { setAskFocus } from "@/lib/ask-focus";
 import CampaignDetail, { type Count, type Draft, type Seq } from "./campaign-detail";
@@ -24,8 +25,6 @@ const tally = (rows: { campaign_id: string; status: CampaignLeadStatus; first_se
   }
   return out;
 };
-// Waiting or finished = grey, sending = green, paused = amber, stopped = red (a "not started" draft is not an error).
-const PILL: Record<CampaignStatus, string> = { running: "good", paused: "maybe", draft: "muted", stopped: "no", done: "muted" };
 
 export default function CampaignsView({ account, leads, demo, editable, toast, blocked, go, me = "", lists = [], inList = {} }: {
   account: Acct; leads: LeadRow[]; demo: boolean; editable: boolean; toast: (t: string) => void; blocked: (l: LeadRow) => boolean; go: (view: string) => void;
@@ -225,163 +224,81 @@ export default function CampaignsView({ account, leads, demo, editable, toast, b
   const detail = current ? <CampaignDetail key={`${current.id}-${current.status}`} campaign={current} count={counts[current.id] ?? {}} sequences={sequences} boxes={boxes} today={today} drafts={drafts} usedIn={usedIn} byId={byId} blocked={blocked}
     tracking={tracking} demo={demo} editable={editable} tested={testOk(current, list, now)} me={me} lists={lists} inList={inList}
     toast={toast} go={go} onBack={() => setOpen(null)} onOpen={setOpen} reload={load} /> : null;
-  // Design v2: the kit's "Project Management - Project Details": the campaign list on the left, the campaign in the middle,
-  // its status, email accounts and numbers on the right.
+  // U3 (Affan, 3 Dec): flat and quiet, like Replies. The campaign list on the left, the campaign in the middle,
+  // its status, email accounts and numbers on the right. No boxes inside boxes, no pill rows.
+  const toneOf = (c: Campaign) => STATUS_TONE[c.status];
+  const keyOpen = (id: string) => (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(id); } };
   if (current) {
     const k = counts[current.id] ?? {}, seq = sequences.find((x) => x.id === current.sequence_id);
-    const isSending = current.status === "running";
-    const isPaused = current.status === "paused";
-    const statusTone = isSending ? "#10B981" : isPaused ? "#F59E0B" : current.status === "stopped" ? "#EF4444" : "#64748B";
-
+    const mine = boxes.filter((b) => (current.mailbox_ids ?? []).includes(b.id));
+    const say: Record<CampaignStatus, string> = {
+      running: "Emails are going out inside your sending hours.",
+      paused: "Paused. Nothing is sent until you resume.",
+      draft: "Not started yet. Ready leads are sent once you start.",
+      stopped: "Stopped. Nothing more is sent.",
+      done: "All emails and follow-ups are finished.",
+    };
+    const rail = list.filter((c) => !q || (c.name ?? "").toLowerCase().includes(q.trim().toLowerCase()));
     return (
-      <div className="kpd-redesign">
-        {/* Left Column: Clean Campaign Switcher */}
-        <aside className="kpd-left-rail" aria-label="Campaigns list">
-          <div className="kpd-rail-head">
-            <div className="kpd-rail-title-row">
-              <span className="kpd-rail-heading">Campaigns</span>
-              <span className="kpd-rail-count">{list.length}</span>
-            </div>
-            <label className="kpd-rail-search">
-              <Line name="search" />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search campaigns…"
-                aria-label="Search campaigns"
-                style={{ border: "none", background: "transparent", outline: "none", boxShadow: "none" }}
-              />
-            </label>
+      <div className="cp-detail">
+        <aside className="cp-rail" aria-label="Campaigns list">
+          <div className="cp-rhead">
+            <div className="cp-rtitle"><span>Campaigns</span><small>{list.length}</small></div>
+            <label className="cp-search"><Search size={16} strokeWidth={1.8} aria-hidden="true" />
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search campaigns" aria-label="Search campaigns" autoComplete="off" name="kestrel-search" data-1p-ignore data-lpignore="true" /></label>
           </div>
-          <div className="kpd-rail-list">
-            {list
-              .filter((c) => !q || (c.name ?? "").toLowerCase().includes(q.trim().toLowerCase()))
-              .map((c) => {
-                const active = c.id === current.id;
-                const cSent = counts[c.id]?.started ?? 0;
-                const cRep = counts[c.id]?.replied ?? 0;
-                const cRunning = c.status === "running";
-                const cTone = cRunning ? "#10B981" : c.status === "paused" ? "#F59E0B" : c.status === "stopped" ? "#EF4444" : "#94A3B8";
-
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`kpd-rail-item${active ? " active" : ""}`}
-                    onClick={() => setOpen(c.id)}
-                  >
-                    <div className="kpd-rail-item-top">
-                      <b className="kpd-rail-item-name" title={c.name}>{c.name}</b>
-                      <span className="kpd-rail-status-pill">
-                        <span className="kpd-status-dot" style={{ backgroundColor: cTone }} />
-                        <span className="kpd-status-text">{STATUS_NAMES[c.status]}</span>
-                      </span>
-                    </div>
-                    <div className="kpd-rail-item-sub">{boxLine(c)}</div>
-                    <div className="kpd-rail-item-foot">
-                      <span>{cSent.toLocaleString()} sent</span>
-                      <span>·</span>
-                      <span>{cRep.toLocaleString()} replied</span>
-                    </div>
-                  </button>
-                );
-              })}
+          <div className="cp-rlist">
+            {rail.map((c) => (
+              <div key={c.id} role="button" tabIndex={0} aria-current={c.id === current.id ? "true" : undefined}
+                className={`cp-rrow t-${toneOf(c)}${c.id === current.id ? " on" : ""}`} onClick={() => setOpen(c.id)} onKeyDown={keyOpen(c.id)}>
+                <span className="cp-rtop"><b title={c.name}>{c.name}</b><span className="cp-status"><i />{STATUS_NAMES[c.status]}</span></span>
+                <small title={boxLine(c)}>{boxLine(c)}</small>
+                <small>{(counts[c.id]?.started ?? 0).toLocaleString()} sent · {(counts[c.id]?.replied ?? 0).toLocaleString()} replied</small>
+              </div>
+            ))}
+            {!rail.length ? <p className="cp-muted">No campaigns match.</p> : null}
           </div>
         </aside>
 
-        {/* Center: Main Campaign Detail Workspace */}
-        <div className="kpd-center-workspace">
-          {detail}
-        </div>
+        <div className="cp-center">{detail}</div>
 
-        {/* Right Column: Sleek Inspector Panel */}
-        <aside className="kpd-right-inspector" aria-label="Campaign overview">
-          <div className="kpd-insp-section">
-            <h3 className="kpd-insp-heading">Status</h3>
-            <div className="kpd-insp-status-card">
-              <div className="kpd-insp-status-now">
-                <span className="kpd-status-dot-lg" style={{ backgroundColor: statusTone }} />
-                <span className="kpd-insp-status-title">{STATUS_NAMES[current.status]}</span>
+        <aside className="cp-insp" aria-label="Campaign overview">
+          <section>
+            <h3>Status</h3>
+            <p className={`cp-istatus t-${toneOf(current)}`}><i />{STATUS_NAMES[current.status]}</p>
+            <p className="cp-isub">{current.paused_reason || say[current.status]}</p>
+          </section>
+          <section>
+            <h3>Email accounts</h3>
+            {mine.map((b) => (
+              <div key={b.id} className="cp-ibox">
+                <span className="cp-av" aria-hidden="true">{b.email.slice(0, 1).toUpperCase()}</span>
+                <span><b title={b.email}>{b.email}</b><small>{today[b.id]?.limit_today ?? b.daily_limit} today · up to {b.daily_limit} a day</small></span>
               </div>
-              <p className="kpd-insp-status-desc">
-                {isSending
-                  ? "Emails are going out inside your sending hours."
-                  : isPaused
-                  ? "Campaign is paused. Click Resume to continue sending."
-                  : current.status === "draft"
-                  ? "Campaign is not started yet. Ready leads will be sent."
-                  : current.status === "stopped"
-                  ? "Campaign is stopped."
-                  : "All emails and follow-ups are finished."}
-              </p>
-            </div>
-          </div>
-
-          <div className="kpd-insp-section">
-            <h3 className="kpd-insp-heading">Sender Inboxes</h3>
-            <div className="kpd-insp-box-list">
-              {boxes
-                .filter((b) => (current.mailbox_ids ?? []).includes(b.id))
-                .map((b) => (
-                  <div key={b.id} className="kpd-insp-box-card">
-                    <span className="kpd-insp-box-av">{b.email.slice(0, 2).toUpperCase()}</span>
-                    <div className="kpd-insp-box-info">
-                      <b className="kpd-insp-box-email" title={b.email}>{b.email}</b>
-                      <small className="kpd-insp-box-sub">
-                        {today[b.id]?.limit_today ?? b.daily_limit} today · up to {b.daily_limit}/day
-                      </small>
-                    </div>
-                  </div>
-                ))}
-              {!(current.mailbox_ids?.length) ? <p className="kpd-insp-empty">No email account linked.</p> : null}
-            </div>
-          </div>
-
-          <div className="kpd-insp-section">
-            <h3 className="kpd-insp-heading">Schedule</h3>
-            <div className="kpd-insp-meta-row">
-              <span className="kpd-insp-meta-label">Sending window</span>
-              <span className="kpd-insp-meta-val">
-                {current.window_start}:00 – {current.window_end}:00
-              </span>
-            </div>
-            <div className="kpd-insp-meta-row">
-              <span className="kpd-insp-meta-label">Days</span>
-              <span className="kpd-insp-meta-val">
-                {current.weekdays_only ? "Weekdays only" : "Every day"}
-              </span>
-            </div>
-            <div className="kpd-insp-meta-row">
-              <span className="kpd-insp-meta-label">Time zone</span>
-              <span className="kpd-insp-meta-val">{current.time_zone || "Local"}</span>
-            </div>
-          </div>
-
-          <div className="kpd-insp-section">
-            <h3 className="kpd-insp-heading">Campaign Info</h3>
-            <div className="kpd-insp-meta-row">
-              <span className="kpd-insp-meta-label">Sequence</span>
-              <span className="kpd-insp-meta-val">{seq?.name ?? "None"}</span>
-            </div>
-            <div className="kpd-insp-meta-row">
-              <span className="kpd-insp-meta-label">Total leads</span>
-              <span className="kpd-insp-meta-val">{(k.total ?? 0).toLocaleString()}</span>
-            </div>
-            <div className="kpd-insp-meta-row">
-              <span className="kpd-insp-meta-label">Bounced</span>
-              <span className="kpd-insp-meta-val">{String(k.bounced ?? 0)}</span>
-            </div>
-            <div className="kpd-insp-meta-row">
-              <span className="kpd-insp-meta-label">Unsubscribed</span>
-              <span className="kpd-insp-meta-val">{String(k.unsubscribed ?? 0)}</span>
-            </div>
-          </div>
+            ))}
+            {!mine.length ? <p className="cp-isub">No email account linked.</p> : null}
+          </section>
+          <section>
+            <h3>Schedule</h3>
+            <dl className="cp-kv">
+              <dt>Sending hours</dt><dd>{current.window_start}:00 – {current.window_end}:00</dd>
+              <dt>Days</dt><dd>{current.weekdays_only ? "Weekdays only" : "Every day"}</dd>
+              <dt>Time zone</dt><dd>{current.time_zone || "Local"}</dd>
+            </dl>
+          </section>
+          <section>
+            <h3>Campaign</h3>
+            <dl className="cp-kv">
+              <dt>Sequence</dt><dd>{seq?.name ?? "None"}</dd>
+              <dt>Leads</dt><dd>{(k.total ?? 0).toLocaleString()}</dd>
+              <dt>Bounced</dt><dd>{(k.bounced ?? 0).toLocaleString()}</dd>
+              <dt>Unsubscribed</dt><dd>{(k.unsubscribed ?? 0).toLocaleString()}</dd>
+            </dl>
+          </section>
         </aside>
       </div>
     );
   }
-  if (current) return detail;
 
   async function restore(id: string, name: string) {
     const { error } = await sb().rpc("restore_campaign", { campaign: id });
@@ -393,94 +310,95 @@ export default function CampaignsView({ account, leads, demo, editable, toast, b
   const shown = list.filter((c) => (show === "all" || c.status === show) && (!q || (c.name ?? "").toLowerCase().includes(q.trim().toLowerCase())));
   const SHOWS = [["all", "All"], ["running", "Sending"], ["draft", "Not started"], ["paused", "Paused"], ["stopped", "Stopped"], ["done", "Finished"]] as [Show, string][];
   const pct = (c: Campaign) => { const k = counts[c.id] ?? {}; return k.total ? Math.round(((k.started ?? 0) / k.total) * 100) : 0; };
-  const STATUS_IC: Record<CampaignStatus, string> = { running: "send", paused: "clock", draft: "edit", stopped: "block", done: "check" };
+  const ICON: Record<CampaignStatus, typeof Send> = { running: Send, paused: Pause, draft: PenLine, stopped: Ban, done: CircleCheck };
+  const sending = list.filter((c) => c.status === "running").length;
+  const ic = (c: Campaign) => { const I = ICON[c.status]; return <span className="cp-ic" aria-hidden="true"><I size={16} strokeWidth={1.8} /></span>; };
+  const sub = (c: Campaign) => c.paused_reason ? <small className="cp-warn" title={c.paused_reason}>{c.paused_reason}</small> : <small title={boxLine(c)}>{boxLine(c)}</small>;
   return (
-    <div className="app-page kpage kcamp">
-      <header className="khead">
-        <h1>Campaigns <Tip text={HELP} /></h1>
-        <div className="kcamp-tools">
-          <label className="kcamp-search"><Line name="search" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search campaigns" aria-label="Search campaigns" /></label>
-          <button type="button" className="kd-iconbtn" aria-label="Refresh" title="Refresh (also refreshes by itself every 15 seconds)" onClick={() => { load(); toast("Refreshed."); }}><Line name="sliders" /></button>
-          {editable ? <button type="button" className="kcamp-add" onClick={() => setNaming("")}><Line name="plus" /> Add campaign</button> : null}
+    <div className="app-page cp-page">
+      <header className="cp-head">
+        <div>
+          <h1>Campaigns <Tip text={HELP} /></h1>
+          <p>{list.length ? `${list.length} ${list.length === 1 ? "campaign" : "campaigns"} · ${sending} sending now` : "Send your written emails from your email accounts."}</p>
+        </div>
+        <div className="cp-tools">
+          <label className="cp-search"><Search size={16} strokeWidth={1.8} aria-hidden="true" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search campaigns" aria-label="Search campaigns" autoComplete="off" name="kestrel-search" data-1p-ignore data-lpignore="true" /></label>
+          <button type="button" className="cp-ib" aria-label="Refresh" title="Refresh (also refreshes by itself every 15 seconds)" onClick={() => { load(); toast("Refreshed."); }}><RefreshCw size={16} strokeWidth={1.8} /></button>
+          {editable ? <button type="button" className="cp-btn primary" onClick={() => setNaming("")}><Plus size={16} strokeWidth={2} aria-hidden="true" /> Add campaign</button> : null}
         </div>
       </header>
-      {!okBoxes.length ? <p className="plan-msg">Add and test an email account first. <button type="button" className="link-btn" onClick={() => go("mailboxes")}>Open Email accounts</button></p> : null}
+      {!okBoxes.length ? <p className="cp-note"><Mail size={16} strokeWidth={1.8} aria-hidden="true" /> Add and test an email account first. <button type="button" className="cp-link" onClick={() => go("mailboxes")}>Open Email accounts</button></p> : null}
       {naming !== null ? (
-        <form className="join-card prof-form camp-new" onSubmit={create}>
-          <label className="in"><span>Campaign name</span><input autoFocus value={naming} maxLength={80} placeholder="Video agencies, London" onChange={(e) => setNaming(e.target.value)} /></label>
-          <div className="join-row"><button type="submit" className="btn go">Continue</button><button type="button" className="link-btn" onClick={() => setNaming(null)}>Cancel</button></div>
+        <form className="cp-new" onSubmit={create}>
+          <input autoFocus value={naming} maxLength={80} placeholder="Campaign name, for example Video agencies, London" aria-label="Campaign name" onChange={(e) => setNaming(e.target.value)} />
+          <button type="submit" className="cp-btn primary">Continue</button>
+          <button type="button" className="cp-btn" onClick={() => setNaming(null)}>Cancel</button>
         </form>
       ) : null}
-      <div className="kcamp-tabs">
-        <div role="tablist" aria-label="Show">
+      <div className="cp-toolbar">
+        <div className="cp-tabs" role="tablist" aria-label="Show">
           {SHOWS.map(([id, name]) => (
-            <button key={id} type="button" role="tab" aria-selected={show === id} className={show === id ? "on" : ""} onClick={() => setShow(id)}>
-              {name} <i>{id === "all" ? list.length : list.filter((c) => c.status === id).length}</i></button>
+            <button key={id} type="button" role="tab" aria-selected={show === id} className={`cp-tab${show === id ? " on" : ""}`} onClick={() => setShow(id)}>
+              {name} <small>{id === "all" ? list.length : list.filter((c) => c.status === id).length}</small></button>
           ))}
         </div>
-        <div className="kcamp-views" role="group" aria-label="Layout">
-          <button type="button" aria-pressed={layout === "list"} className={layout === "list" ? "on" : ""} aria-label="List" onClick={() => setLayout("list")}><Line name="list" /></button>
-          <button type="button" aria-pressed={layout === "grid"} className={layout === "grid" ? "on" : ""} aria-label="Grid" onClick={() => setLayout("grid")}><Line name="grid" filled={layout === "grid"} /></button>
+        <div className="cp-views" role="group" aria-label="Layout">
+          <button type="button" aria-pressed={layout === "list"} className={`cp-ib${layout === "list" ? " on" : ""}`} aria-label="List" title="List" onClick={() => setLayout("list")}><List size={16} strokeWidth={1.8} /></button>
+          <button type="button" aria-pressed={layout === "grid"} className={`cp-ib${layout === "grid" ? " on" : ""}`} aria-label="Grid" title="Grid" onClick={() => setLayout("grid")}><LayoutGrid size={16} strokeWidth={1.8} /></button>
         </div>
       </div>
-      {layout === "grid" ? (
-        <div className="kcamp-grid">
+      {!shown.length ? null : layout === "grid" ? (
+        <div className="cp-grid">
           {shown.map((c) => {
             const k = counts[c.id] ?? {}, started = k.started ?? 0, p = pct(c), seq = sequences.find((x) => x.id === c.sequence_id);
             return (
-              <article key={c.id} className="kcamp-card">
-                <div className="kcamp-top">
-                  <span className={`kcamp-logo ${PILL[c.status]}`} aria-hidden="true"><Line name={STATUS_IC[c.status]} filled /></span>
-                  <button type="button" className="kcamp-name" onClick={() => setOpen(c.id)}>
-                    <b title={c.name}>{c.name}</b>
-                    <small title={boxLine(c)}>{boxLine(c)}</small>
-                  </button>
-                  <button type="button" className="kcamp-more" aria-label={`Open ${c.name}`} onClick={() => setOpen(c.id)}><Line name="more" /></button>
+              <div key={c.id} role="button" tabIndex={0} className={`cp-card t-${toneOf(c)}`} onClick={() => setOpen(c.id)} onKeyDown={keyOpen(c.id)} aria-label={`Open ${c.name}`}>
+                <div className="cp-ctop">
+                  {ic(c)}
+                  <span className="cp-name"><b title={c.name}>{c.name}</b>{sub(c)}</span>
+                  <ChevronRight className="cp-chev" size={16} strokeWidth={1.8} aria-hidden="true" />
                 </div>
-                <p className="kcamp-desc">
-                  {c.paused_reason ? <span className="dlv-bad">{c.paused_reason}</span>
-                    : <>{seq ? `Sequence “${seq.name}”` : "No sequence yet"} · sends {c.window_start}:00–{c.window_end}:00{c.weekdays_only ? " on weekdays" : " every day"}{c.status === "draft" && !testOk(c, list, now) ? " · test not sent" : ""}</>}
-                </p>
-                <div className="kcamp-clean-bar" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100} aria-label="Progress">
-                  <div className="kcamp-clean-bar-fill" style={{ width: `${p}%` }} />
+                <p className="cp-desc">{seq ? `Sequence “${seq.name}”` : "No sequence yet"} · {c.window_start}:00–{c.window_end}:00{c.weekdays_only ? " on weekdays" : " every day"}{c.status === "draft" && !testOk(c, list, now) ? " · test not sent" : ""}</p>
+                <span className="cp-bar" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100} aria-label="Progress"><i style={{ width: `${p}%` }} /></span>
+                <div className="cp-cfoot">
+                  <span className="cp-status"><i />{STATUS_NAMES[c.status]}</span>
+                  <span className="cp-nums" title={`${started} of ${k.total ?? 0} leads emailed · ${k.replied ?? 0} replied`}><b>{started.toLocaleString()}</b> sent · <b>{(k.replied ?? 0).toLocaleString()}</b> replied</span>
                 </div>
-                <div className="kcamp-foot">
-                  <span className={`kcamp-chip ${PILL[c.status]}`}>
-                    <span className="kcamp-status-dot" />
-                    <span>{STATUS_NAMES[c.status]}</span>
-                  </span>
-                  <span className="kcamp-nums" title={`${started} of ${k.total ?? 0} leads emailed · ${k.replied ?? 0} replied`}>
-                    <b>{started.toLocaleString()}</b> sent · <b>{k.replied ?? 0}</b> replied
-                  </span>
-                </div>
-              </article>
+              </div>
             );
           })}
         </div>
       ) : (
-        <div className="kcamp-listcard">
-          <table className="kd-table kcamp-table">
-            <thead><tr><th>Campaign</th><th>Status</th><th>Progress</th><th>Sent</th><th>Replied</th><th>Bounced</th><th>Unsubscribed</th></tr></thead>
-            <tbody>{shown.map((c) => { const k = counts[c.id] ?? {}, started = k.started ?? 0, p = pct(c); return (
-              <tr key={c.id} onClick={() => setOpen(c.id)}>
-                <td><button type="button" className="kcamp-name" onClick={(e) => { e.stopPropagation(); setOpen(c.id); }}><b title={c.name}>{c.name}</b><small title={boxLine(c)}>{boxLine(c)}</small></button></td>
-                <td><em className={`kpill ${PILL[c.status] === "muted" ? "mute" : PILL[c.status]}`}>{STATUS_NAMES[c.status]}</em></td>
-                <td><span className="kcamp-mini"><span className="kcamp-bar"><i style={{ width: `${p}%` }} /></span>{k.total ? `${p}%` : "—"}</span></td>
-                <td>{started.toLocaleString()}{k.total ? <small className="kmuted"> of {k.total.toLocaleString()}</small> : null}</td>
-                <td>{k.replied ?? 0}{started ? <small className="kmuted"> {rate(k.replied ?? 0, started)}</small> : null}</td>
-                <td>{k.bounced ?? 0}</td><td>{k.unsubscribed ?? 0}</td>
-              </tr>); })}</tbody>
-          </table>
+        <div className="cp-table" role="list">
+          <div className="cp-thead" aria-hidden="true"><span>Campaign</span><span>Status</span><span>Progress</span><span>Sent</span><span>Replied</span><span>Bounced</span><span>Unsubscribed</span><span /></div>
+          {shown.map((c) => {
+            const k = counts[c.id] ?? {}, started = k.started ?? 0, p = pct(c);
+            return (
+              <div key={c.id} role="listitem" className={`cp-row t-${toneOf(c)}`}>
+                <div role="button" tabIndex={0} className="cp-rowbtn" onClick={() => setOpen(c.id)} onKeyDown={keyOpen(c.id)} aria-label={`Open ${c.name}`}>
+                  <span className="cp-cell cp-first">{ic(c)}<span className="cp-name"><b title={c.name}>{c.name}</b>{sub(c)}</span></span>
+                  <span className="cp-cell"><span className="cp-status"><i />{STATUS_NAMES[c.status]}</span></span>
+                  <span className="cp-cell cp-prog"><span className="cp-bar"><i style={{ width: `${p}%` }} /></span><small>{k.total ? `${p}%` : "—"}</small></span>
+                  <span className="cp-cell cp-num" data-l="Sent"><b>{started.toLocaleString()}</b>{k.total ? <small>of {k.total.toLocaleString()}</small> : null}</span>
+                  <span className="cp-cell cp-num" data-l="Replied"><b>{(k.replied ?? 0).toLocaleString()}</b>{started ? <small>{rate(k.replied ?? 0, started)}</small> : null}</span>
+                  <span className="cp-cell cp-num" data-l="Bounced"><b>{(k.bounced ?? 0).toLocaleString()}</b></span>
+                  <span className="cp-cell cp-num" data-l="Unsubscribed"><b>{(k.unsubscribed ?? 0).toLocaleString()}</b></span>
+                  <ChevronRight className="cp-chev" size={16} strokeWidth={1.8} aria-hidden="true" />
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
-      {!list.length ? <div className="kd-card kcamp-empty"><b>No campaigns yet</b><span>Click Add campaign, give it a name, then choose leads, check the sequence, set the schedule and send a test to yourself.</span>{editable ? <button type="button" className="kcamp-add" onClick={() => setNaming("")}><Line name="plus" /> Make your first campaign</button> : null}</div>
-        : !shown.length ? <div className="kd-card kcamp-empty"><b>No campaigns match</b></div> : null}
+      {!list.length ? <div className="cp-empty"><b>No campaigns yet</b><span>Click Add campaign and give it a name. Then choose leads, check the sequence, set the schedule and send a test to yourself.</span>{editable ? <button type="button" className="cp-btn primary" onClick={() => setNaming("")}><Plus size={16} strokeWidth={2} aria-hidden="true" /> Make your first campaign</button> : null}</div>
+        : !shown.length ? <div className="cp-empty"><b>No campaigns match</b><span>Try another status or search.</span></div> : null}
       {deleted?.length ? (
-        <details className="camp-deleted">
+        <details className="cp-deleted">
           <summary>Recently deleted ({deleted.length}) <Tip text="Every deleted campaign is kept here for 90 days with who deleted it. A campaign that never had leads can be restored for 30 days; one that had leads lost its sending history when it was deleted." /></summary>
-          <ul className="kcamp-deleted">{deleted.map((d) => (
-            <li key={d.campaign_id}><b>{d.name}</b><small>{STATUS_NAMES[d.status as keyof typeof STATUS_NAMES] ?? d.status} · deleted {new Date(d.deleted_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} by {d.deleted_by}{d.leads ? ` · ${d.leads} leads, ${d.sent} emailed` : ""}</small>
-              {d.can_restore && editable ? <button type="button" className="link-btn" onClick={() => restore(d.campaign_id, d.name)}>Restore</button> : <small className="kmuted">{d.leads ? "Had leads" : "Too old"}</small>}</li>
+          <ul>{deleted.map((d) => (
+            <li key={d.campaign_id}><span><b>{d.name}</b><small>{STATUS_NAMES[d.status as keyof typeof STATUS_NAMES] ?? d.status} · deleted {new Date(d.deleted_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} by {d.deleted_by}{d.leads ? ` · ${d.leads} leads, ${d.sent} emailed` : ""}</small></span>
+              {d.can_restore && editable ? <button type="button" className="cp-link" onClick={() => restore(d.campaign_id, d.name)}>Restore</button> : <small>{d.leads ? "Had leads" : "Too old"}</small>}</li>
           ))}</ul>
         </details>) : null}
     </div>

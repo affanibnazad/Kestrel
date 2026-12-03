@@ -314,16 +314,16 @@ async function main() {
     await page.goto(`${BASE_URL}/app?view=campaigns`, { waitUntil: "networkidle" });
     await page.waitForTimeout(1000);
 
-    const campaignCards = await page.locator(".kcamp-card").count();
+    const campaignCards = await page.locator(".cp-card, .cp-rowbtn").count();
     let cardsCheckPassed = false;
     let cardDetails = "";
 
     if (campaignCards > 0) {
       const cardInfo = await page.evaluate(() => {
-        const firstCard = document.querySelector(".kcamp-card");
+        const firstCard = document.querySelector(".cp-card, .cp-rowbtn");
         if (!firstCard) return null;
-        const b = firstCard.querySelector(".kcamp-name b");
-        const small = firstCard.querySelector(".kcamp-name small");
+        const b = firstCard.querySelector(".cp-name b");
+        const small = firstCard.querySelector(".cp-name small");
         if (!b || !small) return null;
 
         const bRect = b.getBoundingClientRect();

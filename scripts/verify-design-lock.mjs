@@ -238,7 +238,7 @@ async function main() {
 
   const SCREENS = [
     { name: "home", path: "/app?view=home", selector: ".home-grid" },
-    { name: "campaigns", path: "/app?view=campaigns", selector: ".kcamp-grid" },
+    { name: "campaigns", path: "/app?view=campaigns", selector: ".cp-grid, .cp-table" },
     { name: "campaign-detail", path: `/app?view=campaigns&c=${campaignId}`, selector: ".kpd-detail-header, .kpd-campaign-title" },
     { name: "leads", path: "/app?view=leads", selector: ".klead-card" },
     { name: "inbox", path: "/app?view=inbox", selector: ".rp-grid" },
@@ -322,7 +322,7 @@ async function main() {
     const RESPONSIVE_SCREENS = [
       { name: "home", path: "/app?view=home", selector: ".home-grid" },
       { name: "leads", path: "/app?view=leads", selector: ".klead-card, table.leads" },
-      { name: "campaigns", path: "/app?view=campaigns", selector: ".kcamp-grid, .kcamp-card" },
+      { name: "campaigns", path: "/app?view=campaigns", selector: ".cp-grid, .cp-table" },
       { name: "connections", path: "/app?view=settings&tab=connections", selector: ".u-list-group, .u-group" },
     ];
 

@@ -54,6 +54,8 @@ export const stepsOf = (o: ReadyLead["outreach"]) => (o?.steps?.length ? o.steps
 export const isReady = (l: ReadyLead) => Boolean(l.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(l.email) && stepsOf(l.outreach).length);
 
 export const STATUS_NAMES: Record<CampaignStatus, string> = { draft: "Not started", running: "Sending", paused: "Paused", stopped: "Stopped", done: "Finished" };
+// Status colours (Affan, U3): Sending blue · Not started purple · Paused orange · Stopped red · Finished green.
+export const STATUS_TONE: Record<CampaignStatus, "blue" | "purple" | "orange" | "red" | "green"> = { running: "blue", draft: "purple", paused: "orange", stopped: "red", done: "green" };
 
 // ---------- Mail phase 4: reading what comes back (pure, so it can be tested)
 export type InboxKind = "reply" | "remove" | "bounce" | "auto";
