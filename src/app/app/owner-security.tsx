@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { askConfirm } from "@/components/dialog";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { Tip } from "@/components/ui";
 
 type EnrollBox = {
   factorId: string;
@@ -16,6 +17,7 @@ type FactorInfo = {
   status: string;
 };
 
+// Owner U4 (Affan, 3 Dec): flat numbers and one panel, like the rest of Owner.
 export default function OwnerSecurity({
   demo,
   toast,
@@ -186,36 +188,28 @@ export default function OwnerSecurity({
     }
   }
 
-  if (demo) {
-    return <p className="plan-msg">Two-step sign-in requires a live admin session.</p>;
-  }
-  if (loading) {
-    return <p className="sub">Loading two-step sign-in status…</p>;
-  }
+  if (demo) return <p className="ow-muted">Two-step sign-in needs a live admin session.</p>;
+  if (loading) return <p className="ow-muted">Loading two-step sign-in status…</p>;
 
   const hasFactor = factors.length > 0;
   const isAal2 = currentLevel === "aal2";
 
   return (
-    <div style={{ display: "grid", gap: "16px", marginTop: "12px", maxWidth: 640 }}>
-      {missing088 ? (
-        <p className="plan-msg" role="alert" style={{ margin: 0 }}>
-          Two-step sign-in requires database update 088.
-        </p>
-      ) : null}
+    <div className="ow-stack">
+      {missing088 ? <p className="ow-note bad" role="alert">Two-step sign-in needs database update 088.</p> : null}
 
-      <section className="join-card" style={{ display: "grid", gap: "12px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-          <div>
-            <b>Two-step sign-in</b>
-            <p className="sub" style={{ margin: "4px 0 0" }}>
-              Session assurance: <b>{currentLevel}</b> · Enrolled apps: <b>{factors.length}</b> · Policy:{" "}
-              <b>{requireMfa ? "Required (ON)" : "Optional (OFF)"}</b>
-            </p>
-          </div>
+      <div className="ow-stats ow-3">
+        <div className="ow-stat"><small>This session</small><b>{isAal2 ? "Verified" : "Not verified"}</b><span>Assurance level {currentLevel}</span></div>
+        <div className="ow-stat"><small>Authenticator apps</small><b>{factors.length}</b><span>{hasFactor ? "Set up on your account" : "None yet"}</span></div>
+        <div className="ow-stat"><small>Rule for admins</small><b>{requireMfa ? "Required" : "Optional"}</b><span>{requireMfa ? "Every admin needs a code" : "Codes are not required"}</span></div>
+      </div>
+
+      <section className="ow-panel">
+        <div className="ow-ph">
+          <h2>Two-step sign-in <Tip text="Admins sign in with a password and a 6-digit code from an authenticator app. Turn the rule on only after this session is verified, so you cannot lock yourself out." /></h2>
           <button
             type="button"
-            className={`btn small ${requireMfa ? "glass" : "go"}`}
+            className={`ow-btn sm${requireMfa ? "" : " primary"}`}
             disabled={busy || missing088 || (!requireMfa && !isAal2)}
             onClick={() => void toggleRequire()}
             title={!requireMfa && !isAal2 ? "Verify a 6-digit code in this session first." : undefined}
@@ -225,48 +219,36 @@ export default function OwnerSecurity({
         </div>
 
         {!requireMfa && !isAal2 && !missing088 ? (
-          <p className="plan-msg" style={{ margin: 0 }}>
-            Verify your 6-digit authenticator code first to turn on two-step sign-in (prevents lockouts).
-          </p>
+          <p className="ow-note">Verify your 6-digit authenticator code first to turn on two-step sign-in (this prevents lockouts).</p>
         ) : null}
 
         {!hasFactor && !enrollBox ? (
-          <div className="join-row">
-            <button type="button" className="btn small go" disabled={busy} onClick={() => void startEnroll()}>
+          <div className="ow-inline ow-gap">
+            <button type="button" className="ow-btn primary" disabled={busy} onClick={() => void startEnroll()}>
               {busy ? "Preparing…" : "Set up authenticator app"}
             </button>
           </div>
         ) : null}
 
         {enrollBox ? (
-          <div style={{ display: "grid", gap: "10px" }}>
-            <p className="sub" style={{ margin: 0 }}>
-              Scan this QR code in Google Authenticator, 1Password, or Apple Passwords, then verify below.
-            </p>
-            <div style={{ background: "#ffffff", padding: "10px", borderRadius: "12px", width: "fit-content" }}>
+          <div className="ow-enroll">
+            <div className="ow-qr">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={enrollBox.qrCode}
-                alt="Two-step authenticator QR code"
-                width={176}
-                height={176}
-                style={{ display: "block" }}
-              />
+              <img src={enrollBox.qrCode} alt="Two-step authenticator QR code" width={176} height={176} />
             </div>
-            <div className="in">
-              <span>Setup key (shown once)</span>
-              <code style={{ fontSize: "12px", wordBreak: "break-all", userSelect: "all" }}>
-                {enrollBox.secret}
-              </code>
+            <div className="ow-stack">
+              <p className="ow-note">Scan this QR code in Google Authenticator, 1Password or Apple Passwords, then enter the code below.</p>
+              <div className="ow-field"><span>Setup key (shown once)</span><code className="ow-code">{enrollBox.secret}</code></div>
             </div>
           </div>
         ) : null}
 
         {enrollBox || (hasFactor && !isAal2) ? (
-          <form onSubmit={verifyCode} style={{ display: "grid", gap: "10px", maxWidth: 280 }}>
-            <label className="in">
+          <form onSubmit={verifyCode} className="ow-inline ow-gap">
+            <label className="ow-field ow-code-in">
               <span>Enter your 6-digit code</span>
               <input
+                className="ow-input ow-mono"
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -277,42 +259,23 @@ export default function OwnerSecurity({
                 required
               />
             </label>
-            <div className="join-row">
-              <button type="submit" className="btn small go" disabled={busy || code.length !== 6}>
-                {busy ? "Verifying…" : enrollBox ? "Verify & save" : "Verify session"}
-              </button>
-              {enrollBox ? (
-                <button
-                  type="button"
-                  className="link-btn"
-                  disabled={busy}
-                  onClick={() => {
-                    setEnrollBox(null);
-                    setCode("");
-                    setErr("");
-                  }}
-                >
-                  Cancel
-                </button>
-              ) : null}
-            </div>
+            <button type="submit" className="ow-btn primary" disabled={busy || code.length !== 6}>
+              {busy ? "Verifying…" : enrollBox ? "Verify and save" : "Verify session"}
+            </button>
+            {enrollBox ? (
+              <button type="button" className="ow-btn" disabled={busy} onClick={() => { setEnrollBox(null); setCode(""); setErr(""); }}>Cancel</button>
+            ) : null}
           </form>
         ) : null}
 
         {hasFactor && isAal2 && !enrollBox ? (
-          <div className="join-row">
-            <span className="sub">This session is verified (aal2).</span>
-            <button type="button" className="btn small glass" disabled={busy} onClick={() => void startEnroll()}>
-              Add another authenticator
-            </button>
+          <div className="ow-inline ow-gap">
+            <span className="ow-note ow-fill">This session is verified (aal2).</span>
+            <button type="button" className="ow-btn" disabled={busy} onClick={() => void startEnroll()}>Add another authenticator</button>
           </div>
         ) : null}
 
-        {err ? (
-          <p className="plan-msg" role="alert" style={{ margin: 0, color: "var(--bad, #dc2626)" }}>
-            {err}
-          </p>
-        ) : null}
+        {err ? <p className="ow-note bad ow-gap" role="alert">{err}</p> : null}
       </section>
     </div>
   );

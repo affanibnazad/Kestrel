@@ -14,7 +14,6 @@ export type OwnerTabTarget =
   | "creators"
   | "offers"
   | "ai"
-  | "assistant"
   | "google"
   | "verifier"
   | "keys"
@@ -29,7 +28,7 @@ type OverviewRow = {
   checked_at: string | null;
   check_ok: boolean | null;
   check_note: string | null;
-  tab: OwnerTabTarget;
+  tab: OwnerTabTarget | "assistant";
   slot?: string;
   provider?: string;
 };
@@ -58,7 +57,6 @@ type EnvFallbackFlags = {
 
 const TAB_LABELS: Partial<Record<OwnerTabTarget, string>> = {
   ai: "AI",
-  assistant: "Assistant",
   google: "Google sign-in",
   verifier: "Email verifier",
   offers: "Offers",
@@ -287,7 +285,7 @@ export default function OwnerKeys({
                   const statusLabel = row.has_key ? (row.check_ok === false ? "Test failed" : "Connected") : envActive ? "Vercel env (fallback)" : "Missing";
                   const tone = row.has_key ? (row.check_ok === false ? "red" : "green") : envActive ? "orange" : "none";
                   const canTest = row.has_key && (row.id === "resend" || row.id === "lemon" || row.id === "verifier" || row.id.startsWith("ai_slot:") || row.id.startsWith("assistant:"));
-                  const openTab = row.tab && row.tab !== "keys" && !(hideAssistant && row.tab === "assistant") ? row.tab : null;
+                  const openTab = row.tab && row.tab !== "keys" && row.tab !== "assistant" ? row.tab : null; // the old Assistant screen is gone (U4)
 
                   return (
                     <tr key={row.id}>
