@@ -1,7 +1,7 @@
 import { aiOne, aiPlan, writeChecked, type AiPlan, type LeadIn } from "./lead-steps";
 import { cleanAbout, aboutForAi } from "./about";
 import { dncBlocks, dncIndex } from "./dnc";
-import type { Offer } from "./ai";
+import { activeServicesFrom, type Offer } from "./ai";
 
 export type AiJobKind = "find_emails" | "research" | "score" | "write" | "qc";
 
@@ -47,6 +47,8 @@ type JobContextPayload = {
   key: string | null;
   dnc_too_long?: boolean;
   dnc?: string[];
+  /** Every active service (database 20261204a). Missing before that update: then scoring uses the one offer. */
+  active_services?: Offer[] | null;
 };
 
 const NODE_MAP: Record<AiJobKind, { agent: string; from: string }> = {
@@ -160,7 +162,9 @@ export async function executeClaimedJob(
     ? { steps: ctx.sequence, ...(job.sequence_id ? { id: job.sequence_id } : {}) }
     : job.payload?.sequence === "default" ? ("default" as const) : null;
 
-  const rawPlan = aiPlan(task, ctx.offer, settings, key, seq, [], cleanAb?.voice_notes, cleanAb);
+  // Score against every active service, the same as /api/ai does for a few leads at once.
+  const activeServices = task === "score" ? activeServicesFrom(ctx.active_services) : [];
+  const rawPlan = aiPlan(task, ctx.offer, settings, key, seq, activeServices, cleanAb?.voice_notes, cleanAb);
   if ("error" in rawPlan) return { status: "skipped", error: rawPlan.error };
 
   const serverTeamAi = {
