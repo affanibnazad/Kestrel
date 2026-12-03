@@ -1,4 +1,6 @@
 /* Lead Brain node canvas. Matches Affan's lead-brain.html concept (v4).
+   U5 part 1 (Affan, 4 Dec): flat like the rest of the App. No glow wash, stars or shadows; title and numbers above the
+   canvas; no own Light/Dark buttons (the App's theme setting decides); bigger step text; phones get a simple step list.
    Colours come only from --ds-* tokens (src/styles/tokens.css, "Lead Brain node canvas").
    The wrapper carries the .ds-root class, so the tokens are defined here. Zero hex colours, zero !important. */
 
@@ -22,10 +24,10 @@
 
   position: relative;
   width: 100%;
-  height: calc(100vh - 28px);
-  min-height: 580px;
-  border-radius: var(--ds-radius-page);
-  border: 1px solid color-mix(in srgb, var(--lb-tileb) 60%, transparent);
+  height: calc(100vh - 140px);
+  min-height: 520px;
+  border-radius: 16px;
+  border: 1px solid var(--lb-tileb);
   background: var(--lb-sky);
   isolation: isolate;
   overflow: hidden;
@@ -42,90 +44,11 @@
   background: transparent;
 }
 
-/* Layered wash: four wide glows that fade to nothing, so there is depth but no hard edge.
-   Dark: a violet / blue nebula. Light: faint violet and blue light. A soft vignette darkens the outer edge a little. */
-.nebula {
-  position: absolute;
-  inset: -20%;
-  pointer-events: none;
-  background:
-    radial-gradient(45% 40% at 25% 20%, var(--ds-canvas-wash-a), transparent 72%),
-    radial-gradient(45% 45% at 80% 80%, var(--ds-canvas-wash-b), transparent 72%),
-    radial-gradient(35% 35% at 75% 18%, var(--ds-canvas-wash-c), transparent 72%),
-    radial-gradient(50% 45% at 22% 82%, var(--ds-canvas-wash-d), transparent 72%);
-  animation: drift 30s ease-in-out infinite alternate;
-}
-
-.stagewrap::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  border-radius: inherit;
-  background: radial-gradient(120% 110% at 50% 45%, transparent 60%, var(--ds-canvas-vignette) 100%);
-}
-
-@keyframes drift {
-  to {
-    transform: translate(4%, 3%) scale(1.05);
-  }
-}
-
-.stars {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.9;
-  background-image:
-    radial-gradient(1px 1px at 12% 18%, var(--lb-star), transparent),
-    radial-gradient(1px 1px at 33% 72%, var(--lb-star), transparent),
-    radial-gradient(1.5px 1.5px at 58% 30%, var(--lb-star), transparent),
-    radial-gradient(1px 1px at 77% 64%, var(--lb-star), transparent),
-    radial-gradient(1px 1px at 90% 12%, var(--lb-star), transparent),
-    radial-gradient(1.5px 1.5px at 6% 88%, var(--lb-star), transparent),
-    radial-gradient(1px 1px at 45% 46%, var(--lb-star), transparent),
-    radial-gradient(1px 1px at 68% 90%, var(--lb-star), transparent);
-}
-
-/* HUD */
-.hud {
-  position: absolute;
-  left: 24px;
-  top: 20px;
-  right: 24px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  pointer-events: none;
-  z-index: 5;
-}
-
-.hud > * {
-  pointer-events: auto;
-}
-
-.title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 22px;
-  font-weight: var(--ds-font-weight-semibold);
-  color: var(--lb-lbl);
-}
-
 .live {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 26px;
-  padding: 0 11px;
-  border-radius: var(--ds-radius-pill);
-  font-size: 12.5px;
+  gap: 6px;
   font-weight: var(--ds-font-weight-semibold);
-  background: var(--lb-tile);
-  border: 1px solid var(--lb-tileb);
   color: var(--lb-lbl);
 }
 
@@ -134,150 +57,13 @@
   height: 8px;
   border-radius: var(--ds-radius-pill);
   background: var(--lb-done);
-  animation: livePulse 1.6s infinite;
 }
 
-@keyframes livePulse {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--lb-done) 60%, transparent);
-  }
-  70% {
-    box-shadow: 0 0 0 8px transparent;
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-.stat {
-  display: flex;
-  gap: 8px;
-  margin-left: 8px;
-  flex-wrap: wrap;
-}
-
-.stat span {
-  height: 28px;
-  padding: 0 12px;
-  border-radius: var(--ds-radius-pill);
-  background: var(--lb-tile);
-  border: 1px solid var(--lb-tileb);
-  font-size: 12.5px;
-  color: var(--lb-sub);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.stat b {
-  color: var(--lb-lbl);
-  font-weight: var(--ds-font-weight-semibold);
-}
-
-.stat .aiChip {
-  color: var(--lb-sub);
-}
-
-.stat .aiChip svg {
-  color: var(--lb-ai);
-}
-
-.spacer {
-  flex: 1;
-}
-
-.pill {
-  height: 34px;
-  padding: 0 14px;
-  border-radius: var(--ds-radius-pill);
-  border: 1px solid var(--lb-tileb);
-  background: var(--lb-tile);
-  color: var(--lb-lbl);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: var(--ds-font-weight-medium);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.pill:hover {
-  border-color: var(--lb-edge);
-}
-
-.pill[aria-pressed="true"] {
-  background: var(--ds-accent);
-  color: var(--ds-accent-text);
-  border-color: var(--ds-accent);
-}
-
-.pill:focus-visible,
-.themeBtn:focus-visible,
+.btn:focus-visible,
 .zoom button:focus-visible,
 .chatForm button:focus-visible {
   outline: 2px solid var(--ds-focus);
   outline-offset: 2px;
-}
-
-/* Light / Dark, under the HUD buttons (same place as the concept) */
-.themeBar {
-  position: absolute;
-  right: 24px;
-  top: 62px;
-  z-index: 7;
-  display: flex;
-  gap: 8px;
-}
-
-.themeBtn {
-  height: 34px;
-  padding: 0 16px;
-  border-radius: var(--ds-radius-pill);
-  border: 1px solid var(--ds-border-strong);
-  background: var(--ds-btn-ghost-bg);
-  color: var(--lb-lbl);
-  font: inherit;
-  font-size: 14px;
-  font-weight: var(--ds-font-weight-medium);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s ease-out, scale 0.15s ease-out;
-}
-
-:global([data-theme="light"]) .themeBtn {
-  background: var(--ds-btn-sec-bg);
-}
-
-.themeBtn:hover {
-  background: var(--ds-btn-sec-hover);
-}
-
-.themeBtn:active {
-  scale: 0.96;
-}
-
-.themeBtn[aria-pressed="true"] {
-  background: var(--ds-accent);
-  color: var(--ds-accent-text);
-  border-color: transparent;
-}
-
-/* Status pill under the theme bar (where the concept says "Replay of a recorded run") */
-.src {
-  position: absolute;
-  right: 20px;
-  top: 126px;
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-  color: var(--lb-sub);
-  background: var(--lb-tile);
-  border: 1px solid var(--lb-tileb);
-  border-radius: var(--ds-radius-pill);
-  padding: 5px 11px;
 }
 
 /* Zoom & Legend */
@@ -362,8 +148,7 @@
   border-radius: var(--ds-radius-pill);
   background: var(--lb-tile);
   border: 1px solid var(--lb-tileb);
-  box-shadow: 0 12px 40px var(--ds-canvas-shadow-strong);
-  backdrop-filter: blur(10px);
+  box-shadow: none;
 }
 
 .chatSpark {
@@ -421,7 +206,7 @@
 }
 
 .zoneLabel b {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--lb-zt);
@@ -429,7 +214,7 @@
 }
 
 .zoneLabel span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--lb-sub);
 }
 
@@ -450,11 +235,8 @@
   color: var(--lb-lbl);
   cursor: grab;
   user-select: none;
-  /* Two-layer shadow: a tight contact shadow plus a wide soft one, so cards float above the wash */
-  box-shadow:
-    0 1px 2px var(--ds-canvas-shadow-contact),
-    0 8px 24px var(--ds-canvas-shadow);
-  transition: box-shadow 0.2s, border-color 0.2s, opacity 0.2s;
+  box-shadow: none;
+  transition: border-color 0.2s, opacity 0.2s;
 }
 
 .node:hover {
@@ -523,7 +305,7 @@
 
 .tx b {
   display: block;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: var(--ds-font-weight-semibold);
   white-space: nowrap;
   overflow: hidden;
@@ -532,7 +314,7 @@
 
 .tx small {
   display: block;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--lb-sub);
   white-space: nowrap;
   overflow: hidden;
@@ -546,6 +328,10 @@
   transform: translateX(-50%);
   width: 160px;
   text-align: center;
+}
+
+.nodeSm .tx b {
+  font-size: 14px;
 }
 
 .nodeSub .tx b {
@@ -621,9 +407,7 @@
 /* Processing: glow, real progress bar, and the AI thinking ring */
 .working {
   border-color: var(--c);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent),
-    0 0 34px color-mix(in srgb, var(--c) calc(45% * var(--lb-glow)), transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent);
 }
 
 .working .tx small {
@@ -741,11 +525,11 @@
 /* Right-side inspector panel */
 .panel {
   position: absolute;
-  top: 118px;
-  right: 20px;
-  bottom: 20px;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
   width: 360px;
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--lb-tile);
   border: 1px solid var(--lb-tileb);
   color: var(--lb-lbl);
@@ -1034,7 +818,9 @@
 }
 
 @media (max-width: 760px) {
-  .stat,
+  .stagewrap {
+    display: none;
+  }
   .legend {
     display: none;
   }
@@ -1051,17 +837,183 @@
     right: 10px;
     transform: none;
   }
-  .src {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .liveDot,
   .working .ico svg,
   .working.nodeAi::before,
-  .edgeFlow,
-  .nebula {
+  .edgeFlow {
     animation: none;
+  }
+}
+
+/* Page: title and live numbers above the canvas (like every other page) */
+.page.page {
+  background: transparent;
+  background-image: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  color: var(--ds-canvas-label);
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.headText {
+  min-width: 0;
+}
+
+.headText h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: var(--ds-font-weight-semibold);
+  line-height: 1.2;
+  color: var(--ds-canvas-label);
+}
+
+.headText p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--ds-canvas-sub);
+}
+
+.headText p b {
+  font-weight: var(--ds-font-weight-semibold);
+  color: var(--ds-canvas-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.liveDot.liveDot {
+  display: inline-block;
+  background: var(--ds-canvas-done);
+}
+
+.headActions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--ds-border-strong);
+  background: transparent;
+  color: var(--ds-canvas-label);
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--ds-font-weight-medium);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: none;
+}
+
+.btn:hover {
+  background: var(--ds-btn-sec-hover);
+}
+
+.btn[aria-pressed="true"] {
+  background: var(--ds-accent);
+  color: var(--ds-accent-text);
+  border-color: var(--ds-accent);
+}
+
+/* Phones: simple step list instead of the map */
+.phoneList {
+  display: none;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phoneZone {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.phoneZone b {
+  font-size: 13px;
+  font-weight: var(--ds-font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ds-canvas-zone);
+}
+
+.phoneZone span {
+  font-size: 13px;
+  color: var(--ds-canvas-sub);
+}
+
+.phoneList ul {
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+  border: 1px solid var(--ds-canvas-tile-border);
+  border-radius: 16px;
+  background: var(--ds-canvas-tile);
+}
+
+.phoneList ul li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+
+.phoneList ul li + li {
+  border-top: 1px solid var(--ds-canvas-tile-border);
+}
+
+.phoneList ul li span {
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.phoneList ul li small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ds-canvas-sub);
+}
+
+.phoneList ul li b {
+  font-size: 15px;
+  font-weight: var(--ds-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.phoneNote {
+  font-size: 14px;
+  color: var(--ds-canvas-sub);
+}
+
+@media (max-width: 760px) {
+  .headActions {
+    display: none;
+  }
+  .phoneList {
+    display: flex;
   }
 }

@@ -30,7 +30,6 @@ import {
   GitMerge,
   Globe,
   Inbox,
-  KeyRound,
   LayoutGrid,
   MailCheck,
   MapPin,
@@ -81,16 +80,14 @@ type Props = {
   leads: LeadRow[];
   demo: boolean;
   onApproveLead: (leadId: string) => Promise<boolean>;
-  /** The App's saved theme (Profile → Appearance). The Light / Dark / Gradient buttons change it for the whole App. */
-  theme?: LeadBrainTheme;
-  onTheme?: (theme: Exclude<LeadBrainTheme, "auto">) => void;
   /** Sends a question to Kestrel AI (opens the chat with it), with the step clicked and the lead traced, if any. */
   onAsk?: (question: string, where: { node: string | null; lead: string | null }) => void;
 };
 
-// The fit leaves room for the HUD at the top and the legend + Ask bar at the bottom (same numbers as the concept's fit()).
-const FIT_TOP = 120;
-const FIT_BOTTOM = 140;
+// The fit leaves a little room at the top (zone labels) and room for the legend + Ask bar at the bottom.
+// U5 part 1 (Affan, 4 Dec): the title and numbers moved above the canvas, so the map gets more room and bigger text.
+const FIT_TOP = 48;
+const FIT_BOTTOM = 112;
 const FIT_SIDE = 40;
 // The "leads here now" list shows this many rows; the count on the card is always the full number.
 const PANEL_ROWS = 60;
@@ -287,7 +284,7 @@ function formatTime(iso: string): string {
   return d.toTimeString().slice(0, 8);
 }
 
-function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onApproveLead, theme = "auto", onTheme, onAsk }: Props) {
+function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onApproveLead, onAsk }: Props) {
   const { zoomIn, zoomOut, setViewport } = useReactFlow();
   const [ownerView, setOwnerView] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -734,7 +731,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
 
   const avgSec = useMemo(() => {
     const okEvs = selectedEvents.filter((e) => e.status === "ok" && e.ms > 0);
-    if (!okEvs.length) return "2.0 s";
+    if (!okEvs.length) return "—";
     const avg = okEvs.reduce((a, b) => a + b.ms, 0) / okEvs.length / 1000;
     return `${avg.toFixed(1)} s`;
   }, [selectedEvents]);
@@ -753,19 +750,6 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
     window.addEventListener("resize", fitHeight);
     return () => window.removeEventListener("resize", fitHeight);
   }, []);
-  // "auto" shows the theme the computer picked, so one button is always lit.
-  const [shownTheme, setShownTheme] = useState<Exclude<LeadBrainTheme, "auto">>("light");
-  useEffect(() => {
-    const read = () => {
-      const t = document.documentElement.dataset.theme;
-      setShownTheme(t === "dark" ? "dark" : "light");
-    };
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => watch.disconnect();
-  }, [theme]);
-
   // Fit again once the canvas has its final height (the first fit ran before it was measured).
   useEffect(() => {
     if (!wrapHeight || !didFitRef.current) return;
@@ -781,73 +765,67 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
     setApprovingId(null);
   }
 
+  const zoneCount = (zone: string) => brainLeads.filter((l) => N.find((n) => n.id === l.at)?.z === zone).length;
   return (
-    <div ref={wrapRef} className={`${styles.stagewrap} ds-root`} style={wrapHeight ? { height: wrapHeight } : undefined}>
-      <div className={styles.nebula} aria-hidden="true" />
-      <div className={styles.stars} aria-hidden="true" />
-      <div className={styles.hud}>
-        <div className={styles.title}>
-          Lead Brain
-          <span className={styles.live}>
-            <i className={styles.liveDot} />
-            Live
-          </span>
+    <div className={`${styles.page} ds-root`}>
+      <header className={styles.head}>
+        <div className={styles.headText}>
+          <h1>Lead Brain</h1>
+          <p role="status">
+            {demo ? (
+              "Demo leads · sign in to see your live runs"
+            ) : (
+              <>
+                <span className={styles.live}><i className={styles.liveDot} />Live</span>
+                <span><b>{workingCount}</b> working</span>
+                <span><b>{waitingCount}</b> waiting for you</span>
+                <span><b>{readyCount}</b> ready to send</span>
+                <span title={aiSource?.own ? "AI steps use your own key (Settings → Connections)" : "AI steps run on Kestrel AI"}>AI: <b>{aiLabel}</b></span>
+                <span>{events.length ? `${events.length} recent ${events.length === 1 ? "step" : "steps"}` : "No runs yet"}</span>
+              </>
+            )}
+          </p>
         </div>
-        <div className={styles.stat}>
-          <span>
-            Working <b>{workingCount}</b>
-          </span>
-          <span>
-            Waiting for you <b>{waitingCount}</b>
-          </span>
-          <span>
-            Ready to send <b>{readyCount}</b>
-          </span>
-          <span className={styles.aiChip} title={aiSource?.own ? "AI steps use your own key (Settings → Connections)" : "AI steps run on Kestrel AI"}>
-            {aiSource?.own ? <KeyRound size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}
-            AI <b>{aiLabel}</b>
-          </span>
+        <div className={styles.headActions}>
+          {isAdmin ? (
+            <button type="button" className={styles.btn} aria-pressed={ownerView} onClick={() => setOwnerView((v) => !v)}>
+              <Eye size={15} aria-hidden="true" />
+              Owner view
+            </button>
+          ) : null}
+          <button type="button" className={styles.btn} onClick={handleResetLayout}>
+            <LayoutGrid size={15} aria-hidden="true" />
+            Reset layout
+          </button>
         </div>
-        <div className={styles.spacer} />
-        <button type="button" className={styles.pill} onClick={handleResetLayout}>
-          <LayoutGrid size={15} aria-hidden="true" />
-          Reset layout
-        </button>
-        {isAdmin ? (
-          <button
-            type="button"
-            className={styles.pill}
-            aria-pressed={ownerView}
-            onClick={() => setOwnerView((v) => !v)}
-          >
-            <Eye size={15} aria-hidden="true" />
-            Owner view
-          </button>
-        ) : null}
-      </div>
+      </header>
 
-      <div className={styles.themeBar} role="group" aria-label="Theme">
-        {(["light", "dark"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            className={styles.themeBtn}
-            aria-pressed={shownTheme === t}
-            onClick={() => onTheme?.(t)}
-          >
-            {t === "light" ? "Light" : "Dark"}
-          </button>
-        ))}
-      </div>
+      {/* Phones: the map is too small to read, so the same steps show as a simple list with real counts. */}
+      <ol className={styles.phoneList} aria-label="Lead Brain steps">
+        {Z.map((zone) => {
+          const steps = visibleDefs.filter((n) => n.z === zone.id && nodeSize(n) !== "sub");
+          if (!steps.length) return null;
+          return (
+            <li key={zone.id}>
+              <div className={styles.phoneZone}><b>{zone.n}</b><span>{zoneCount(zone.id)} {zoneCount(zone.id) === 1 ? "lead" : "leads"}</span></div>
+              <ul>
+                {steps.map((def) => {
+                  const n = byNode.get(def.id)?.length ?? 0;
+                  return (
+                    <li key={def.id}>
+                      <span>{def.n}<small>{isAiNode(def) ? aiLabel : def.k.includes("wait") ? "Waits for you" : def.k.includes("done") ? "Done" : "Code"}</small></span>
+                      <b>{n}</b>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
+        <li className={styles.phoneNote}>Open Lead Brain on a computer to see the map, trace a lead and approve leads.</li>
+      </ol>
 
-      <div className={styles.src} role="status">
-        {demo
-          ? "Demo leads · sign in to see your live runs"
-          : events.length
-            ? `${events.length} recent ${events.length === 1 ? "step" : "steps"} · live events stream in`
-            : "No runs yet · counts come from your leads"}
-      </div>
-
+      <div ref={wrapRef} className={styles.stagewrap} style={wrapHeight ? { height: wrapHeight } : undefined}>
       <ReactFlow
         className={styles.flow}
         nodes={nodes}
@@ -1182,6 +1160,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
           ) : null}
         </aside>
       ) : null}
+      </div>
     </div>
   );
 }
