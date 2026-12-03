@@ -65,7 +65,7 @@ const VIEWPORTS = {
 const SCREENS = [
   { name: "home", path: "/app?view=home", selector: ".home-grid", widths: [390, 768, 1024, 1440, 1920, 2560] },
   { name: "leads", path: "/app?view=leads", selector: ".klead-card, table.leads", widths: [390, 768, 1024, 1440, 1920, 2560] },
-  { name: "campaigns", path: "/app?view=campaigns", selector: ".kcamp-grid, .kcamp-card", widths: [390, 768, 1440, 2560] },
+  { name: "campaigns", path: "/app?view=campaigns", selector: ".cp-grid, .cp-table", widths: [390, 768, 1440, 2560] },
   { name: "connections", path: "/app?view=settings&tab=connections", selector: ".u-list-group, .u-group, .u-shell", widths: [390, 768, 1440, 2560] },
   { name: "sequences", path: "/app?view=sequences", selector: ".app-page", widths: [390, 768, 1440, 2560] },
   { name: "replies", path: "/app?view=inbox", selector: ".rp-grid", widths: [390, 768, 1440, 2560] },

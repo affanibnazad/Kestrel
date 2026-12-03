@@ -8,7 +8,7 @@ import type { LeadRow } from "@/lib/leads";
 import { SAFE_DAILY, type Mailbox } from "@/lib/mail";
 import { BizAvatar, siteOfEmail } from "./biz";
 import { scoreEmail } from "@/lib/spamguard";
-import { AI_FIELDS, LEAD_STATUS, STATUS_NAMES, TIME_ZONES, dayOfLead, firstEmailDays, firstEmailPlan, isHeld, isReady, plainName, rate, stageName, stepsOf, type BoxToday, type Campaign, type CampaignLeadStatus, type ReadyLead, type StepStat } from "@/lib/campaign";
+import { AI_FIELDS, LEAD_STATUS, STATUS_NAMES, STATUS_TONE, TIME_ZONES, dayOfLead, firstEmailDays, firstEmailPlan, isHeld, isReady, plainName, rate, stageName, stepsOf, type BoxToday, type Campaign, type CampaignLeadStatus, type ReadyLead, type StepStat } from "@/lib/campaign";
 import { emailStepsProblem, fieldsIn, isTaskStep, type Step } from "@/lib/sequence";
 import { emailIssue } from "@/lib/email-check";
 import { EMPTY_OFFER, EMPTY_SENDER, makeDraft, type Offer, type Sender } from "@/lib/ai";
@@ -292,7 +292,6 @@ export default function CampaignDetail({ campaign, count, sequences, boxes, toda
   const skipped = c.skipped ?? [];
   const boxNames = picked.map((b) => b.email);
 
-  const statusTone = c.status === "running" ? "#10B981" : c.status === "paused" ? "#F59E0B" : c.status === "stopped" ? "#EF4444" : "#64748B";
   const isRunning = c.status === "running";
   const isPaused = c.status === "paused";
   const positiveReplies = (rows ?? []).filter((r) => ["interested", "meeting", "won"].includes(r.stage ?? "")).length;
@@ -312,10 +311,7 @@ export default function CampaignDetail({ campaign, count, sequences, boxes, toda
           <div className="kpd-title-block">
             <div className="kpd-title-status-line">
               <h1 className="kpd-campaign-title">{c.name}</h1>
-              <span className="kpd-status-badge">
-                <span className="kpd-status-dot-pulse" style={{ backgroundColor: statusTone }} />
-                <span>{STATUS_NAMES[c.status]}</span>
-              </span>
+              <span className={`cp-badge t-${STATUS_TONE[c.status]}`}><i />{STATUS_NAMES[c.status]}</span>
             </div>
             <div className="kpd-meta-chips">
               <span>{boxNames.length ? boxNames[0] + (boxNames.length > 1 ? ` +${boxNames.length - 1}` : "") : "No email account yet"}</span>

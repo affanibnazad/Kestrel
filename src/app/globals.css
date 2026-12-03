@@ -3478,7 +3478,6 @@ body {
   animation: glow-drift 18s ease-in-out infinite alternate;
 }
 
-
 @keyframes glow-drift {
   from {
     transform: translate3d(-3%, 0, 0) scale(1);
@@ -5298,7 +5297,6 @@ body {
     right: 3%;
   }
 }
-
 
 /* Round 6: the glass frame is back; no tilt, so the frame never bends into a second box shape.
    The whole picture, frame included, feathers softly into the colour at the bottom. */
@@ -18385,414 +18383,8 @@ a.btn:focus-visible {
   gap: 8px;
 }
 
-:root[data-look="v2"] .kcamp-tools {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-:root[data-look="v2"] .kcamp-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: var(--v2-card);
-  border: 1px solid var(--v2-line);
-  color: var(--v2-faint);
-}
-
-:root[data-look="v2"] .kcamp-search .line-ic {
-  width: 16px;
-  height: 16px;
-}
-
-:root[data-look="v2"] .kcamp-search input {
-  width: 180px;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  color: var(--v2-ink);
-  outline: none;
-}
-
-:root[data-look="v2"] .kcamp-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--b600);
-  color: #fff;
-  font: inherit;
-  font-size: 15.5px;
-  font-weight: 500;
-  cursor: pointer;
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.14);
-}
-
-:root[data-look="v2"] .kcamp-add:hover {
-  background: var(--b700);
-}
-
-:root[data-look="v2"] .kcamp-add .line-ic {
-  width: 16px;
-  height: 16px;
-}
-
-:root[data-look="v2"] .kcamp-tabs {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 0 0 32px;
-  border-bottom: 1px solid var(--v2-line2);
-}
-
-:root[data-look="v2"] .kcamp-tabs [role="tablist"] {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  background: var(--k-hover);
-  border: 1px solid var(--k-border);
-  border-radius: 9999px !important;
-  overflow-x: auto;
-}
-
-:root[data-look="v2"] .kcamp-tabs [role="tab"] {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 9999px !important;
-  background: transparent;
-  color: var(--v2-faint);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: none !important;
-}
-
-:root[data-look="v2"] .kcamp-tabs [role="tab"] i {
-  font-style: normal;
-  min-width: 22px;
-  padding: 1px 6px;
-  border-radius: 9999px;
-  background: var(--k-surface);
-  color: var(--v2-muted);
-  font-size: 11px;
-  text-align: center;
-}
-
-:root[data-look="v2"] .kcamp-tabs [role="tab"].on {
-  color: var(--k-text) !important;
-  background: var(--k-surface) !important;
-  border: 1px solid var(--k-border);
-  font-weight: 600;
-}
-
-:root[data-look="v2"] .kcamp-views {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-:root[data-look="v2"] .kcamp-views button {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 9999px !important;
-  background: none;
-  color: var(--v2-faint);
-  cursor: pointer;
-}
-
-:root[data-look="v2"] .kcamp-views button.on {
-  color: var(--b600);
-}
-
-:root[data-look="v2"] .kcamp-views .line-ic {
-  width: 18px;
-  height: 18px;
-}
-
-:root[data-look="v2"] .kcamp-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 30px;
-}
-
-:root[data-look="v2"] .kcamp-card {
-  display: grid;
-  gap: 0;
-  align-content: start;
-  padding: 24px;
-  border-radius: 8px;
-  background: var(--v2-card);
-  border: 1px solid transparent;
-  transition: border-color .15s, box-shadow .15s;
-}
-
-:root[data-look="v2"] .kcamp-card:hover {
-  border-color: var(--v2-line);
-  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
-}
-
-:root[data-look="v2"] .kcamp-top {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: center;
-}
-
-:root[data-look="v2"] .kcamp-logo {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  border: 1px solid var(--v2-line);
-  color: var(--b600);
-  background: var(--v2-card);
-}
-
-:root[data-look="v2"] .kcamp-logo .line-ic {
-  width: 24px;
-  height: 24px;
-}
-
-:root[data-look="v2"] .kcamp-logo.good {
-  color: #1f9d55;
-}
-
-:root[data-look="v2"] .kcamp-logo.maybe {
-  color: #e08a00;
-}
-
-:root[data-look="v2"] .kcamp-logo.no {
-  color: #e5484d;
-}
-
-:root[data-look="v2"] .kcamp-logo.muted {
-  color: var(--b600);
-}
-
-:root[data-look="v2"] .kcamp-name {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-:root[data-look="v2"] .kcamp-name b {
-  font-size: 19px;
-  font-weight: 500;
-  color: var(--v2-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:root[data-look="v2"] .kcamp-name small {
-  font-size: 14.5px;
-  color: var(--v2-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:root[data-look="v2"] .kcamp-name:hover b {
-  color: var(--b600);
-}
-
-:root[data-look="v2"] .kcamp-more {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--v2-muted);
-  cursor: pointer;
-  align-self: start;
-}
-
-:root[data-look="v2"] .kcamp-more:hover {
-  background: var(--v2-page);
-}
-
-:root[data-look="v2"] .kcamp-more .line-ic {
-  width: 20px;
-  height: 20px;
-}
-
-:root[data-look="v2"] .kcamp-desc {
-  margin: 20px 0 22px;
-  min-height: 42px;
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--v2-muted);
-}
-
-:root[data-look="v2"] .kcamp-prog {
-  display: flex;
-  justify-content: space-between;
-  font-size: 15px;
-  color: var(--v2-muted);
-}
-
-:root[data-look="v2"] .kcamp-bar {
-  display: block;
-  height: 4px;
-  margin: 10px 0 0;
-  border-radius: 4px;
-  background: var(--v2-line2);
-  overflow: hidden;
-}
-
-:root[data-look="v2"] .kcamp-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--b600);
-}
-
-:root[data-look="v2"] .kcamp-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-top: 30px;
-}
-
-:root[data-look="v2"] .kcamp-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: auto;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--v2-ink);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-:root[data-look="v2"] .kcamp-chip .line-ic {
-  width: 14px;
-  height: 14px;
-}
-
-:root[data-look="v2"] .kcamp-chip.good {
-  background: transparent;
-  color: var(--v2-ink);
-}
-
-:root[data-look="v2"] .kcamp-chip.maybe {
-  background: transparent;
-  color: var(--v2-ink);
-}
-
-:root[data-look="v2"] .kcamp-chip.no {
-  background: transparent;
-  color: var(--v2-ink);
-}
-
-:root[data-look="v2"] .kcamp-nums {
-  font-size: 13.5px;
-  color: var(--v2-faint);
-  white-space: nowrap;
-}
-
-:root[data-look="v2"] .kcamp-nums b {
-  font-weight: 600;
-  color: var(--v2-ink);
-}
-
-:root[data-look="v2"] .kcamp-listcard {
-  padding: 8px 24px 16px;
-}
-
-:root[data-look="v2"] .kcamp-table {
-  table-layout: auto;
-}
-
-:root[data-look="v2"] .kcamp-table tbody tr {
-  cursor: pointer;
-}
-
-:root[data-look="v2"] .kcamp-table .kcamp-name b {
-  font-size: 15px;
-}
-
-:root[data-look="v2"] .kcamp-table .kcamp-name small {
-  font-size: 13px;
-}
-
-:root[data-look="v2"] .kcamp-mini {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-:root[data-look="v2"] .kcamp-mini .kcamp-bar {
-  width: 80px;
-  margin: 0;
-}
-
-:root[data-look="v2"] .kcamp-empty {
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-  padding: 28px;
-}
-
-:root[data-look="v2"] .kcamp-empty span {
-  color: var(--v2-muted);
-}
-
 :root[data-look="v2"] .kcamp .camp-deleted {
   margin-top: 30px;
-}
-
-:root[data-look="v2"] .kcamp-deleted {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-:root[data-look="v2"] .kcamp-deleted li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 12px;
-  padding: 14px 18px;
-  border-radius: 8px;
-  background: var(--v2-card);
-}
-
-:root[data-look="v2"] .kcamp-deleted li small {
-  color: var(--v2-muted);
-  flex: 1;
 }
 
 @media (max-width: 900px) {
@@ -18800,72 +18392,6 @@ a.btn:focus-visible {
     flex-wrap: wrap;
   }
 
-  :root[data-look="v2"] .kcamp-tools {
-    width: 100%;
-    gap: 10px;
-  }
-
-  :root[data-look="v2"] .kcamp-search {
-    flex: 1;
-    min-width: 0;
-  }
-
-  :root[data-look="v2"] .kcamp-search input {
-    width: 100%;
-  }
-
-  :root[data-look="v2"] .kcamp-add {
-    padding: 0 14px;
-    font-size: 14px;
-  }
-
-  :root[data-look="v2"] .kcamp-grid {
-    gap: 16px;
-  }
-
-  :root[data-look="v2"] .kcamp-listcard {
-    overflow-x: auto;
-    padding: 4px 12px 12px;
-  }
-
-  :root[data-look="v2"] .kcamp-table {
-    min-width: 720px;
-  }
-}
-
-:root[data-look="v2"] .kcamp-table td:last-child {
-  width: auto;
-}
-
-:root[data-look="v2"] .kcamp-card .kcamp-name,
-.kcamp-card .kcamp-name {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  min-width: 0 !important;
-}
-
-:root[data-look="v2"] .kcamp-card .kcamp-name b,
-.kcamp-card .kcamp-name b {
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  display: block !important;
-  max-width: 100% !important;
-  -webkit-line-clamp: unset !important;
-  line-clamp: unset !important;
-  line-height: 1.35 !important;
-}
-
-:root[data-look="v2"] .kcamp-card .kcamp-name small,
-.kcamp-card .kcamp-name small {
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  display: block !important;
-  max-width: 100% !important;
-  line-height: 1.35 !important;
-  margin-top: 3px !important;
 }
 
 /* ===== Design v2, exact kit layout: one campaign = "Project Management - Project Details" ===== */
@@ -18877,110 +18403,8 @@ a.btn:focus-visible {
   background: var(--v2-card);
 }
 
-:root[data-look="v2"] .kpd-list {
-  border-right: 1px solid var(--v2-line);
-  background: var(--v2-page);
-  position: sticky;
-  top: 0;
-  align-self: start;
-  max-height: calc(100dvh - 66px);
-  overflow: auto;
-}
-
-:root[data-look="v2"] .kpd-list ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-:root[data-look="v2"] .kpd-list li {
-  border-bottom: 1px solid var(--v2-line);
-}
-
-:root[data-look="v2"] .kpd-list li>button {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 16px;
-  width: 100%;
-  padding: 24px;
-  border: 0;
-  background: var(--v2-page);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-}
-
-:root[data-look="v2"] .kpd-list li>button:hover {
-  background: var(--v2-card);
-}
-
-:root[data-look="v2"] .kpd-list li>button.on {
-  background: var(--v2-card);
-  box-shadow: inset 3px 0 0 var(--b600);
-}
-
-:root[data-look="v2"] .kpd-li {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-:root[data-look="v2"] .kpd-li>b {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--v2-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:root[data-look="v2"] .kpd-li>small {
-  font-size: 14px;
-  color: var(--v2-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:root[data-look="v2"] .kpd-li-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-:root[data-look="v2"] .kpd-li-foot .kcamp-chip {
-  height: 30px;
-  font-size: 14px;
-}
-
-:root[data-look="v2"] .kpd-mid {
-  min-width: 0;
-  border-right: 1px solid var(--v2-line);
-}
-
 :root[data-look="v2"] .kpd-main {
   padding: 30px 30px 40px;
-}
-
-:root[data-look="v2"] .kpd-head {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: center;
-}
-
-:root[data-look="v2"] .kpd-head h1 {
-  margin: 0;
-  font-size: 21px;
-  font-weight: 500;
-  color: var(--v2-ink);
-}
-
-:root[data-look="v2"] .kpd-head small {
-  font-size: 15px;
-  color: var(--v2-muted);
 }
 
 :root[data-look="v2"] .kpd-more summary {
@@ -18991,231 +18415,11 @@ a.btn:focus-visible {
   display: none;
 }
 
-:root[data-look="v2"] .kpd-cap {
-  margin: 34px 0 14px;
-  font-size: 14.5px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--v2-ink);
-}
-
-:root[data-look="v2"] .kpd-details {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  margin-bottom: 28px;
-}
-
-:root[data-look="v2"] .kpd-details>div {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-:root[data-look="v2"] .kpd-ic {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 8px;
-  background: var(--b50);
-  color: var(--b600);
-}
-
-:root[data-look="v2"] .kpd-ic .line-ic {
-  width: 20px;
-  height: 20px;
-}
-
-:root[data-look="v2"] .kpd-details span:last-child {
-  display: grid;
-  gap: 2px;
-}
-
-:root[data-look="v2"] .kpd-details small {
-  font-size: 14.5px;
-  color: var(--v2-faint);
-}
-
-:root[data-look="v2"] .kpd-details b {
-  font-size: 15px;
-  font-weight: 400;
-  color: var(--v2-ink);
-}
-
-:root[data-look="v2"] .kpd-side {
-  padding: 30px;
-  display: grid;
-  align-content: start;
-}
-
-:root[data-look="v2"] .kpd-status {
-  display: grid;
-  gap: 8px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--v2-line);
-}
-
-:root[data-look="v2"] .kpd-status-now {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 8px;
-  background: var(--v2-page);
-  font-size: 15px;
-  color: var(--v2-ink);
-}
-
-:root[data-look="v2"] .kpd-status-now .line-ic {
-  width: 16px;
-  height: 16px;
-}
-
-:root[data-look="v2"] .kpd-status ul {
-  list-style: none;
-  margin: 0;
-  padding: 12px 24px;
-  border-radius: 8px;
-  background: var(--v2-card);
-  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
-  display: grid;
-  gap: 6px;
-}
-
-:root[data-look="v2"] .kpd-status li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 34px;
-  font-size: 15px;
-  color: var(--v2-muted);
-}
-
-:root[data-look="v2"] .kpd-status li.on {
-  color: var(--v2-ink);
-}
-
-:root[data-look="v2"] .kpd-status li .line-ic {
-  width: 16px;
-  height: 16px;
-  margin-left: auto;
-  color: var(--b600);
-}
-
-:root[data-look="v2"] .kpd-status li i {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  background: #b8bec9;
-}
-
-:root[data-look="v2"] .kpd-status li i.good {
-  background: #2eb872;
-}
-
-:root[data-look="v2"] .kpd-status li i.maybe {
-  background: #f2c94c;
-}
-
-:root[data-look="v2"] .kpd-status li i.no {
-  background: #ef5b5b;
-}
-
-:root[data-look="v2"] .kpd-status li i.blue {
-  background: var(--b500, #4f86d6);
-}
-
-:root[data-look="v2"] .kpd-status small {
-  color: var(--v2-faint);
-  font-size: 12.5px;
-}
-
-:root[data-look="v2"] .kpd-side .kpd-cap {
-  margin-top: 28px;
-}
-
-:root[data-look="v2"] .kpd-people,
-:root[data-look="v2"] .kpd-files {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 22px;
-}
-
-:root[data-look="v2"] .kpd-people li,
-:root[data-look="v2"] .kpd-files li {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-}
-
-:root[data-look="v2"] .kpd-people li>span:last-child,
-:root[data-look="v2"] .kpd-files li>span:last-child {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-:root[data-look="v2"] .kpd-people b,
-:root[data-look="v2"] .kpd-files b {
-  font-size: 15px;
-  font-weight: 400;
-  color: var(--v2-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:root[data-look="v2"] .kpd-people small,
-:root[data-look="v2"] .kpd-files small {
-  font-size: 13px;
-  color: var(--v2-faint);
-}
-
-:root[data-look="v2"] .kpd-av {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--b100);
-  color: var(--b700);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-:root[data-look="v2"] .kpd-file {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 6px;
-  border: 1px solid var(--v2-line);
-  color: var(--v2-muted);
-}
-
-:root[data-look="v2"] .kpd-file .line-ic {
-  width: 18px;
-  height: 18px;
-}
-
 @media (max-width: 1280px) {
   :root[data-look="v2"] .kpd {
     grid-template-columns: 300px minmax(0, 1fr);
   }
 
-  :root[data-look="v2"] .kpd-side {
-    grid-column: 2;
-    border-top: 1px solid var(--v2-line);
-  }
 }
 
 @media (max-width: 900px) {
@@ -19224,43 +18428,14 @@ a.btn:focus-visible {
     margin: -30px -8px 0;
   }
 
-  :root[data-look="v2"] .kpd-list {
-    display: none;
-  }
-
-  :root[data-look="v2"] .kpd-side {
-    grid-column: auto;
-    padding: 20px 16px;
-  }
-
-  :root[data-look="v2"] .kpd-mid {
-    border-right: 0;
-  }
-
   :root[data-look="v2"] .kpd-main {
     padding: 20px 16px 30px;
   }
 
-  :root[data-look="v2"] .kpd-details {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-}
-
-:root[data-look="v2"] .kpd-list {
-  grid-row: 1 / span 2;
 }
 
 :root[data-look="v2"] .kpd {
   grid-template-columns: 300px minmax(0, 1fr) 300px;
-}
-
-:root[data-look="v2"] .kpd-list {
-  min-height: calc(100dvh - 66px);
-}
-
-:root[data-look="v2"] .kpd-side {
-  padding: 30px 24px;
 }
 
 @media (max-width: 1280px) {
@@ -19274,34 +18449,6 @@ a.btn:focus-visible {
     grid-template-columns: 1fr;
   }
 
-  :root[data-look="v2"] .kpd-list {
-    min-height: 0;
-  }
-}
-
-:root[data-look="v2"] .kcamp-tabs [role="tablist"] {
-  @supports (scrollbar-width: none) {
-    scrollbar-width: none;
-  }
-}
-
-:root[data-look="v2"] .kcamp-tabs [role="tablist"]::-webkit-scrollbar {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  :root[data-look="v2"] .kcamp-tools {
-    flex-wrap: wrap;
-  }
-
-  :root[data-look="v2"] .kcamp-search {
-    flex: 1 1 100%;
-    order: 3;
-  }
-
-  :root[data-look="v2"] .kcamp-add {
-    margin-left: auto;
-  }
 }
 
 /* ===== Design v2, the kit's shared card and table patterns for every other page (Sequences, Analytics, Email accounts,
@@ -20846,8 +19993,7 @@ a.btn:focus-visible {
 }
 
 /* Apple-style capsule buttons: the kit's own buttons too (Affan, 18 Nov 2026). */
-:root[data-look="v2"] .kbtn,
-:root[data-look="v2"] .kcamp-add {
+:root[data-look="v2"] .kbtn {
   border-radius: 999px;
 }
 
@@ -23165,7 +22311,6 @@ a.btn:focus-visible {
 :root[data-look="v2"] .home-card,
 :root[data-look="v2"] .join-card,
 :root[data-look="v2"] .today-tile,
-:root[data-look="v2"] .kcamp-card,
 :root[data-look="v2"] .seq-step,
 :root[data-look="v2"] .owner-tile,
 :root[data-look="v2"] .get-card,
@@ -23878,9 +23023,7 @@ a.btn:focus-visible {
 :root[data-look="v2"] .seg button:focus,
 :root[data-look="v2"] .seg button:focus-visible,
 :root[data-look="v2"] .ktabs button:focus,
-:root[data-look="v2"] .ktabs button:focus-visible,
-:root[data-look="v2"] .kcamp-tabs button:focus,
-:root[data-look="v2"] .kcamp-tabs button:focus-visible {
+:root[data-look="v2"] .ktabs button:focus-visible {
   outline: none !important;
   outline-color: transparent !important;
   box-shadow: none !important;
@@ -24106,43 +23249,6 @@ a.btn:focus-visible {
 }
 
 /* ---------- search boxes: clean single border, never an inner rectangle box ---------- */
-:root[data-look="v2"] :is(.kside-search, .search, .kcamp-search, .kinput, .kfilters, .src-filter, .ksearch, .acct-bar) input,
-:root[data-look="v2"] :is(.kside-search, .search, .kcamp-search, .kinput, .kfilters, .src-filter, .ksearch, .acct-bar) select {
-  height: auto !important;
-  min-height: 0 !important;
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  font-size: 13.5px !important;
-  color: var(--k-text) !important;
-  outline: none !important;
-  -webkit-focus-ring-color: transparent !important;
-}
-
-:root[data-look="v2"] :is(.kside-search, .search, .kcamp-search, .kinput, .kfilters, .src-filter, .ksearch, .acct-bar) input:focus,
-:root[data-look="v2"] :is(.kside-search, .search, .kcamp-search, .kinput, .kfilters, .src-filter, .ksearch, .acct-bar) input:focus-visible {
-  outline: none !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-
-:root[data-look="v2"] :is(.kcamp-search, .kinput, .ksearch) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px !important;
-  padding: 0 10px !important;
-  border: 1px solid var(--k-border) !important;
-  border-radius: 8px !important;
-  background: var(--k-surface) !important;
-  transition: border-color 0.15s ease !important;
-}
-
-:root[data-look="v2"] :is(.kcamp-search, .kinput, .ksearch):focus-within {
-  border-color: rgba(0, 0, 0, 0.28) !important;
-  box-shadow: none !important;
-}
 
 :root[data-look="v2"] .search {
   border: 1px solid var(--k-border) !important;
@@ -24215,74 +23321,12 @@ a.btn:focus-visible {
   color: var(--k-text) !important;
 }
 
-:root[data-look="v2"] .kcamp-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px !important;
-  padding: 0 12px !important;
-  border: 0 !important;
-  border-radius: 8px !important;
-  background: var(--k-text) !important;
-  color: var(--k-bg) !important;
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  cursor: pointer;
-}
-
-:root[data-look="v2"] .kcamp-add .line-ic {
-  width: 16px;
-  height: 16px;
-}
-
-:root[data-look="v2"] .kcamp-tools,
-:root[data-look="v2"] .kcamp-bar {
-  gap: 8px !important;
-}
-
-:root[data-look="v2"] .kcamp-card {
-  background: var(--k-surface) !important;
-  border: 1px solid var(--k-border) !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-}
-
-:root[data-look="v2"] .kcamp-logo {
-  border-radius: 8px !important;
-}
-
-:root[data-look="v2"] .kcamp-logo.good {
-  background: var(--k-hover) !important;
-  color: var(--k-success) !important;
-}
-
-:root[data-look="v2"] .kcamp-logo.maybe {
-  background: var(--k-hover) !important;
-  color: var(--k-warning) !important;
-}
-
-:root[data-look="v2"] .kcamp-logo.no {
-  background: var(--k-hover) !important;
-  color: var(--k-danger) !important;
-}
-
-:root[data-look="v2"] .kcamp-logo.muted {
-  background: var(--k-hover) !important;
-  color: var(--k-muted) !important;
-}
-
-:root[data-look="v2"] .kcamp-bar,
-:root[data-look="v2"] .kcamp-progress {
-  background: var(--k-hover) !important;
-}
-
 :root[data-look="v2"] .kd-pill,
 :root[data-look="v2"] .kd-chip {
   box-shadow: none !important;
 }
 
 :root[data-look="v2"] .kd-empty,
-:root[data-look="v2"] .kcamp-empty,
 :root[data-look="v2"] .kd-grid .empty {
   background: transparent !important;
   border: 0 !important;
@@ -24297,179 +23341,6 @@ a.btn:focus-visible {
 }
 
 /* Clean Campaign Cards styling (redesigned, no extra beige banners or clunky lines) */
-:root[data-look="v2"] .kcamp-card {
-  padding: 16px 18px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  border-radius: 12px !important;
-  background: var(--k-surface, #ffffff) !important;
-  box-shadow: none !important;
-  transition: border-color 0.18s ease, transform 0.18s ease !important;
-}
-
-:root[data-look="v2"] .kcamp-card:hover {
-  border-color: rgba(0, 0, 0, 0.16) !important;
-}
-
-:root[data-look="v2"] .kcamp-top {
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-}
-
-:root[data-look="v2"] .kcamp-logo {
-  width: 38px !important;
-  height: 38px !important;
-  border-radius: 10px !important;
-  display: grid !important;
-  place-items: center !important;
-  flex: none !important;
-}
-
-:root[data-look="v2"] .kcamp-name {
-  border: 0 !important;
-  background: none !important;
-  padding: 0 !important;
-  text-align: left !important;
-  flex: 1 1 auto !important;
-  cursor: pointer !important;
-  min-width: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-}
-
-:root[data-look="v2"] .kcamp-name b {
-  display: block !important;
-  font-size: 14.5px !important;
-  font-weight: 600 !important;
-  color: var(--k-text, #111827) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-
-:root[data-look="v2"] .kcamp-name small {
-  display: block !important;
-  font-size: 12.5px !important;
-  color: var(--k-muted, #8A8A8A) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  margin-top: 1px !important;
-}
-
-:root[data-look="v2"] .kcamp-more {
-  width: 28px !important;
-  height: 28px !important;
-  display: grid !important;
-  place-items: center !important;
-  border: 0 !important;
-  background: transparent !important;
-  color: var(--k-muted, #8A8A8A) !important;
-  cursor: pointer !important;
-  border-radius: 6px !important;
-}
-
-:root[data-look="v2"] .kcamp-desc {
-  margin: 0 !important;
-  font-size: 13px !important;
-  color: var(--k-muted, #8A8A8A) !important;
-  line-height: 1.4 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-
-:root[data-look="v2"] .kcamp-clean-bar {
-  width: 100% !important;
-  height: 4px !important;
-  background: #f1f3f5 !important;
-  border-radius: 999px !important;
-  overflow: hidden !important;
-  margin: 2px 0 !important;
-}
-
-:root[data-look="v2"] .kcamp-clean-bar-fill {
-  height: 100% !important;
-  background: var(--k-accent, #3B82F6) !important;
-  border-radius: 999px !important;
-  transition: width 0.3s ease !important;
-}
-
-:root[data-look="v2"] .kcamp-foot {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  margin-top: 2px !important;
-}
-
-:root[data-look="v2"] .kcamp-chip,
-.kcamp-chip {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding: 0 !important;
-  border-radius: 0 !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  color: var(--k-text, #111827) !important;
-}
-
-:root[data-look="v2"] .kcamp-chip.good,
-:root[data-look="v2"] .kcamp-chip.running,
-:root[data-look="v2"] .kcamp-chip.draft,
-:root[data-look="v2"] .kcamp-chip.paused,
-:root[data-look="v2"] .kcamp-chip.stopped,
-:root[data-look="v2"] .kcamp-chip.no,
-:root[data-look="v2"] .kcamp-chip.muted {
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-}
-
-:root[data-look="v2"] .kcamp-status-dot,
-.kcamp-status-dot {
-  width: 6.5px !important;
-  height: 6.5px !important;
-  border-radius: 50% !important;
-  flex: none !important;
-  display: inline-block !important;
-}
-
-:root[data-look="v2"] .kcamp-chip.good .kcamp-status-dot,
-:root[data-look="v2"] .kcamp-chip.running .kcamp-status-dot {
-  background: var(--k-success, #16A34A) !important;
-}
-
-:root[data-look="v2"] .kcamp-chip.draft .kcamp-status-dot,
-:root[data-look="v2"] .kcamp-chip.paused .kcamp-status-dot {
-  background: var(--k-warning, #D97706) !important;
-}
-
-:root[data-look="v2"] .kcamp-chip.stopped .kcamp-status-dot,
-:root[data-look="v2"] .kcamp-chip.no .kcamp-status-dot {
-  background: var(--k-danger, #DC2626) !important;
-}
-
-:root[data-look="v2"] .kcamp-chip.muted .kcamp-status-dot {
-  background: var(--k-muted, #8A8A8A) !important;
-}
-
-:root[data-look="v2"] .kcamp-nums {
-  font-size: 12.5px !important;
-  color: var(--k-muted, #8A8A8A) !important;
-}
-
-:root[data-look="v2"] .kcamp-nums b {
-  color: var(--k-text, #111827) !important;
-  font-weight: 600 !important;
-}
 
 /* List items clean one-line text (no 2-3 line wrapping) */
 :root[data-look="v2"] .leads td.tk-what,
@@ -24509,8 +23380,6 @@ a.btn:focus-visible {
 .knav-ic svg,
 svg.line-ic,
 .biz-soc a svg,
-.kcamp-logo svg,
-.kcamp-more .line-ic,
 .mark,
 .kd-iconbtn .line-ic,
 .kinput-btn .line-ic,
@@ -24530,8 +23399,6 @@ a:hover .line-ic,
 .btn:hover .line-ic,
 .kinput-btn:hover .line-ic,
 .biz-soc a:hover svg,
-.kcamp-card:hover .kcamp-logo svg,
-.kcamp-more:hover .line-ic,
 .klead-card:hover .line-ic,
 .klead-more-btn:hover .line-ic,
 .ask-fab:hover .line-ic,
@@ -24648,108 +23515,8 @@ a:hover .line-ic,
 /* ======================================================================
    CALM MONO, part 4 (T0.9): campaign tabs + logos plain like the rest.
    ====================================================================== */
-:root[data-look="v2"] .kcamp-tabs [role="tablist"] {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  background: var(--k-hover);
-  border: 1px solid var(--k-border) !important;
-  border-radius: 9999px !important;
-  border-bottom: 1px solid var(--k-border) !important;
-}
-
-:root[data-look="v2"] .kcamp-tabs [role="tab"] {
-  color: var(--k-muted);
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  height: 32px !important;
-  padding: 0 16px !important;
-  border: 0 !important;
-  border-radius: 9999px !important;
-  border-bottom: 0 !important;
-  background: transparent;
-  box-shadow: none !important;
-}
-
-:root[data-look="v2"] .kcamp-tabs [role="tab"] i {
-  background: var(--k-surface) !important;
-  color: var(--k-muted) !important;
-  font-size: 11px !important;
-  padding: 1px 6px !important;
-  border-radius: 9999px !important;
-}
-
-:root[data-look="v2"] .kcamp-tabs [role="tab"].on {
-  color: var(--k-text) !important;
-  background: var(--k-surface) !important;
-  border: 1px solid var(--k-border) !important;
-  border-bottom: 1px solid var(--k-border) !important;
-  border-radius: 9999px !important;
-  font-weight: 600 !important;
-}
-
-:root[data-look="v2"] .kcamp-tabs [role="tab"].on i {
-  color: var(--k-text) !important;
-}
-
-:root[data-look="v2"] .kcamp-logo {
-  width: 40px !important;
-  height: 40px !important;
-  border-radius: 10px !important;
-  background: transparent !important;
-  border: 1px solid var(--k-border) !important;
-  color: var(--k-text) !important;
-}
-
-:root[data-look="v2"] .kcamp-logo .line-ic {
-  width: 20px !important;
-  height: 20px !important;
-}
-
-:root[data-look="v2"] .kcamp-logo.good {
-  color: var(--k-success) !important;
-}
-
-:root[data-look="v2"] .kcamp-logo.maybe {
-  color: var(--k-warning) !important;
-}
-
-:root[data-look="v2"] .kcamp-logo.no {
-  color: var(--k-danger) !important;
-}
-
-:root[data-look="v2"] .kcamp-logo.muted {
-  color: var(--k-muted) !important;
-}
-
-:root[data-look="v2"] .kcamp-views button {
-  width: 32px !important;
-  height: 32px !important;
-  border-radius: 9999px !important;
-  background: transparent !important;
-  color: var(--k-muted) !important;
-}
-
-:root[data-look="v2"] .kcamp-views button.on {
-  background: var(--k-surface) !important;
-  color: var(--k-text) !important;
-  border: 1px solid var(--k-border);
-}
-
-:root[data-look="v2"] .kcamp-views .line-ic {
-  width: 16px !important;
-  height: 16px !important;
-}
 
 /* kcamp-prog progress bar lines */
-:root[data-look="v2"] .kcamp-prog {
-  background: var(--k-border) !important;
-}
-
-:root[data-look="v2"] .kcamp-prog>div {
-  background: var(--k-accent) !important;
-}
 
 /* ======================================================================
    Modern 2-Card Inbox Layout (matching user reference UI)
@@ -26925,7 +25692,6 @@ body:has(.rp-page) .ask-fab {
 :root[data-theme="light"] .table-card,
 :root[data-theme="light"] .join-card,
 :root[data-theme="light"] .prof-form,
-:root[data-theme="light"] .kcamp-card,
 :root[data-theme="light"] .pipe-card,
 :root[data-theme="light"] .pipe-col,
 :root[data-theme="light"] .klead-card,
@@ -26998,7 +25764,6 @@ body:has(.rp-page) .ask-fab {
 :root[data-theme="dark"] .table-card,
 :root[data-theme="dark"] .join-card,
 :root[data-theme="dark"] .prof-form,
-:root[data-theme="dark"] .kcamp-card,
 :root[data-theme="dark"] .pipe-card,
 :root[data-theme="dark"] .klead-card,
 :root[data-theme="dark"] .metric,
@@ -27047,7 +25812,6 @@ body:has(.rp-page) .ask-fab {
 }
 
 :root[data-theme="dark"] .search,
-:root[data-theme="dark"] .kcamp-search,
 :root[data-theme="dark"] .kinput,
 :root[data-theme="dark"] .kside-search,
 :root[data-theme="dark"] .kinbox-search-wrap,
@@ -27122,14 +25886,12 @@ body:has(.rp-page) .ask-fab {
   background: #222222 !important;
 }
 
-
 /* ==========================================================================
    UNIVERSAL: Clean Single Outer Outlines across all pages & themes
    Rule: ONLY the outer container/pill/capsule has an outline/border.
    Zero inner borders, strokes, rectangles, circles or boxes inside any wrapper.
    ========================================================================== */
 .search input,
-.kcamp-search input,
 .kinbox-search-wrap input,
 .kinput input,
 .kside-search input,
@@ -27144,7 +25906,6 @@ body:has(.rp-page) .ask-fab {
 [class*="-pill"] select,
 [class*="-pill"] input,
 :root[data-look="v2"] .search input,
-:root[data-look="v2"] .kcamp-search input,
 :root[data-look="v2"] .kinbox-search-wrap input,
 :root[data-look="v2"] .kinput input,
 :root[data-look="v2"] .kside-search input,
@@ -27154,7 +25915,6 @@ body:has(.rp-page) .ask-fab {
 :root[data-look="v2"] .kinbox-snooze-select,
 :root[data-look="v2"] .kinbox-snooze-pill select,
 :root[data-theme="light"] .search input,
-:root[data-theme="light"] .kcamp-search input,
 :root[data-theme="light"] .kinbox-search-wrap input,
 :root[data-theme="light"] .kinput input,
 :root[data-theme="light"] .kside-search input,
@@ -27164,7 +25924,6 @@ body:has(.rp-page) .ask-fab {
 :root[data-theme="light"] .kinbox-snooze-select,
 :root[data-theme="light"] .kinbox-snooze-pill select,
 :root[data-theme="dark"] .search input,
-:root[data-theme="dark"] .kcamp-search input,
 :root[data-theme="dark"] .kinbox-search-wrap input,
 :root[data-theme="dark"] .kinput input,
 :root[data-theme="dark"] .kside-search input,
@@ -27186,8 +25945,6 @@ body:has(.rp-page) .ask-fab {
 /* Ensure focus states never introduce inner outlines or borders */
 .search input:focus,
 .search input:focus-visible,
-.kcamp-search input:focus,
-.kcamp-search input:focus-visible,
 .kinbox-search-wrap input:focus,
 .kinbox-search-wrap input:focus-visible,
 .kinput input:focus,
@@ -27213,19 +25970,16 @@ body:has(.rp-page) .ask-fab {
 [class*="-pill"] input:focus,
 [class*="-pill"] input:focus-visible,
 :root[data-look="v2"] .search input:focus,
-:root[data-look="v2"] .kcamp-search input:focus,
 :root[data-look="v2"] .kinbox-search-wrap input:focus,
 :root[data-look="v2"] .kinput input:focus,
 :root[data-look="v2"] .kside-search input:focus,
 :root[data-look="v2"] .kinbox-snooze-select:focus,
 :root[data-theme="light"] .search input:focus,
-:root[data-theme="light"] .kcamp-search input:focus,
 :root[data-theme="light"] .kinbox-search-wrap input:focus,
 :root[data-theme="light"] .kinput input:focus,
 :root[data-theme="light"] .kside-search input:focus,
 :root[data-theme="light"] .kinbox-snooze-select:focus,
 :root[data-theme="dark"] .search input:focus,
-:root[data-theme="dark"] .kcamp-search input:focus,
 :root[data-theme="dark"] .kinbox-search-wrap input:focus,
 :root[data-theme="dark"] .kinput input:focus,
 :root[data-theme="dark"] .kside-search input:focus,
@@ -27315,14 +26069,12 @@ select:not(.kinbox-snooze-select):not(.search select) {
 .camp-tabs.seg,
 .acct-tabs.seg,
 .ktabs,
-.kcamp-tabs [role="tablist"],
 .int-tabs,
 .br-filters,
 .kinbox-tabs,
 :root[data-look="v2"] .seg,
 :root[data-look="v2"] .acct-bar .seg,
 :root[data-look="v2"] .ktabs,
-:root[data-look="v2"] .kcamp-tabs [role="tablist"],
 :root[data-look="v2"] .int-tabs,
 :root[data-look="v2"] .br-filters,
 :root[data-look="v2"] .seg:not([role="tablist"]),
@@ -27330,12 +26082,10 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-look="v2"] .acct-bar .seg:not([role="tablist"]),
 :root[data-theme="light"] .seg,
 :root[data-theme="light"] .ktabs,
-:root[data-theme="light"] .kcamp-tabs [role="tablist"],
 :root[data-theme="light"] .int-tabs,
 :root[data-theme="light"] .br-filters,
 :root[data-theme="dark"] .seg,
 :root[data-theme="dark"] .ktabs,
-:root[data-theme="dark"] .kcamp-tabs [role="tablist"],
 :root[data-theme="dark"] .int-tabs,
 :root[data-theme="dark"] .br-filters {
   display: inline-flex !important;
@@ -27358,8 +26108,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 }
 
 /* Remove horizontal dividing lines under tab containers */
-.kcamp-tabs,
-:root[data-look="v2"] .kcamp-tabs,
+
 .acct-bar,
 :root[data-look="v2"] .acct-bar {
   border-bottom: 0 !important;
@@ -27372,24 +26121,20 @@ select:not(.kinbox-snooze-select):not(.search select) {
 .camp-tabs.seg button,
 .acct-tabs.seg button,
 .ktabs button,
-.kcamp-tabs [role="tab"],
 .int-tabs button,
 .br-filters button,
 .kinbox-tabs button,
 :root[data-look="v2"] .seg button,
 :root[data-look="v2"] .acct-bar .seg button,
 :root[data-look="v2"] .ktabs button,
-:root[data-look="v2"] .kcamp-tabs [role="tab"],
 :root[data-look="v2"] .int-tabs button,
 :root[data-look="v2"] .br-filters button,
 :root[data-look="v2"] .seg:not([role="tablist"]) button,
 :root[data-look="v2"] .seg[role="tablist"] button,
 :root[data-theme="light"] .seg button,
 :root[data-theme="light"] .ktabs button,
-:root[data-theme="light"] .kcamp-tabs [role="tab"],
 :root[data-theme="dark"] .seg button,
-:root[data-theme="dark"] .ktabs button,
-:root[data-theme="dark"] .kcamp-tabs [role="tab"] {
+:root[data-theme="dark"] .ktabs button {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -27421,13 +26166,11 @@ select:not(.kinbox-snooze-select):not(.search select) {
 .camp-tabs.seg button:hover:not(.on):not([aria-selected="true"]),
 .acct-tabs.seg button:hover:not(.on):not([aria-selected="true"]),
 .ktabs button:hover:not(.on):not([aria-selected="true"]),
-.kcamp-tabs [role="tab"]:hover:not(.on):not([aria-selected="true"]),
 .int-tabs button:hover:not(.on):not([aria-selected="true"]),
 .br-filters button:hover:not(.on):not([aria-selected="true"]),
 .kinbox-tabs button:hover:not(.on):not([aria-selected="true"]),
 :root[data-look="v2"] .seg button:hover:not(.on):not([aria-selected="true"]),
 :root[data-look="v2"] .ktabs button:hover:not(.on):not([aria-selected="true"]),
-:root[data-look="v2"] .kcamp-tabs [role="tab"]:hover:not(.on):not([aria-selected="true"]),
 :root[data-theme="light"] .seg button:hover:not(.on):not([aria-selected="true"]) {
   color: #0F172A !important;
   background: rgba(255, 255, 255, 0.45) !important;
@@ -27445,8 +26188,6 @@ select:not(.kinbox-snooze-select):not(.search select) {
 .acct-tabs.seg button[aria-selected="true"],
 .ktabs button.on,
 .ktabs button[aria-selected="true"],
-.kcamp-tabs [role="tab"].on,
-.kcamp-tabs [role="tab"][aria-selected="true"],
 .int-tabs button.on,
 .int-tabs button[aria-selected="true"],
 .br-filters button.on,
@@ -27458,13 +26199,10 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-look="v2"] .acct-bar .seg button.on,
 :root[data-look="v2"] .ktabs button.on,
 :root[data-look="v2"] .ktabs button[aria-selected="true"],
-:root[data-look="v2"] .kcamp-tabs [role="tab"].on,
-:root[data-look="v2"] .kcamp-tabs [role="tab"][aria-selected="true"],
 :root[data-look="v2"] .seg:not([role="tablist"]) button.on,
 :root[data-look="v2"] .seg[role="tablist"] button.on,
 :root[data-theme="light"] .seg button.on,
-:root[data-theme="light"] .ktabs button.on,
-:root[data-theme="light"] .kcamp-tabs [role="tab"].on {
+:root[data-theme="light"] .ktabs button.on {
   background: #FFFFFF !important;
   color: #0F172A !important;
   font-weight: 600 !important;
@@ -27479,14 +26217,11 @@ select:not(.kinbox-snooze-select):not(.search select) {
 .seg button i,
 .ktabs button small,
 .ktabs button i,
-.kcamp-tabs [role="tab"] small,
-.kcamp-tabs [role="tab"] i,
 .int-tabs button small,
 .int-tabs button i,
 .br-filters button small,
 .br-filters button i,
-:root[data-look="v2"] .ktabs button small,
-:root[data-look="v2"] .kcamp-tabs [role="tab"] i {
+:root[data-look="v2"] .ktabs button small {
   font-style: normal !important;
   font-size: 11.5px !important;
   font-weight: 500 !important;
@@ -27502,10 +26237,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 .seg button.on i,
 .ktabs button.on small,
 .ktabs button.on i,
-.kcamp-tabs [role="tab"].on small,
-.kcamp-tabs [role="tab"].on i,
-:root[data-look="v2"] .ktabs button.on small,
-:root[data-look="v2"] .kcamp-tabs [role="tab"].on i {
+:root[data-look="v2"] .ktabs button.on small {
   color: #0F172A !important;
   font-weight: 600 !important;
 }
@@ -27517,12 +26249,9 @@ select:not(.kinbox-snooze-select):not(.search select) {
 .acct-bar .seg button.on::after,
 .ktabs button::after,
 .ktabs button.on::after,
-.kcamp-tabs [role="tab"]::after,
-.kcamp-tabs [role="tab"].on::after,
 .int-tabs button::after,
 .int-tabs button.on::after,
 :root[data-look="v2"] .ktabs button.on::after,
-:root[data-look="v2"] .kcamp-tabs [role="tab"].on::after,
 :root[data-look="v2"] .acct-bar .seg button.on::after,
 :root[data-look="v2"] .seg[role="tablist"] button.on::after {
   display: none !important;
@@ -27543,7 +26272,6 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="dark"] .camp-tabs.seg,
 :root[data-theme="dark"] .acct-tabs.seg,
 :root[data-theme="dark"] .ktabs,
-:root[data-theme="dark"] .kcamp-tabs [role="tablist"],
 :root[data-theme="dark"] .int-tabs,
 :root[data-theme="dark"] .br-filters,
 :root[data-theme="dark"] .kinbox-tabs {
@@ -27559,7 +26287,6 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="dark"] .camp-tabs.seg button,
 :root[data-theme="dark"] .acct-tabs.seg button,
 :root[data-theme="dark"] .ktabs button,
-:root[data-theme="dark"] .kcamp-tabs [role="tab"],
 :root[data-theme="dark"] .int-tabs button,
 :root[data-theme="dark"] .br-filters button,
 :root[data-theme="dark"] .kinbox-tabs button {
@@ -27574,7 +26301,6 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="dark"] .camp-tabs.seg button:hover:not(.on):not([aria-selected="true"]),
 :root[data-theme="dark"] .acct-tabs.seg button:hover:not(.on):not([aria-selected="true"]),
 :root[data-theme="dark"] .ktabs button:hover:not(.on):not([aria-selected="true"]),
-:root[data-theme="dark"] .kcamp-tabs [role="tab"]:hover:not(.on):not([aria-selected="true"]),
 :root[data-theme="dark"] .int-tabs button:hover:not(.on):not([aria-selected="true"]),
 :root[data-theme="dark"] .br-filters button:hover:not(.on):not([aria-selected="true"]),
 :root[data-theme="dark"] .kinbox-tabs button:hover:not(.on):not([aria-selected="true"]) {
@@ -27594,8 +26320,6 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="dark"] .acct-tabs.seg button.on,
 :root[data-theme="dark"] .ktabs button.on,
 :root[data-theme="dark"] .ktabs button[aria-selected="true"],
-:root[data-theme="dark"] .kcamp-tabs [role="tab"].on,
-:root[data-theme="dark"] .kcamp-tabs [role="tab"][aria-selected="true"],
 :root[data-theme="dark"] .int-tabs button.on,
 :root[data-theme="dark"] .int-tabs button[aria-selected="true"],
 :root[data-theme="dark"] .br-filters button.on,
@@ -27618,9 +26342,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="dark"] .owner-tabs button.on small,
 :root[data-theme="dark"] .owner-tabs button.on i,
 :root[data-theme="dark"] .ktabs button.on small,
-:root[data-theme="dark"] .ktabs button.on i,
-:root[data-theme="dark"] .kcamp-tabs [role="tab"].on small,
-:root[data-theme="dark"] .kcamp-tabs [role="tab"].on i {
+:root[data-theme="dark"] .ktabs button.on i {
   color: #FFFFFF !important;
 }
 
@@ -27692,7 +26414,6 @@ select:not(.kinbox-snooze-select):not(.search select) {
 .home-card,
 .join-card,
 .dr-block,
-.kcamp-card,
 .metric,
 .pipe-col,
 .pipe-card,
@@ -27714,7 +26435,6 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-look="v2"] .home-card,
 :root[data-look="v2"] .join-card,
 :root[data-look="v2"] .dr-block,
-:root[data-look="v2"] .kcamp-card,
 :root[data-look="v2"] .metric,
 :root[data-look="v2"] .pipe-col,
 :root[data-look="v2"] .pipe-card,
@@ -27726,13 +26446,11 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="light"] .kcard,
 :root[data-theme="light"] .table-card,
 :root[data-theme="light"] .metric,
-:root[data-theme="light"] .kcamp-card,
 :root[data-theme="light"] .pipe-card,
 :root[data-theme="light"] .klead-card,
 :root[data-theme="dark"] .kcard,
 :root[data-theme="dark"] .table-card,
 :root[data-theme="dark"] .metric,
-:root[data-theme="dark"] .kcamp-card,
 :root[data-theme="dark"] .pipe-card,
 :root[data-theme="dark"] .klead-card {
   box-shadow: none !important;
@@ -27742,14 +26460,12 @@ select:not(.kinbox-snooze-select):not(.search select) {
 .kcard:hover,
 .table-card:hover,
 .metric:hover,
-.kcamp-card:hover,
 .pipe-card:hover,
 .klead-card:hover,
 .feature:hover,
 :root[data-look="v2"] .kcard:hover,
 :root[data-look="v2"] .table-card:hover,
 :root[data-look="v2"] .metric:hover,
-:root[data-look="v2"] .kcamp-card:hover,
 :root[data-look="v2"] .pipe-card:hover,
 :root[data-look="v2"] .klead-card:hover {
   box-shadow: none !important;
@@ -28362,7 +27078,6 @@ table.leads .biz-soc a:hover,
 /* 3. Universal Rounded Capsule Search Bars (Full Website) */
 .kinput,
 .search,
-.kcamp-search,
 .kinbox-search-wrap,
 .kside-search,
 .ai-search,
@@ -28373,20 +27088,17 @@ table.leads .biz-soc a:hover,
 form[role="search"],
 :root[data-look="v2"] .kinput,
 :root[data-look="v2"] .search,
-:root[data-look="v2"] .kcamp-search,
 :root[data-look="v2"] .kinbox-search-wrap,
 :root[data-look="v2"] .kside-search,
 :root[data-look="v2"] .ai-search,
 :root[data-look="v2"] .app-top .ai-search,
 :root[data-theme="light"] .kinput,
 :root[data-theme="light"] .search,
-:root[data-theme="light"] .kcamp-search,
 :root[data-theme="light"] .kinbox-search-wrap,
 :root[data-theme="light"] .kside-search,
 :root[data-theme="light"] .ai-search,
 :root[data-theme="dark"] .kinput,
 :root[data-theme="dark"] .search,
-:root[data-theme="dark"] .kcamp-search,
 :root[data-theme="dark"] .kinbox-search-wrap,
 :root[data-theme="dark"] .kside-search,
 :root[data-theme="dark"] .ai-search {
@@ -28428,257 +27140,10 @@ form[role="search"],
    ========================================================================== */
 
 /* Container */
-.kpd-redesign {
-  display: flex !important;
-  width: 100% !important;
-  min-height: calc(100vh - 58px) !important;
-  background: #F8FAFC !important;
-  align-items: stretch !important;
-  box-sizing: border-box !important;
-}
-
-:root[data-theme="dark"] .kpd-redesign {
-  background: #161616 !important;
-}
 
 /* 1. Left Rail (Campaign Switcher) */
-.kpd-left-rail {
-  width: 280px !important;
-  min-width: 280px !important;
-  max-width: 280px !important;
-  background: #F8FAFC !important;
-  border-right: 1px solid #E2E8F0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  box-sizing: border-box !important;
-}
-
-:root[data-theme="dark"] .kpd-left-rail {
-  background: #161616 !important;
-  border-right-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-.kpd-rail-head {
-  padding: 16px !important;
-  border-bottom: 1px solid #E2E8F0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-  background: #FFFFFF !important;
-}
-
-:root[data-theme="dark"] .kpd-rail-head {
-  background: #161616 !important;
-  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-.kpd-rail-title-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-}
-
-.kpd-rail-heading {
-  font-size: 15px !important;
-  font-weight: 700 !important;
-  color: #0F172A !important;
-  letter-spacing: -0.01em !important;
-}
-
-:root[data-theme="dark"] .kpd-rail-heading {
-  color: #FAFAFA !important;
-}
-
-.kpd-rail-count {
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  color: #64748B !important;
-  background: #F1F5F9 !important;
-  padding: 2px 8px !important;
-  border-radius: 9999px !important;
-}
-
-:root[data-theme="dark"] .kpd-rail-count {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #94A3B8 !important;
-}
-
-.kpd-rail-search {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  background: #F8FAFC !important;
-  border: 1px solid #E2E8F0 !important;
-  border-radius: 9999px !important;
-  padding: 0 12px !important;
-  height: 34px !important;
-  color: #64748B !important;
-}
-
-:root[data-theme="dark"] .kpd-rail-search {
-  background: rgba(255, 255, 255, 0.04) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-  color: #94A3B8 !important;
-}
-
-.kpd-rail-search input,
-:root[data-look="v2"] .kpd-rail-search input,
-:root[data-theme="light"] .kpd-rail-search input,
-:root[data-theme="dark"] .kpd-rail-search input {
-  border: 0 !important;
-  border-width: 0 !important;
-  border-style: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  border-radius: 0 !important;
-  font-size: 13px !important;
-  width: 100% !important;
-  color: inherit !important;
-  padding: 0 !important;
-  height: 100% !important;
-  -webkit-appearance: none !important;
-}
-
-.kpd-rail-list {
-  padding: 12px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-  overflow-y: auto !important;
-  flex: 1 !important;
-}
-
-button.kpd-rail-item,
-.kpd-left-rail button.kpd-rail-item,
-:root[data-look="v2"] .kpd-left-rail button.kpd-rail-item,
-:root[data-theme="light"] .kpd-left-rail button.kpd-rail-item,
-:root[data-theme="dark"] .kpd-left-rail button.kpd-rail-item {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: flex-start !important;
-  text-align: left !important;
-  gap: 4px !important;
-  padding: 12px 14px !important;
-  border-radius: 10px !important;
-  border: 1px solid #E7E7E7 !important;
-  background: #FFFFFF !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
-  cursor: pointer !important;
-  transition: all 0.15s ease !important;
-  position: relative !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-  overflow: hidden !important;
-}
-
-:root[data-theme="dark"] .kpd-left-rail button.kpd-rail-item {
-  background: #181818 !important;
-  border-color: rgba(255, 255, 255, 0.07) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2) !important;
-}
-
-.kpd-left-rail button.kpd-rail-item:hover {
-  border-color: rgba(99, 102, 241, 0.4) !important;
-  background: #FFFFFF !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06) !important;
-}
-
-:root[data-theme="dark"] .kpd-left-rail button.kpd-rail-item:hover {
-  background: #202020 !important;
-  border-color: rgba(99, 102, 241, 0.4) !important;
-}
-
-.kpd-left-rail button.kpd-rail-item.active {
-  border-color: #6366F1 !important;
-  background: #FFFFFF !important;
-  box-shadow: 0 0 0 1px #6366F1, 0 2px 8px rgba(99, 102, 241, 0.12) !important;
-}
-
-:root[data-theme="dark"] .kpd-left-rail button.kpd-rail-item.active {
-  background: #222222 !important;
-  border-color: #818CF8 !important;
-  box-shadow: 0 0 0 1px #818CF8, 0 2px 8px rgba(99, 102, 241, 0.25) !important;
-}
-
-.kpd-rail-item-top {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  gap: 8px !important;
-  box-sizing: border-box !important;
-}
-
-.kpd-rail-item-name {
-  font-size: 13.5px !important;
-  font-weight: 600 !important;
-  color: #0F172A !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  flex: 1 !important;
-  min-width: 0 !important;
-  text-align: left !important;
-}
-
-:root[data-theme="dark"] .kpd-rail-item-name {
-  color: #FAFAFA !important;
-}
-
-.kpd-rail-status-pill {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 5px !important;
-  font-size: 11.5px !important;
-  font-weight: 500 !important;
-  color: #64748B !important;
-}
-
-:root[data-theme="dark"] .kpd-rail-status-pill {
-  color: #94A3B8 !important;
-}
-
-.kpd-status-dot {
-  width: 6.5px !important;
-  height: 6.5px !important;
-  border-radius: 50% !important;
-  flex-shrink: 0 !important;
-}
-
-.kpd-rail-item-sub {
-  font-size: 12px !important;
-  color: #64748B !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-
-:root[data-theme="dark"] .kpd-rail-item-sub {
-  color: #94A3B8 !important;
-}
-
-.kpd-rail-item-foot {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  font-size: 11.5px !important;
-  color: #94A3B8 !important;
-  font-variant-numeric: tabular-nums !important;
-}
 
 /* 2. Center Workspace */
-.kpd-center-workspace {
-  flex: 1 !important;
-  min-width: 0 !important;
-  padding: 28px 36px !important;
-  overflow-y: auto !important;
-  box-sizing: border-box !important;
-}
 
 .kpd-main {
   padding: 0 !important;
@@ -28753,32 +27218,6 @@ button.kpd-rail-item,
 
 :root[data-theme="dark"] .kpd-campaign-title {
   color: #FAFAFA !important;
-}
-
-.kpd-status-badge {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding: 3px 10px !important;
-  border-radius: 9999px !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  background: rgba(16, 185, 129, 0.08) !important;
-  border: 1px solid rgba(16, 185, 129, 0.2) !important;
-  color: #059669 !important;
-}
-
-:root[data-theme="dark"] .kpd-status-badge {
-  background: rgba(16, 185, 129, 0.14) !important;
-  border-color: rgba(16, 185, 129, 0.3) !important;
-  color: #34D399 !important;
-}
-
-.kpd-status-dot-pulse {
-  width: 7px !important;
-  height: 7px !important;
-  border-radius: 50% !important;
-  flex-shrink: 0 !important;
 }
 
 .kpd-meta-chips {
@@ -29005,183 +27444,6 @@ button.kpd-rail-item,
 }
 
 /* 3. Right Column: Sleek Inspector Panel */
-.kpd-right-inspector {
-  width: 300px !important;
-  min-width: 300px !important;
-  max-width: 300px !important;
-  background: #FFFFFF !important;
-  border-left: 1px solid #E2E8F0 !important;
-  padding: 24px 20px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 24px !important;
-  box-sizing: border-box !important;
-  overflow-y: auto !important;
-}
-
-:root[data-theme="dark"] .kpd-right-inspector {
-  background: #161616 !important;
-  border-left-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-.kpd-insp-section {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-}
-
-.kpd-insp-heading {
-  font-size: 11.5px !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
-  color: #94A3B8 !important;
-  margin: 0 !important;
-}
-
-:root[data-theme="dark"] .kpd-insp-heading {
-  color: #64748B !important;
-}
-
-.kpd-insp-status-card {
-  background: #F8FAFC !important;
-  border: 1px solid #E2E8F0 !important;
-  border-radius: 12px !important;
-  padding: 14px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 6px !important;
-}
-
-:root[data-theme="dark"] .kpd-insp-status-card {
-  background: #1A1A1A !important;
-  border-color: rgba(255, 255, 255, 0.06) !important;
-}
-
-.kpd-insp-status-now {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-}
-
-.kpd-status-dot-lg {
-  width: 9px !important;
-  height: 9px !important;
-  border-radius: 50% !important;
-}
-
-.kpd-insp-status-title {
-  font-size: 13.5px !important;
-  font-weight: 600 !important;
-  color: #0F172A !important;
-}
-
-:root[data-theme="dark"] .kpd-insp-status-title {
-  color: #FAFAFA !important;
-}
-
-.kpd-insp-status-desc {
-  font-size: 12px !important;
-  color: #64748B !important;
-  margin: 0 !important;
-  line-height: 1.4 !important;
-}
-
-:root[data-theme="dark"] .kpd-insp-status-desc {
-  color: #94A3B8 !important;
-}
-
-.kpd-insp-box-list {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-}
-
-.kpd-insp-box-card {
-  display: flex !important;
-  align-items: center !important;
-  gap: 10px !important;
-  padding: 10px 12px !important;
-  border: 1px solid #E2E8F0 !important;
-  border-radius: 10px !important;
-  background: #F8FAFC !important;
-}
-
-:root[data-theme="dark"] .kpd-insp-box-card {
-  background: #1A1A1A !important;
-  border-color: rgba(255, 255, 255, 0.06) !important;
-}
-
-.kpd-insp-box-av {
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 50% !important;
-  background: #6366F1 !important;
-  color: #FFFFFF !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.kpd-insp-box-info {
-  display: flex !important;
-  flex-direction: column !important;
-  min-width: 0 !important;
-}
-
-.kpd-insp-box-email {
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  color: #0F172A !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
-
-:root[data-theme="dark"] .kpd-insp-box-email {
-  color: #FAFAFA !important;
-}
-
-.kpd-insp-box-sub {
-  font-size: 11.5px !important;
-  color: #64748B !important;
-}
-
-:root[data-theme="dark"] .kpd-insp-box-sub {
-  color: #94A3B8 !important;
-}
-
-.kpd-insp-meta-row {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  padding: 7px 0 !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04) !important;
-  font-size: 12.5px !important;
-}
-
-:root[data-theme="dark"] .kpd-insp-meta-row {
-  border-bottom-color: rgba(255, 255, 255, 0.06) !important;
-}
-
-.kpd-insp-meta-label {
-  color: #64748B !important;
-}
-
-:root[data-theme="dark"] .kpd-insp-meta-label {
-  color: #94A3B8 !important;
-}
-
-.kpd-insp-meta-val {
-  color: #0F172A !important;
-  font-weight: 600 !important;
-}
-
-:root[data-theme="dark"] .kpd-insp-meta-val {
-  color: #FAFAFA !important;
-}
 
 /* ==========================================================================
    UNIVERSAL DESIGN SYSTEM ENFORCEMENT & ANIMATION REMOVAL
@@ -29201,7 +27463,6 @@ button,
 .ksub,
 .as-send,
 .kc-send-pill-group,
-.kcamp-add,
 .int-tab,
 .rv-key,
 .line-ic,
@@ -29232,8 +27493,6 @@ button:active,
 .as-send:active,
 .kc-send-pill-group:hover,
 .kc-send-pill-group:active,
-.kcamp-add:hover,
-.kcamp-add:active,
 .int-tab:hover,
 .int-tab:active,
 .rv-key:hover,
@@ -29256,7 +27515,6 @@ button:active,
 button:not(.side-scrim):not(.u-side-scrim),
 .btn,
 .kbtn,
-.kcamp-add,
 .kmail-action-btn,
 .kd-iconbtn,
 .as-send,
@@ -29269,7 +27527,6 @@ input[type="submit"] {
 
 /* 3. Capsule Toggles System - zero bottom underlines and zero divider lines */
 .seg,
-.kcamp-tabs,
 .ktabs,
 .int-tabs,
 .br-filters,
@@ -29280,7 +27537,6 @@ input[type="submit"] {
 }
 
 .seg button,
-.kcamp-tabs button,
 .ktabs button,
 .int-tabs button,
 .br-filters button,
@@ -29296,7 +27552,6 @@ select,
 textarea,
 .search,
 .kinput,
-.kcamp-search,
 .kinbox-search-wrap,
 .ai-search {
   box-shadow: none !important;
@@ -29337,7 +27592,6 @@ h1, h2, h3, h4, h5, h6, p, span, a {
 time,
 .tabular,
 table td:has(time),
-.kcamp-stat-num,
 .kinbox-time,
 .kp-price {
   font-variant-numeric: tabular-nums !important;
@@ -30464,8 +28718,6 @@ a {
   color: var(--u-text);
 }
 
-
-
 /* List Group + Row */
 /* List Group & Rows (Section 0) */
 .u-list-group {
@@ -30484,7 +28736,6 @@ a {
   display: inline-flex !important;
   align-items: center !important;
 }
-
 
 /* Side Panel */
 .u-side-panel-overlay {
@@ -31504,7 +29755,7 @@ a {
 
 /* Touch targets & Typography constraints */
 @media (max-width: 767.98px) {
-  button:not(.kinput-btn):not(.klead-find-link):not(.klead-ap):not(.klead-more-btn),
+  button:not(.kinput-btn):not(.klead-find-link):not(.klead-ap):not(.klead-more-btn):not(.tip):not(.cp-ib),
   .btn,
   .u-btn,
   .u-side a,
@@ -31529,7 +29780,6 @@ a {
 .table-card,
 .tbl-wrap,
 .acct-table,
-.kcamp-table,
 .kd-table-wrap,
 .kd-tablewrap,
 .usage-scroll {
@@ -31537,8 +29787,6 @@ a {
   max-width: 100% !important;
   -webkit-overflow-scrolling: touch;
 }
-
-
 
 :root .ktabs,
 :root .seg[role="tablist"],
@@ -32142,14 +30390,220 @@ html:root body .rp-info textarea {
 }
 
 /* Campaigns list view (Affan, 3 Dec: no box in a box, no grey rounded rows): one flat table with thin lines. */
-html:root body .kcamp-listcard { background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
-html:root body .kcamp-listcard .kcamp-table { width: 100%; border-collapse: collapse; background: transparent; border: 0; border-radius: 0; }
-html:root body .kcamp-listcard .kcamp-table th {
-  text-align: left; font-size: 13px; font-weight: 500; color: var(--u-text-muted); padding: 10px 12px;
-  border-bottom: 1px solid var(--u-border); background: transparent;
+
+/* =====================================================================
+   CAMPAIGNS U3 (Affan, 3 Dec): flat and quiet, same language as Replies.
+   Status colours: Sending blue · Not started purple · Paused orange · Stopped red · Finished green.
+   No pill rows, no boxes inside boxes, no shadows. Light + dark only.
+   ===================================================================== */
+html:root body :is(.cp-page, .cp-detail) {
+  --cp-main: #111113; --cp-main-text: #ffffff;
+  --cp-blue: #007AFF; --cp-purple: #AF52DE; --cp-orange: #FF9500; --cp-red: #FF3B30; --cp-green: #34C759;
+  --cp-track: rgba(0, 0, 0, .08);
 }
-html:root body .kcamp-listcard .kcamp-table tbody tr { background: transparent; border-radius: 0; cursor: pointer; }
-html:root body .kcamp-listcard .kcamp-table tbody td {
-  padding: 14px 12px; background: transparent; border: 0; border-bottom: 1px solid var(--u-border); border-radius: 0;
+html:root[data-theme="dark"] body :is(.cp-page, .cp-detail) {
+  --cp-main: #ffffff; --cp-main-text: #111113;
+  --cp-blue: #0A84FF; --cp-purple: #BF5AF2; --cp-orange: #FF9F0A; --cp-red: #FF453A; --cp-green: #30D158;
+  --cp-track: rgba(255, 255, 255, .10);
 }
-html:root body .kcamp-listcard .kcamp-table tbody tr:hover td { background: var(--u-btn-hover); }
+html:root body .t-blue { --tone: var(--cp-blue); } html:root body .t-purple { --tone: var(--cp-purple); }
+html:root body .t-orange { --tone: var(--cp-orange); } html:root body .t-red { --tone: var(--cp-red); }
+html:root body .t-green { --tone: var(--cp-green); }
+
+html:root body .cp-page { display: flex; flex-direction: column; gap: 16px; padding: 24px 32px 40px; max-width: none; min-width: 0; }
+html:root body .cp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+html:root body .cp-head h1 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--u-text); }
+html:root body .cp-head p { margin: 0; font-size: 15px; color: var(--u-text-secondary); }
+html:root body .cp-tools { display: flex; align-items: center; gap: 8px; }
+html:root body .cp-muted { margin: 0; padding: 16px 8px; font-size: 14px; color: var(--u-text-muted); }
+
+/* Buttons: round icon buttons and pill buttons (site rule: every button is round) */
+html:root body :is(.cp-page, .cp-detail) .cp-ib {
+  flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid var(--u-border-strong); background: var(--u-btn-bg); color: var(--u-text);
+  display: inline-flex !important; align-items: center; justify-content: center; cursor: pointer; box-shadow: none;
+  transition: background-color .15s ease-out, scale .15s ease-out;
+}
+html:root body .cp-page .cp-ib:hover { background: var(--u-btn-hover); }
+html:root[data-look] body .cp-page .cp-ib.on:is(button) { background: var(--cp-main) !important; color: var(--cp-main-text) !important; border-color: var(--cp-main) !important; }
+html:root body .cp-page .cp-btn {
+  display: inline-flex !important; align-items: center; gap: 6px; height: 36px; padding: 0 16px;
+  border: 1px solid var(--u-border-strong); background: var(--u-btn-bg); color: var(--u-text);
+  font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: none;
+  transition: background-color .15s ease-out, scale .15s ease-out;
+}
+html:root body .cp-page .cp-btn:hover { background: var(--u-btn-hover); }
+html:root body .cp-page .cp-btn.primary { background: var(--cp-main); color: var(--cp-main-text); border-color: var(--cp-main); }
+html:root body .cp-page .cp-btn.primary:hover { background: var(--cp-main); opacity: .9; }
+html:root body .cp-page :is(.cp-ib, .cp-btn):active { scale: .96; }
+html:root body .cp-page .cp-link { border: 0; background: transparent; padding: 0; color: var(--cp-blue); font: inherit; font-weight: 500; cursor: pointer; box-shadow: none; }
+html:root body .cp-page .cp-link:hover { text-decoration: underline; }
+html:root body :is(.cp-page, .cp-detail) :is(.cp-ib, .cp-btn, .cp-link, .cp-tab, .cp-card, .cp-rowbtn, .cp-rrow):focus-visible { outline: 2px solid var(--u-focus); outline-offset: 2px; }
+
+/* Search: one outer line only */
+html:root body .cp-search {
+  display: flex; align-items: center; gap: 8px; width: 260px; height: 36px; padding: 0 14px; box-sizing: border-box;
+  border: 1px solid var(--u-border); border-radius: 9999px; background: var(--u-row); color: var(--u-text-muted);
+}
+html:root body .cp-search:focus-within { outline: 2px solid var(--u-focus); outline-offset: 2px; }
+html:root body .cp-search input, html:root[data-look] body .cp-search input[type="search"] {
+  flex: 1; min-width: 0; height: 100% !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; outline: 0 !important;
+  box-shadow: none !important; background: transparent !important; color: var(--u-text); font: inherit; font-size: 14px; transition: none;
+}
+
+/* Notice + new-campaign form */
+html:root body .cp-note { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--u-text-secondary); }
+html:root body .cp-note svg { color: var(--cp-orange); }
+html:root body .cp-new { display: flex; align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--u-border); border-radius: 16px; background: var(--u-panel); }
+html:root body .cp-new input, html:root[data-look] body .cp-new input {
+  flex: 1; min-width: 0; height: 36px !important; padding: 0 14px !important; border: 1px solid var(--u-border-strong) !important; border-radius: 9999px !important;
+  background: var(--u-row) !important; color: var(--u-text); font: inherit; font-size: 14px; box-shadow: none !important; outline: 0;
+}
+html:root body .cp-new input:focus-visible { outline: 2px solid var(--u-focus) !important; outline-offset: 2px; }
+
+/* Status tabs: one capsule, active pill inside */
+html:root body .cp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+html:root body .cp-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--u-border); border-radius: 9999px; background: var(--u-row); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+html:root body .cp-page .cp-tab {
+  display: inline-flex !important; align-items: center; gap: 6px; height: 30px; padding: 0 14px; border: 0; background: transparent;
+  color: var(--u-text-secondary); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: none;
+  transition: background-color .15s ease-out, color .15s ease-out;
+}
+html:root body .cp-page .cp-tab:hover { color: var(--u-text); }
+html:root body .cp-page .cp-tab small { font-size: 12px; color: var(--u-text-muted); font-variant-numeric: tabular-nums; }
+html:root body .cp-page .cp-tab.on { background: var(--cp-main); color: var(--cp-main-text); }
+html:root body .cp-page .cp-tab.on small { color: inherit; opacity: .7; }
+html:root body .cp-views { display: flex; gap: 6px; }
+
+/* Shared bits: status label, icon tile, progress bar */
+html:root body .cp-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--u-text); white-space: nowrap; }
+html:root body .cp-status i, html:root body .cp-badge i, html:root body .cp-istatus i { width: 7px; height: 7px; border-radius: 9999px; background: var(--tone); flex: none; }
+html:root body .cp-ic {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px;
+  color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+html:root body .cp-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html:root body .cp-name b { font-size: 14px; font-weight: 600; color: var(--u-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .cp-name small { font-size: 13px; color: var(--u-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .cp-name small.cp-warn { color: var(--cp-red); }
+html:root body .cp-bar { display: block; height: 4px; border-radius: 9999px; background: var(--cp-track); overflow: hidden; }
+html:root body .cp-bar i { display: block; height: 100%; border-radius: 9999px; background: var(--tone); transition: width .3s ease-out; }
+html:root body .cp-chev { flex: none; color: var(--u-text-muted); }
+
+/* Grid: flat cards */
+html:root body .cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+html:root body .cp-card {
+  display: flex; flex-direction: column; gap: 14px; padding: 18px; min-width: 0; cursor: pointer;
+  border: 1px solid var(--u-border); border-radius: 16px; background: var(--u-panel); box-shadow: none; transition: border-color .15s ease-out, background-color .15s ease-out;
+}
+html:root body .cp-card:hover { border-color: var(--u-border-strong); }
+html:root body .cp-ctop { display: flex; align-items: center; gap: 12px; min-width: 0; }
+html:root body .cp-desc { margin: 0; font-size: 13px; color: var(--u-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .cp-cfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html:root body .cp-nums { font-size: 13px; color: var(--u-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+html:root body .cp-nums b { font-weight: 600; color: var(--u-text); }
+
+/* List: one panel, thin lines between rows */
+html:root body .cp-table { --cols: minmax(220px, 2.4fr) 120px minmax(110px, 1fr) 84px 84px 72px 104px 16px; border: 1px solid var(--u-border); border-radius: 16px; background: var(--u-panel); overflow: hidden; }
+html:root body .cp-thead, html:root body .cp-rowbtn { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 16px; padding: 0 18px; }
+html:root body .cp-thead { height: 40px; font-size: 12px; font-weight: 500; color: var(--u-text-muted); border-bottom: 1px solid var(--u-border); }
+html:root body .cp-row + .cp-row { border-top: 1px solid var(--u-border); }
+html:root body .cp-rowbtn { min-height: 64px; cursor: pointer; transition: background-color .15s ease-out; }
+html:root body .cp-rowbtn:hover { background: var(--u-btn-hover); }
+html:root body .cp-cell { min-width: 0; }
+html:root body .cp-first { display: flex; align-items: center; gap: 12px; }
+html:root body .cp-prog { display: flex; align-items: center; gap: 10px; }
+html:root body .cp-prog .cp-bar { flex: 1; }
+html:root body .cp-prog small { width: 34px; text-align: right; font-size: 12px; color: var(--u-text-secondary); font-variant-numeric: tabular-nums; }
+html:root body .cp-num { display: flex; flex-direction: column; gap: 1px; font-variant-numeric: tabular-nums; }
+html:root body .cp-num b { font-size: 14px; font-weight: 500; color: var(--u-text); }
+html:root body .cp-num small { font-size: 12px; color: var(--u-text-muted); white-space: nowrap; }
+
+/* Empty + recently deleted */
+html:root body .cp-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 24px; text-align: center; border: 1px dashed var(--u-border-strong); border-radius: 16px; }
+html:root body .cp-empty b { font-size: 15px; color: var(--u-text); }
+html:root body .cp-empty span { max-width: 440px; font-size: 14px; color: var(--u-text-secondary); }
+html:root body .cp-empty .cp-btn { margin-top: 8px; }
+html:root body .cp-deleted { border-top: 1px solid var(--u-border); padding-top: 12px; }
+html:root body .cp-deleted summary { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--u-text-secondary); cursor: pointer; }
+html:root body .cp-deleted ul { list-style: none; margin: 8px 0 0; padding: 0; }
+html:root body .cp-deleted li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px; }
+html:root body .cp-deleted li + li { border-top: 1px solid var(--u-border); }
+html:root body .cp-deleted li > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html:root body .cp-deleted li b { font-size: 14px; font-weight: 500; color: var(--u-text); }
+html:root body .cp-deleted small { font-size: 12px; color: var(--u-text-muted); }
+
+/* Detail: list | campaign | overview */
+html:root body .cp-detail { display: grid; grid-template-columns: 264px minmax(0, 1fr) 284px; align-items: start; }
+html:root body .cp-rail, html:root body .cp-insp { position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; box-sizing: border-box; }
+html:root body .cp-rail { display: flex; flex-direction: column; }
+html:root body .cp-rhead { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 12px; }
+html:root body .cp-rtitle { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; color: var(--u-text); }
+html:root body .cp-rtitle small { font-size: 13px; font-weight: 500; color: var(--u-text-muted); }
+html:root body .cp-rail .cp-search { width: 100%; }
+html:root body .cp-rlist { display: flex; flex-direction: column; padding: 0 8px 16px; }
+html:root body .cp-rrow {
+  display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 12px; cursor: pointer; min-width: 0;
+  transition: background-color .15s ease-out;
+}
+html:root body .cp-rrow + .cp-rrow { box-shadow: 0 -1px 0 var(--u-border); }
+html:root body .cp-rrow:hover { background: var(--u-btn-hover); }
+html:root body .cp-rrow.on { background: var(--u-selected); }
+html:root[data-theme="dark"] body .cp-rrow.on { background: #2a2a2a; }
+html:root body .cp-rrow.on, html:root body .cp-rrow.on + .cp-rrow, html:root body .cp-rrow:hover, html:root body .cp-rrow:hover + .cp-rrow { box-shadow: none; }
+html:root body .cp-rtop { display: flex; align-items: center; gap: 8px; min-width: 0; }
+html:root body .cp-rtop b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--u-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .cp-rtop .cp-status { font-size: 12px; color: var(--u-text-secondary); }
+html:root body .cp-rrow small { font-size: 12px; color: var(--u-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .cp-center { min-width: 0; min-height: 100dvh; padding: 28px 32px 48px; box-sizing: border-box; border-inline: 1px solid var(--u-border); }
+html:root body .cp-insp { display: flex; flex-direction: column; gap: 24px; padding: 24px 20px; }
+html:root body .cp-insp h3 { margin: 0 0 10px; font-size: 12px; font-weight: 500; color: var(--u-text-muted); }
+html:root body .cp-istatus { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 16px; font-weight: 600; color: var(--u-text); }
+html:root body .cp-istatus i { width: 8px; height: 8px; }
+html:root body .cp-isub { margin: 0; font-size: 13px; line-height: 1.45; color: var(--u-text-secondary); }
+html:root body .cp-ibox { display: flex; align-items: center; gap: 10px; padding: 6px 0; min-width: 0; }
+html:root body .cp-ibox > span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+html:root body .cp-ibox b { font-size: 13px; font-weight: 500; color: var(--u-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .cp-ibox small { font-size: 12px; color: var(--u-text-muted); }
+html:root body .cp-av { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 9999px; background: var(--u-selected); color: var(--u-text); font-size: 13px; font-weight: 600; }
+html:root body .cp-kv { display: grid; grid-template-columns: auto 1fr; margin: 0; }
+html:root body .cp-kv dt, html:root body .cp-kv dd { margin: 0; padding: 9px 0; font-size: 13px; border-top: 1px solid var(--u-border); }
+html:root body .cp-kv dt:first-of-type, html:root body .cp-kv dt:first-of-type + dd { border-top: 0; }
+html:root body .cp-kv dt { color: var(--u-text-secondary); }
+html:root body .cp-kv dd { text-align: right; font-weight: 500; color: var(--u-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .cp-badge {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 8px; white-space: nowrap;
+  font-size: 12px; font-weight: 600; color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+/* One main button: black in light, white in dark (same as Replies). */
+html:root body .cp-center .kpd-btn-action.primary, html:root body .cp-center .kpd-btn-action.primary:hover { background: var(--cp-main) !important; border-color: var(--cp-main) !important; color: var(--cp-main-text) !important; }
+html:root body .cp-center .kpd-btn-action.primary:disabled { opacity: .45; cursor: default; }
+html:root body .cp-badge { --cp-blue: #007AFF; --cp-purple: #AF52DE; --cp-orange: #FF9500; --cp-red: #FF3B30; --cp-green: #34C759; }
+html:root[data-theme="dark"] body .cp-badge { --cp-blue: #0A84FF; --cp-purple: #BF5AF2; --cp-orange: #FF9F0A; --cp-red: #FF453A; --cp-green: #30D158; }
+
+@media (max-width: 1200px) {
+  html:root body .cp-detail { grid-template-columns: 248px minmax(0, 1fr); }
+  html:root body .cp-center { border-right: 0; min-height: 0; }
+  html:root body .cp-insp { grid-column: 2; position: static; max-height: none; border-top: 1px solid var(--u-border); border-left: 1px solid var(--u-border); padding: 24px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  html:root body .cp-table { --cols: minmax(200px, 2fr) 110px minmax(100px, 1fr) 72px 72px 16px; }
+  html:root body .cp-table :is(.cp-thead > span:nth-child(6), .cp-thead > span:nth-child(7), .cp-num[data-l="Bounced"], .cp-num[data-l="Unsubscribed"]) { display: none; }
+}
+@media (max-width: 760px) {
+  html:root body .cp-page { padding: 16px; }
+  html:root body .cp-tools { width: 100%; flex-wrap: wrap; }
+  html:root body .cp-tools .cp-search { flex: 1 1 100%; width: auto; }
+  html:root body .cp-tools .cp-btn.primary { flex: 1; justify-content: center; }
+  html:root body .cp-note { flex-wrap: wrap; }
+  html:root body .cp-detail { grid-template-columns: 1fr; }
+  html:root body .cp-rail { display: none; }
+  html:root body .cp-center { border: 0; padding: 16px; }
+  html:root body .cp-insp { grid-column: 1; border-left: 0; padding: 20px 16px; }
+  html:root body .cp-thead { display: none; }
+  html:root body .cp-rowbtn { grid-template-columns: 1fr auto; gap: 8px 12px; padding: 14px 16px; }
+  html:root body .cp-rowbtn .cp-first { grid-column: 1 / -1; }
+  html:root body .cp-rowbtn .cp-prog { grid-column: 1 / -1; order: 3; }
+  html:root body .cp-rowbtn .cp-num, html:root body .cp-rowbtn .cp-chev { display: none; }
+  html:root body .cp-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body :is(.cp-page, .cp-detail) :is(.cp-ib, .cp-btn, .cp-tab, .cp-card, .cp-rowbtn, .cp-rrow, .cp-bar i) { transition: none; }
+}
