@@ -45,7 +45,7 @@ All tab selectors and filter bars must be rendered as **rounded capsule toggle s
 | Theme | Canvas | Card Background | Primary Text | Accent |
 |---|---|---|---|---|
 | **Light** | Warm stone `#F9F9F8` | `#FFFFFF` | `#1F1E1C` | `#3B82F6` |
-| **Dark** | Pure deep slate `#0B0E14` | `#141822` | `#F3F4F6` | `#3B82F6` |
+| **Dark** | Neutral charcoal `#161616` (page and sidebar, same color) | `#1C1C1C` | `#F4F4F4` | `#3B82F6` |
 | **Auto** | Matches OS preference | Matches OS preference | Matches OS preference | Dynamic |
 
 ---

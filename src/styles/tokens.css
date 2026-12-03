@@ -109,12 +109,12 @@
 
   /* Focus & Accents */
   --ds-accent: #ffffff;
-  --ds-accent-text: #111113;
+  --ds-accent-text: #161616;
   --ds-focus: #9aa4ff;
 
   /* Buttons */
   --ds-btn-main-bg: #ffffff;
-  --ds-btn-main-text: #111113;
+  --ds-btn-main-text: #161616;
   --ds-btn-main-border: transparent;
   --ds-btn-main-hover: #f0f0f0;
 
@@ -140,7 +140,7 @@
   --ds-status-red: #ff453a;
   --ds-status-blue: #0a84ff;
   --ds-status-purple: #bf5af2;
-  --ds-status-neutral: #8e8e93;
+  --ds-status-neutral: #8F8F8F;
 
   /* Status Text on Dark */
   --ds-status-green-text: #30d158;
@@ -161,8 +161,8 @@
 
   /* Positive Status Badge ("Active" / "Connected" / "Approved") */
   --ds-badge-positive-bg: #ffffff;
-  --ds-badge-positive-text: #111113;
-  --ds-badge-positive-dot: #111113;
+  --ds-badge-positive-text: #161616;
+  --ds-badge-positive-dot: #161616;
   --ds-badge-positive-border: #ffffff;
 
   /* Washes */
@@ -245,16 +245,16 @@
 
 .ds-root[data-theme="dark"],
 [data-theme="dark"] .ds-root {
-  --ds-canvas-sky: #0b0b10;
+  --ds-canvas-sky: #161616;
   --ds-canvas-dot: rgba(255, 255, 255, 0.1);
   --ds-canvas-star: rgba(255, 255, 255, 0.55);
-  --ds-canvas-edge: #3a3a46;
-  --ds-canvas-tile: #16161d;
-  --ds-canvas-tile-border: #2c2c38;
-  --ds-canvas-label: #d9d9e3;
-  --ds-canvas-sub: #8a8a99;
+  --ds-canvas-edge: #3B3B3B;
+  --ds-canvas-tile: #171717;
+  --ds-canvas-tile-border: #2D2D2D;
+  --ds-canvas-label: #DADADA;
+  --ds-canvas-sub: #8C8C8C;
   --ds-canvas-zone: #b9b5ff;
-  --ds-canvas-port: #16161d;
+  --ds-canvas-port: #171717;
   --ds-canvas-glow: 0.9;
   --ds-canvas-nebula: rgba(91, 84, 232, 0.16);
   --ds-canvas-wash-a: rgba(91, 84, 232, 0.16);

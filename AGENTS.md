@@ -37,7 +37,7 @@ You are helping **Affan Ibn Azad**, founder of **Norven Studio**, build and grow
 | **100% Rounded Buttons** | Every single button site-wide has `border-radius: 9999px !important;` (pills and round action buttons). |
 | **Flat Minimalist** | Zero floating drop shadows (`box-shadow: none`), no `translateY` hover lifts. Clean 1px solid flat borders. |
 | **Single Outer Outline** | Inputs, search bars, and dropdowns (like Snooze) must have **only one outer line**. Zero inner nested boxes or stroke rings. |
-| **Three Themes** | Clean separation of: `light` (warm stone), `dark` (deep slate `#0B0E14`), and `auto` (OS mode). The old `gradient` theme was removed on 30 Nov 2026; do not add it back. Never mix white-on-white text or dark text on dark surfaces. |
+| **Three Themes** | Clean separation of: `light` (warm stone), `dark` (neutral charcoal `#161616`, no blue tint; Affan, 3 Dec 2026), and `auto` (OS mode). The old `gradient` theme was removed on 30 Nov 2026; do not add it back. Never mix white-on-white text or dark text on dark surfaces. |
 | **Semantic Palette** | `#3B82F6` (accent), `#0EA5A4` (research), `#8B5CF6` (fit), `#D97706` (warning), `#16A34A` (success), `#DC2626` (failure), `#8A8A8A` (neutral). |
 
 ---

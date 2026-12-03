@@ -16,7 +16,7 @@
 | **100% Rounded Buttons** | Every single button site-wide has `border-radius: 9999px !important;` (pills and round action buttons). | Universal selector targeting all buttons, `.btn`, `.kbtn`, `.kcamp-add`. |
 | **Flat Minimalist** | Zero floating drop shadows (`box-shadow: none !important`), no `translateY` hover lifts. Clean 1px solid flat borders. | Universal reset eliminating card elevation and hover translate. |
 | **Single Outer Outline** | Inputs, search bars, and dropdowns (like Snooze) must have **only one outer line**. Zero inner nested boxes or stroke rings. | Inner `input` elements have `border: 0; background: transparent; outline: none; box-shadow: none;`. |
-| **Three Themes** | Clean separation of: `light` (warm stone `#F9F9F8`), `dark` (deep slate `#0B0E14`), and `auto` (OS mode). | Never mix white-on-white text or dark-on-dark text. |
+| **Three Themes** | Clean separation of: `light` (warm stone `#F9F9F8`), `dark` (neutral charcoal `#161616`, no blue tint; Affan, 3 Dec 2026), and `auto` (OS mode). | Never mix white-on-white text or dark-on-dark text. |
 | **Semantic Palette** | `#3B82F6` (accent), `#0EA5A4` (research), `#8B5CF6` (fit), `#D97706` (warning/opportunity), `#16A34A` (success), `#DC2626` (failure/blocked), `#8A8A8A` (neutral). | Tokenized CSS variables in `globals.css`. |
 
 ---
@@ -36,7 +36,7 @@
 | Theme | Canvas Background | Card Background | Primary Text | Secondary Text | Accent |
 |---|---|---|---|---|---|
 | **Light** | Warm stone `#F9F9F8` | `#FFFFFF` | `#1F1E1C` | `#6B7280` | `#3B82F6` |
-| **Dark** | Pure deep slate `#0B0E14` | `#141822` | `#F3F4F6` | `#94A3B8` | `#3B82F6` |
+| **Dark** | Neutral charcoal `#161616` (page and sidebar, same color) | `#1C1C1C` | `#F4F4F4` | `#A2A2A2` | `#3B82F6` |
 | **Auto** | Matches OS preference | Matches OS preference | Matches OS preference | Matches OS preference | Dynamic |
 
 ---
