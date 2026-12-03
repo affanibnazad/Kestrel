@@ -173,29 +173,32 @@ export default function MailboxesView({ account, demo, toast }: { account: Acct;
         </div>
       </div>
 
-      <div className="table-card members acct-table">
-        <table className="leads">
-          <thead><tr><th>Email</th><th>Status</th><th>Sent today</th><th>Health <Tip text="Kestrel's own estimate from bounces (7 days) and the domain's DNS records. Aim for 90+." /></th><th>Daily limit</th></tr></thead>
-          <tbody>{shown.map((b) => {
-            const t = today[b.id], score = healthScore({ status: b.status, today: t, dns: dnsOf(b), listed: mon[b.email.split("@")[1]]?.listed });
-            return (
-              <tr key={b.id} className="acct-row" onClick={() => setOpen(b.id)}>
-                <td><button type="button" className="acct-open biz" onClick={(e) => { e.stopPropagation(); setOpen(b.id); }}><BizAvatar name={b.from_name || b.email} /><span className="biz-txt"><b>{b.email}</b>{b.from_name ? <small>{b.from_name}</small> : null}</span></button></td>
-                <td>
-                  <em className={`pill ${STATUS[b.status][1]}`}>{STATUS[b.status][0]}</em>
-                  {(b.scan_failures ?? 0) >= 3 ? (
-                    <span className="pill warn" style={{ marginLeft: 6 }} title={b.scan_error || "Can't read inbox"}>
-                      Can&apos;t read inbox — replies may be missed
+      {/* Simple list (Affan, 3 Dec): no table lines, one quiet divider between accounts, like Claude's settings. */}
+      <div className="mb-list-wrap">
+        {shown.length ? (
+          <ul className="mb-list" aria-label="Email accounts">
+            {shown.map((b) => {
+              const t = today[b.id], score = healthScore({ status: b.status, today: t, dns: dnsOf(b), listed: mon[b.email.split("@")[1]]?.listed });
+              return (
+                <li key={b.id}>
+                  <button type="button" className="mb-row" onClick={() => setOpen(b.id)}>
+                    <BizAvatar name={b.from_name || b.email} />
+                    <span className="mb-who"><b>{b.email}</b>{b.from_name ? <small>{b.from_name}</small> : null}</span>
+                    <span className="mb-status">
+                      <em className={`pill ${STATUS[b.status][1]}`}>{STATUS[b.status][0]}</em>
+                      {(b.scan_failures ?? 0) >= 3 ? <span className="pill warn" title={b.scan_error || "Can't read inbox"}>Can&apos;t read inbox</span> : null}
                     </span>
-                  ) : null}
-                </td>
-                <td>{t ? <span className="acct-sent"><span className="acct-meter" aria-hidden="true"><i style={{ width: `${Math.min(100, (t.sent_24h / Math.max(1, t.limit_today)) * 100)}%` }} /></span>{t.sent_24h} / {t.limit_today}</span> : "—"}</td>
-                <td><b className={`health h${score === null ? "x" : score >= 90 ? "g" : score >= 60 ? "m" : "b"}`}>{score === null ? "—" : `${score}%`}</b></td>
-                <td>{b.daily_limit}</td>
-              </tr>
-            );
-          })}</tbody>
-        </table>
+                    <span className="mb-sent">{t ? <><span className="acct-meter" aria-hidden="true"><i style={{ width: `${Math.min(100, (t.sent_24h / Math.max(1, t.limit_today)) * 100)}%` }} /></span>{t.sent_24h} / {t.limit_today} today</> : `${b.daily_limit} a day`}</span>
+                    <span className="mb-health" title="Kestrel's own estimate from bounces (7 days) and the domain's DNS records. Aim for 90+.">
+                      <small>Health</small><b className={`health h${score === null ? "x" : score >= 90 ? "g" : score >= 60 ? "m" : "b"}`}>{score === null ? "—" : `${score}%`}</b>
+                    </span>
+                    <span className="mb-chev" aria-hidden="true">›</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
         {boxes && !list.length ? <div className="empty"><div><b>No email accounts yet</b><Tip text="Gmail and Google Workspace: Sign in with Google is easiest. Other providers: the inbox's email address and an app password. Start with one inbox and send a test to yourself." />{manage ? <button type="button" className="btn go small" onClick={() => setOpen("new")}>Add your first email account</button> : null}</div></div> : null}
         {list.length && !shown.length ? <div className="empty"><div><b>No accounts match</b></div></div> : null}
       </div>
