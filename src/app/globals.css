@@ -31562,3 +31562,19 @@ a {
   flex-wrap: nowrap !important;
   -webkit-overflow-scrolling: touch;
 }
+
+/* Spacing fix (Affan, 3 Dec): stacked Owner cards (Keys, Offers, Email verifier) had 0px between them,
+   and the trial banner sat 4px above the page cards. Same 16px gap everywhere. */
+.ov-wrap {
+  display: grid;
+  gap: 16px;
+}
+
+.ov-wrap > .join-card,
+.ov-wrap > section {
+  margin: 0 !important;
+}
+
+.lock-band {
+  margin-bottom: 16px !important;
+}
