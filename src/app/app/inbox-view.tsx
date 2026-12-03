@@ -1,24 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Line, Tip } from "@/components/ui";
+import { Tip } from "@/components/ui";
+import { Bell, Check, CheckCheck, Clock, Inbox, List, ListFilter, Mail, MoreHorizontal, ChevronLeft, RefreshCw, Search, Send, Sparkles, UserRound, CircleCheck, Eye, Reply } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { STAGES, stageName, type Stage } from "@/lib/campaign";
-import LeadTimeline from "./lead-timeline";
+import ReplyThread from "./reply-thread";
 import { BizAvatar, siteOfEmail } from "./biz";
-import { LABEL_NAME, LABEL_TONE, isLabel, type Label } from "@/lib/inbox";
+import { LABEL_NAME, isLabel, type Label } from "@/lib/inbox";
 import { useAlertsSetting } from "./reply-alerts";
 import ReplyBox from "./reply-box";
 import { setAskFocus } from "@/lib/ask-focus";
 
-// Replies → Modern 2-card inbox layout matching the reference UI:
-// Card 1 (Left): Pill search + filter, Segmented tabs [All Mails | Unread | Archive], rich conversation list with avatars, bold subjects, snippets, tags and star.
-// Card 2 (Right): Thread header with avatar, name, email, time and action pills [Reply | Mark done | Snooze], bold subject, LeadTimeline, and docked composer.
+// Replies (U3, Affan 3 Dec) = the locked reference docs/ui-reference/replies.html. Three panes:
+// 1 list (search, icon tabs To answer / All / Snoozed, campaign + account filters, rows with a colored label dot),
+// 2 conversation (Kestrel AI label suggestion, chat bubbles, composer), 3 lead details (status, campaign, activity, note).
 type Conv = { id: string; lead_id: string | null; lead_name: string | null; to_email: string; status: string; first_sent_at: string | null; campaign_id: string; mailbox_id: string | null; stage?: Stage | null;
   note?: string | null; assigned_to?: string | null; snoozed_until?: string | null; steps?: Array<{ day?: number; subject?: string; body?: string }> };
 type Ev = { campaign_lead_id: string; kind: string; at: string };
 type Rep = { id: string; campaign_lead_id: string; kind: string; handled: boolean; received_at: string | null; snippet?: string | null; subject?: string | null; ai_label?: string | null; ai_reason?: string | null; ai_by?: string | null; attachments?: Array<{ name: string; size?: string; url?: string; type?: string }> };
 type Person = { id: string; name: string | null; email: string };
+type Biz = { name: string | null; category: string | null; location: string | null; verdict: string | null; score: number | null };
 type Filter = "all" | "answer" | "replied" | Stage | "seen" | "unseen" | "auto" | "unsubscribed" | "bounced" | "mine" | "snoozed" | `label:${Label}`;
 const PRO_COLS = "stage,note,assigned_to,snoozed_until";
 
@@ -63,6 +65,7 @@ export default function InboxView({ account, demo, editable, toast }: { account:
   const [alerts, setAlerts] = useAlertsSetting();
   const [labelling, setLabelling] = useState(false);
   const [booking, setBooking] = useState("");
+  const [biz, setBiz] = useState<Record<string, Biz>>({});
 
   const activeTeamRef = useRef(account?.team_id);
   const reqGenRef = useRef(0);
@@ -145,6 +148,14 @@ export default function InboxView({ account, demo, editable, toast }: { account:
     setConvs((c.data as unknown as Conv[] | null) ?? []); setEvents((e.data as Ev[] | null) ?? []); setReplies((r.data as Rep[] | null) ?? []);
     setNames({ camps: Object.fromEntries(((cs.data ?? []) as { id: string; name: string }[]).map((x) => [x.id, x.name])), boxes: Object.fromEntries(((bs.data ?? []) as { id: string; email: string }[]).map((x) => [x.id, x.email])) });
     setUpdated(new Date());
+    // The business behind each conversation (name, place, fit) for the list and the details pane.
+    const ids = [...new Set(((c.data as unknown as Conv[] | null) ?? []).map((x) => x.lead_id).filter(Boolean) as string[])];
+    const found: Record<string, Biz> = {};
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data } = await sb.from("leads").select("id,name,category,location,verdict,score").in("id", ids.slice(i, i + 200));
+      for (const l of (data ?? []) as (Biz & { id: string })[]) found[l.id] = l;
+    }
+    if (isCurrent()) setBiz(found);
   }, [demo, account]);
 
   useEffect(() => {
@@ -206,7 +217,7 @@ export default function InboxView({ account, demo, editable, toast }: { account:
   }, [pick, firstId]);
 
   const choose = (id: string) => { setPick(id); setNote(null); };
-  const when = (s: string | null) => s ? new Date(s).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(", ", ", ") : "";
+  const when = (s: string | null) => s ? new Date(s).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 
   async function setStage(stage: Stage | null) {
     if (!open) return;
@@ -240,41 +251,21 @@ export default function InboxView({ account, demo, editable, toast }: { account:
 
   const personName = (id: string | null | undefined) => { const p = people.find((x) => x.id === id); return p ? (p.id === me ? "you" : p.name || p.email) : ""; };
 
-  const assignUi = open ? (
-    <label className="kinbox-meta-select">
-      <span>Assigned to</span>
-      <select value={open.c.assigned_to ?? ""} disabled={!editable} onChange={(e) => setConv({ assigned_to: e.target.value || null }, e.target.value ? `Assigned to ${personName(e.target.value)}.` : "Nobody is assigned now.")}>
-        <option value="">Nobody</option>
-        {people.map((p) => <option key={p.id} value={p.id}>{p.id === me ? `${p.name || p.email} (you)` : p.name || p.email}</option>)}
-      </select>
-    </label>
-  ) : null;
-
-  const snoozeUi = open ? (
-    <select value="" className="kinbox-snooze-select" disabled={!editable} onChange={(e) => { const i = Number(e.target.value); if (e.target.value === "off") setConv({ snoozed_until: null }, "Back in To answer."); else if (SNOOZES[i]) { const t = SNOOZES[i][1](); setConv({ snoozed_until: t.toISOString() }, `Snoozed until ${t.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.`); } }}>
-      <option value="">{open.snoozed ? `Snoozed` : "Snooze"}</option>
-      {SNOOZES.map(([name], i) => <option key={name} value={i}>{name}</option>)}
-      {open.snoozed ? <option value="off">Stop snoozing</option> : null}
-    </select>
-  ) : null;
-
-  const noteUi = !open ? null : note !== null ? (
-    <div className="ubx-note">
-      <textarea rows={3} autoFocus value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} aria-label="Note for your team" placeholder="Only your team sees notes." />
-      <div className="join-row">
-        <button type="button" className="btn go small" onClick={() => { setConv({ note: note.trim() || null }, note.trim() ? "Note saved." : "Note removed."); setNote(null); }}>Save note</button>
-        <button type="button" className="link-btn" onClick={() => setNote(null)}>Cancel</button>
-      </div>
-    </div>
-  ) : open.c.note ? (
-    <p className="ubx-note-text"><b>Note</b> {open.c.note} {editable ? <button type="button" className="link-btn" onClick={() => setNote(open.c.note ?? "")}>Edit</button> : null}</p>
-  ) : editable ? <button type="button" className="link-btn ubx-add-note" onClick={() => setNote("")}>Add a note</button> : null;
+  // Label shown on a row: your own lead status first, else Kestrel AI's label. Colors = docs/UI_REDESIGN_PLAN.md (Replies).
+  const TONE: Record<string, string> = { interested: "ok", won: "ok", meeting: "blue", not_now: "orange", wrong_person: "orange", out_of_office: "orange", not_interested: "red", lost: "red", unsubscribe: "red" };
+  const SHORT: Record<string, string> = { meeting: "Meeting" };
+  const tagOf = (x: (typeof all)[number]) => { const k = x.c.stage ?? x.label ?? null; return k && k !== "other" ? { k, name: SHORT[k] ?? (stageName(k) || LABEL_NAME[k as Label] || k), tone: TONE[k] ?? "none" } : { k: "", name: "No label", tone: "none" }; };
+  const fitOf = (b?: Biz) => !b?.verdict ? "" : `${b.verdict === "Good" ? "Good fit" : b.verdict === "Maybe" ? "Maybe" : "Not a fit"}${typeof b.score === "number" ? ` · ${Math.round(b.score)}` : ""}`;
+  const bizLine = (x: (typeof all)[number]) => { const b = x.c.lead_id ? biz[x.c.lead_id] : undefined; const who = x.c.lead_name || x.c.to_email;
+    return (b?.name && b.name !== who ? b.name : [b?.category, b?.location].filter(Boolean).join(" · ")) || names.camps[x.c.campaign_id] || ""; };
+  const closeMenu = (e: React.MouseEvent) => { const d = (e.target as HTMLElement).closest("details"); if (d && (e.target as HTMLElement).closest("button")) d.open = false; };
 
   const labelRep = open?.reps.find((x) => x.kind === "reply" && isLabel(x.ai_label)) ?? null;
-  const campSel = <label className="in"><span>Campaign</span><select value={camp} onChange={(e) => setCamp(e.target.value)}><option value="">All campaigns</option>{Object.entries(names.camps).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>;
-  const boxSel = <label className="in"><span>Email account</span><select value={box} onChange={(e) => setBox(e.target.value)}><option value="">All accounts</option>{Object.entries(names.boxes).map(([id, email]) => <option key={id} value={id}>{email}</option>)}</select></label>;
+  const aiLabel = labelRep?.ai_label as Label | undefined;
+  const aiStage = aiLabel && STAGES.some(([id]) => id === aiLabel) ? (aiLabel as Stage) : null;
 
-  const MORE: [Filter, string][] = [...(noStage ? [] : STAGES.map(([id, label]) => [id, label] as [Filter, string])), ["seen", "Seen"], ["unseen", "Not seen"], ["auto", "Out of office"], ["unsubscribed", "Unsubscribed"], ["bounced", "Bounced"]];
+  const MORE: [Filter, string][] = [...(noStage ? [] : STAGES.map(([id, label]) => [id, label] as [Filter, string])), ["replied", "Replied"], ["seen", "Seen"], ["unseen", "Not seen"], ["auto", "Out of office"], ["unsubscribed", "Unsubscribed"], ["bounced", "Bounced"], ...(noPro ? [] : [["mine", "Assigned to me"] as [Filter, string]])];
+  const TABS: [Filter, string, React.ReactNode][] = [["answer", "To answer", <Inbox key="i" size={16} strokeWidth={1.5} aria-hidden="true" />], ["all", "All", <List key="l" size={16} strokeWidth={1.5} aria-hidden="true" />], ...(noPro ? [] : [["snoozed", "Snoozed", <Clock key="c" size={16} strokeWidth={1.5} aria-hidden="true" />] as [Filter, string, React.ReactNode]])];
   const moreOn = MORE.find(([id]) => id === filter);
   const filterCount = (moreOn ? 1 : 0) + (camp ? 1 : 0) + (box ? 1 : 0);
 
@@ -286,369 +277,198 @@ export default function InboxView({ account, demo, editable, toast }: { account:
     const { error } = await supabaseBrowser().from("mail_replies").update({ handled: done }).in("id", ids);
     if (error) { toast(error.message); load(); }
   }
+  const ic = { size: 17, strokeWidth: 1.5, "aria-hidden": true } as const;
+  const openBiz = open?.c.lead_id ? biz[open.c.lead_id] : undefined;
+  const openTag = open ? tagOf(open) : null;
 
   return (
-    <div className="app-page kpage kmail-page kinbox-page">
-      {convs === null ? <p className="plan-msg">Loading conversations…</p> : (
-        <div className="kinbox-container">
-          {/* Card 1: Mail List & Filters */}
-          <aside className="kinbox-card kinbox-list-card">
-            {/* Top Search & Filter Bar */}
-            <div className="kinbox-top-bar">
-              {/* r9: Write Email (direct send) hidden */}
-              <div className="kinbox-search-wrap">
-                <Line name="search" />
-                <input
-                  type="search"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search..."
-                  aria-label="Search conversations"
-                />
-              </div>
-              <button
-                type="button"
-                className="kinbox-filter-btn"
-                aria-label="Refresh conversations"
-                title="Refresh"
-                onClick={() => { load(); toast("Refreshed."); }}
-              >
-                <Line name="refresh" />
-              </button>
-              <button
-                type="button"
-                className={`kinbox-filter-btn${alerts ? " on" : ""}`}
-                aria-label="Reply alerts"
-                title={alerts ? "Reply alerts ON (click to turn OFF)" : "Reply alerts OFF (click to turn ON)"}
-                onClick={toggleAlerts}
-              >
-                <Line name="bell" filled={alerts} />
-              </button>
-              <details className="kdrop kinbox-filter-drop">
-                <summary className="kinbox-filter-btn" aria-label="Filter conversations" title="Filter by campaign, account or status">
-                  <Line name="filter" />
-                  {filterCount ? <i className="kinbox-badge">{filterCount}</i> : null}
-                </summary>
-                <div className="kmenu">
+    <div className="app-page kpage rp-page">
+      <div className="rp-head">
+        <div><h1>Replies</h1><p>Every answer to your campaigns. Kestrel AI reads each one and suggests a label.</p></div>
+        <button type="button" className={`rp-ib lg${alerts ? " on" : ""}`} aria-pressed={alerts} aria-label="Reply alerts" title={alerts ? "Reply alerts are on (click to turn off)" : "Reply alerts are off (click to turn on)"} onClick={toggleAlerts}><Bell {...ic} /></button>
+      </div>
+      {convs === null ? <p className="rp-muted">Loading conversations…</p> : (
+        <div className={`rp-grid${open ? " has-pick" : ""}`}>
+          {/* 1. Conversation list */}
+          <section className="rp-pane rp-list" aria-label="Conversations">
+            <div className="rp-phead">
+              <label className="rp-search"><Search size={16} strokeWidth={1.5} aria-hidden="true" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search replies" /></label>
+              <details className="kdrop kdrop-right rp-drop">
+                <summary className={`rp-ib${moreOn ? " on" : ""}`} aria-label="Filters" title="Filter by lead status or activity"><ListFilter {...ic} /></summary>
+                <div className="kmenu" onClick={closeMenu}>
                   {noStage ? null : <p className="kmenu-h">Lead status <Tip text={STAGE_HELP} /></p>}
-                  {MORE.slice(0, noStage ? 0 : STAGES.length).map(([id, label]) => (
-                    <button key={id} type="button" className={filter === id ? "on" : ""} aria-pressed={filter === id} onClick={() => setFilter(filter === id ? "all" : id)}>
-                      {label} <small>{n(id)}</small>
-                    </button>
-                  ))}
+                  {MORE.slice(0, noStage ? 0 : STAGES.length).map(([id, label]) => <button key={id} type="button" className={filter === id ? "on" : ""} aria-pressed={filter === id} onClick={() => setFilter(filter === id ? "answer" : id)}>{label} <small>{n(id)}</small></button>)}
                   <hr /><p className="kmenu-h">Activity <Tip text={SEEN_HELP} /></p>
-                  {MORE.slice(noStage ? 0 : STAGES.length).map(([id, label]) => (
-                    <button key={id} type="button" className={filter === id ? "on" : ""} aria-pressed={filter === id} onClick={() => setFilter(filter === id ? "all" : id)}>
-                      {label} <small>{n(id)}</small>
-                    </button>
-                  ))}
-                  <hr />{campSel}{boxSel}
-                  {filterCount ? <><hr /><button type="button" onClick={() => { if (moreOn) setFilter("all"); setCamp(""); setBox(""); }}>Clear filters</button></> : null}
+                  {MORE.slice(noStage ? 0 : STAGES.length).map(([id, label]) => <button key={id} type="button" className={filter === id ? "on" : ""} aria-pressed={filter === id} onClick={() => setFilter(filter === id ? "answer" : id)}>{label} <small>{n(id)}</small></button>)}
+                </div>
+              </details>
+              <button type="button" className="rp-ib" aria-label="Refresh" title="Refresh" onClick={() => { load(); toast("Refreshed."); }}><RefreshCw {...ic} /></button>
+            </div>
+            <div className="rp-tabs" role="tablist" aria-label="Which replies">
+              {TABS.map(([id, label, icon]) => (
+                <button key={id} type="button" role="tab" className={`rp-tab${filter === id ? " on" : ""}`} aria-selected={filter === id} aria-label={`${label}, ${n(id)}`} title={label} onClick={() => setFilter(id)}>{icon}<small>{n(id)}</small></button>
+              ))}
+              <span className="rp-grow" />
+              <details className="kdrop kdrop-right rp-drop">
+                <summary className={`rp-ib${camp ? " on" : ""}`} aria-label="Filter by campaign" title={camp ? `Campaign: ${names.camps[camp] ?? ""}` : "Filter by campaign"}><Send {...ic} /></summary>
+                <div className="kmenu" onClick={closeMenu}>
+                  <p className="kmenu-h">Campaign</p>
+                  <button type="button" className={!camp ? "on" : ""} onClick={() => setCamp("")}>All campaigns</button>
+                  {Object.entries(names.camps).map(([id, name]) => <button key={id} type="button" className={camp === id ? "on" : ""} onClick={() => setCamp(id)}>{name}</button>)}
+                </div>
+              </details>
+              <details className="kdrop kdrop-right rp-drop">
+                <summary className={`rp-ib${box ? " on" : ""}`} aria-label="Filter by email account" title={box ? `Account: ${names.boxes[box] ?? ""}` : "Filter by email account"}><Mail {...ic} /></summary>
+                <div className="kmenu" onClick={closeMenu}>
+                  <p className="kmenu-h">Email account</p>
+                  <button type="button" className={!box ? "on" : ""} onClick={() => setBox("")}>All accounts</button>
+                  {Object.entries(names.boxes).map(([id, email]) => <button key={id} type="button" className={box === id ? "on" : ""} onClick={() => setBox(id)}>{email}</button>)}
                 </div>
               </details>
             </div>
-
-            {/* Segmented Filter Pills */}
-            <div className="kinbox-tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                className={`kinbox-tab${filter === "all" ? " on" : ""}`}
-                aria-selected={filter === "all"}
-                onClick={() => setFilter("all")}
-              >
-                All Mails
-              </button>
-              <button
-                type="button"
-                role="tab"
-                className={`kinbox-tab${filter === "answer" ? " on" : ""}`}
-                aria-selected={filter === "answer"}
-                onClick={() => setFilter("answer")}
-              >
-                Unread {n("answer") > 0 ? <span className="kinbox-tab-num">{n("answer")}</span> : null}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                className={`kinbox-tab${filter === "replied" ? " on" : ""}`}
-                aria-selected={filter === "replied"}
-                onClick={() => setFilter("replied")}
-              >
-                Archive
-              </button>
-            </div>
-
-            {/* Active filter chips */}
             {filterCount ? (
-              <div className="kinbox-chips">
-                {moreOn ? <button type="button" onClick={() => setFilter("all")}>{moreOn[1]} ×</button> : null}
+              <div className="rp-chips">
+                {moreOn ? <button type="button" onClick={() => setFilter("answer")}>{moreOn[1]} ×</button> : null}
                 {camp ? <button type="button" onClick={() => setCamp("")}>{names.camps[camp] ?? "Campaign"} ×</button> : null}
                 {box ? <button type="button" onClick={() => setBox("")}>{names.boxes[box] ?? "Email account"} ×</button> : null}
               </div>
             ) : null}
-
-            {/* Conversation List */}
-            <ul className="kinbox-list" aria-label="Conversations">
+            <ul className="rp-convs" aria-label="Conversations">
               {rows.map((x) => {
-                const isSelected = pick === x.c.id;
-                const isUnread = x.waiting;
-                const leadTitle = names.camps[x.c.campaign_id] || x.c.lead_name || x.c.to_email;
+                const t = tagOf(x), who = x.c.lead_name || x.c.to_email;
                 return (
                   <li key={x.c.id}>
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      className={`kinbox-item${isSelected ? " on" : ""}${isUnread ? " unread" : ""}`}
-                      onClick={() => choose(x.c.id)}
-                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") choose(x.c.id); }}
-                    >
-                      <div className="kinbox-item-head">
-                        <div className="kinbox-item-sender">
-                          {isUnread ? <span className="kinbox-unread-dot" title="Unread" /> : null}
-                          <BizAvatar name={x.c.lead_name || x.c.to_email} website={siteOfEmail(x.c.to_email)} size={34} />
-                          <span className="kinbox-item-name">{x.c.lead_name || x.c.to_email}</span>
-                          <span className="kinbox-item-time">· {ago(x.last)}</span>
-                        </div>
-                        <details className="kdrop kdrop-right kinbox-item-menu" onClick={(e) => e.stopPropagation()}>
-                          <summary className="kinbox-item-more" aria-label="More options" title="More options">
-                            <Line name="more" />
-                          </summary>
-                          <div className="kmenu" onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const ids = x.reps.filter((r) => r.kind === "reply").map((r) => r.id);
-                                if (ids.length) {
-                                  setReplies((rs) => rs.map((r) => (ids.includes(r.id) ? { ...r, handled: isUnread } : r)));
-                                  if (!demo) supabaseBrowser().from("mail_replies").update({ handled: isUnread }).in("id", ids);
-                                }
-                                toast(isUnread ? "Marked as handled." : "Marked to answer.");
-                              }}
-                            >
-                              {isUnread ? "Mark handled" : "Mark to answer"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard?.writeText(x.c.to_email);
-                                toast(`Copied ${x.c.to_email}`);
-                              }}
-                            >
-                              Copy email address
-                            </button>
-                            <hr />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const t = new Date(Date.now() + 86400000);
-                                setConv({ snoozed_until: t.toISOString() }, "Snoozed 1 day.");
-                              }}
-                            >
-                              Snooze 1 day
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const t = new Date(Date.now() + 7 * 86400000);
-                                setConv({ snoozed_until: t.toISOString() }, "Snoozed 1 week.");
-                              }}
-                            >
-                              Snooze 1 week
-                            </button>
-                          </div>
-                        </details>
-                      </div>
-
-                      <div className="kinbox-item-subj">
-                        {leadTitle}
-                      </div>
-
-                      <div className="kinbox-item-snippet">
-                        {x.preview || (x.c.campaign_id ? names.camps[x.c.campaign_id] : "") || "Message sent"}
-                      </div>
-
-                      <div className="kinbox-item-foot">
-                        <div className="kinbox-item-tags">
-                          {x.label ? <span className={`kinbox-tag ${LABEL_TONE[x.label]}`}>{LABEL_NAME[x.label]}</span> : null}
-                          {x.c.stage && x.c.stage !== x.label ? <span className="kinbox-tag stage">{stageName(x.c.stage)}</span> : null}
-                          {x.opens ? <span className="kinbox-tag seen">Seen {x.opens}×</span> : null}
-                          {x.snoozed ? <span className="kinbox-tag">Snoozed</span> : null}
-                        </div>
-                        <button
-                          type="button"
-                          className={`kinbox-star-btn${isUnread ? " active" : ""}`}
-                          aria-label={isUnread ? "Mark done" : "Mark to answer"}
-                          title={isUnread ? "Mark done" : "Mark to answer"}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            const ids = x.reps.filter((r) => r.kind === "reply").map((r) => r.id);
-                            if (ids.length) {
-                              setReplies((rs) => rs.map((r) => (ids.includes(r.id) ? { ...r, handled: isUnread } : r)));
-                              if (!demo) supabaseBrowser().from("mail_replies").update({ handled: isUnread }).in("id", ids);
-                            }
-                          }}
-                        >
-                          <Line name="star" filled={isUnread} />
-                        </button>
-                      </div>
-                    </div>
+                    <button type="button" className={`rp-conv t-${t.tone}${pick === x.c.id ? " sel" : ""}${x.waiting ? " unread" : ""}`} aria-current={pick === x.c.id || undefined} onClick={() => choose(x.c.id)}>
+                      <span className="rp-av"><BizAvatar name={who} website={siteOfEmail(x.c.to_email)} size={36} />{x.waiting ? <span className="rp-ud" aria-label="To answer" /> : null}</span>
+                      <span className="rp-cbody">
+                        <span className="rp-ctop"><span className="rp-cname">{who}</span>
+                          <span className={`rp-rs${x.opens ? " seen" : ""}`} title={x.opens ? "Your email was opened" : "Sent, not opened yet"}>{x.opens ? <CheckCheck size={14} strokeWidth={1.8} aria-hidden="true" /> : <Check size={14} strokeWidth={1.8} aria-hidden="true" />}</span>
+                          <span className="rp-ctime">{ago(x.last)}</span></span>
+                        <span className="rp-cline"><span className="rp-cbiz">{bizLine(x)}</span><span className="rp-clab"><i aria-hidden="true" />{t.name}</span></span>
+                        <span className="rp-csnip">{x.snoozed ? "Snoozed · " : ""}{x.preview || "Message sent"}</span>
+                      </span>
+                    </button>
                   </li>
                 );
               })}
-              {!rows.length ? (
-                <li className="kinbox-empty">
-                  {all.length ? "No matching conversations." : "No conversations yet. They appear as soon as a campaign sends an email."}
-                </li>
-              ) : null}
+              {!rows.length ? <li className="rp-empty">{all.length ? "No matching conversations." : "No conversations yet. They appear as soon as a campaign sends an email."}</li> : null}
             </ul>
-          </aside>
+          </section>
 
-          {/* Card 2: Reading Pane & Reply Composer */}
-          <section className="kinbox-card kinbox-pane-card">
+          {/* 2. Conversation */}
+          <section className="rp-pane rp-thread" aria-label="Conversation">
             {open ? (
               <>
-                {/* Sender Header */}
-                <div className="kinbox-pane-header">
-                  <div className="kinbox-pane-sender">
-                    <BizAvatar name={open.c.lead_name || open.c.to_email} website={siteOfEmail(open.c.to_email)} size={42} />
-                    <div className="kinbox-pane-sender-info">
-                      <b className="kinbox-pane-name">{open.c.lead_name || open.c.to_email}</b>
-                      <a href={`mailto:${open.c.to_email}`} className="kinbox-pane-email">{open.c.to_email}</a>
-                    </div>
-                  </div>
-
-                  <span className="kinbox-pane-date">{when(open.last)}</span>
-                  <div className="kinbox-action-pills">
-                    <button
-                      type="button"
-                      className="kinbox-pill-btn"
-                      disabled={!answerable}
-                      onClick={() => kitBox.current?.focus()}
-                      title="Reply"
-                    >
-                      <Line name="arrow" /> <span>Reply</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`kinbox-pill-btn${open.waiting ? " active" : ""}`}
-                      disabled={!editable || !answerable}
-                      onClick={() => markDone(open.waiting)}
-                      title={open.waiting ? "Mark as done" : "Mark as to answer"}
-                    >
-                      <Line name="bookmark" /> <span>{open.waiting ? "Mark done" : "To answer"}</span>
-                    </button>
-                    <div className="kinbox-snooze-pill">
-                      <Line name="clock" />
-                      {snoozeUi}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Scrollable conversation thread */}
-                <div className="kinbox-pane-scroll">
-                  <h1 className="kinbox-subj-title">
-                    {names.camps[open.c.campaign_id] ?? "Campaign Conversation"}
-                  </h1>
-
-                  <div className="kinbox-meta-strip">
-                    {open.c.mailbox_id && names.boxes[open.c.mailbox_id] ? (
-                      <span className="kinbox-meta-chip">
-                        via <b>{names.boxes[open.c.mailbox_id]}</b>
-                      </span>
-                    ) : null}
-                    {labelRep && !noPro ? (
-                      <span className={`kinbox-tag ${LABEL_TONE[labelRep.ai_label as Label]}`} title={`Reply label by ${labelRep.ai_by === "rules" ? "word rules" : "AI"}`}>
-                        {LABEL_NAME[labelRep.ai_label as Label]}
-                      </span>
-                    ) : null}
-                    {noStage ? null : (
-                      <label className="kinbox-meta-select">
-                        <span>Lead status:</span>
-                        <select
-                          value={open.c.stage ?? ""}
-                          disabled={!editable}
-                          onChange={(e) => setStage((e.target.value || null) as Stage | null)}
-                        >
-                          <option value="">No status</option>
-                          {STAGES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                        </select>
-                      </label>
-                    )}
-                    {noPro ? null : assignUi}
-                  </div>
-
-                  {noPro ? null : noteUi}
-
-                  {/* Timeline Messages */}
-                  <div className="kinbox-timeline-container">
-                    {open.c.lead_id || demo ? (
-                      <LeadTimeline leadId={open.c.lead_id ?? "demo"} demo={demo} />
-                    ) : (
-                      <p className="dr-muted">This lead was deleted; its campaign history is kept.</p>
-                    )}
-                  </div>
-
-                  {/* Real Attachments (Only shown when real message has them) */}
-                  {(() => {
-                    const realAttach = (open.reps as Rep[]).flatMap((r) => r.attachments ?? []);
-                    if (!realAttach.length) return null;
-                    return (
-                      <div className="kinbox-attachments-sec">
-                        <span className="kinbox-attach-header">Attachments ({realAttach.length})</span>
-                        <div className="kinbox-attach-grid">
-                          {realAttach.map((att, idx) => (
-                            <div key={idx} className="kinbox-attach-card">
-                              <span className={`kinbox-attach-badge ${(att.type || "file").toLowerCase()}`}>
-                                {(att.type || att.name.split(".").pop() || "FILE").toUpperCase().slice(0, 4)}
-                              </span>
-                              <div className="kinbox-attach-info">
-                                <b>{att.name}</b>
-                                <small>{att.size ? `${att.size} · ` : ""}{att.url ? <a href={att.url} target="_blank" rel="noreferrer">Download</a> : "Attachment"}</small>
-                              </div>
-                            </div>
-                          ))}
+                <header className="rp-th">
+                  <button type="button" className="rp-ib rp-back" aria-label="Back to the list" title="Back" onClick={() => setPick("")}><ChevronLeft size={17} strokeWidth={1.5} aria-hidden="true" /></button>
+                  <BizAvatar name={open.c.lead_name || open.c.to_email} website={siteOfEmail(open.c.to_email)} size={40} />
+                  <div className="rp-thn"><div className="rp-tn">{open.c.lead_name || open.c.to_email}</div><a className="rp-ts" href={`mailto:${open.c.to_email}`}>{open.c.to_email}</a></div>
+                  <div className="rp-ta">
+                    <button type="button" className={`rp-ib${open.waiting ? "" : " on"}`} disabled={!editable || !answerable} aria-label={open.waiting ? "Mark done" : "Mark as to answer"} title={open.waiting ? "Mark done" : "Done. Click to put it back in To answer"} onClick={() => markDone(open.waiting)}><CircleCheck {...ic} /></button>
+                    {noPro ? null : (
+                      <details className="kdrop kdrop-right rp-drop">
+                        <summary className={`rp-ib${open.snoozed ? " on" : ""}`} aria-label="Snooze" title={open.snoozed ? "Snoozed" : "Snooze"}><Clock {...ic} /></summary>
+                        <div className="kmenu" onClick={closeMenu}>
+                          <p className="kmenu-h">Snooze</p>
+                          {SNOOZES.map(([name, at]) => <button key={name} type="button" disabled={!editable} onClick={() => { const t = at(); setConv({ snoozed_until: t.toISOString() }, `Snoozed until ${t.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.`); }}>{name}</button>)}
+                          {open.snoozed ? <><hr /><button type="button" disabled={!editable} onClick={() => setConv({ snoozed_until: null }, "Back in To answer.")}>Stop snoozing</button></> : null}
                         </div>
+                      </details>
+                    )}
+                    <details className="kdrop kdrop-right rp-drop">
+                      <summary className="rp-ib" aria-label="More options" title="More options"><MoreHorizontal {...ic} /></summary>
+                      <div className="kmenu" onClick={closeMenu}>
+                        <button type="button" disabled={!answerable} onClick={() => kitBox.current?.focus()}><Reply size={15} strokeWidth={1.5} aria-hidden="true" /> Reply</button>
+                        <button type="button" onClick={() => { navigator.clipboard?.writeText(open.c.to_email); toast(`Copied ${open.c.to_email}`); }}>Copy email address</button>
+                      </div>
+                    </details>
+                  </div>
+                </header>
+
+                {labelRep && !noPro && aiLabel ? (
+                  <div className="rp-ai">
+                    <span className="rp-aib"><Sparkles size={14} strokeWidth={1.5} aria-hidden="true" />Kestrel AI</span>
+                    <span className="rp-ait">{aiStage && open.c.stage === aiStage ? "Labelled" : "Suggests"} <b>{LABEL_NAME[aiLabel]}</b>{labelRep.ai_reason ? `: ${labelRep.ai_reason}` : ""}</span>
+                    {aiStage && open.c.stage !== aiStage && !noStage ? <button type="button" className="rp-btn" disabled={!editable} onClick={() => setStage(aiStage)}>Use label</button> : null}
+                  </div>
+                ) : null}
+
+                <div className="rp-scroll">
+                  <ReplyThread convId={open.c.id} steps={open.c.steps ?? []} who={open.c.lead_name || open.c.to_email} firstSent={open.c.first_sent_at} demo={demo} version={nowMs}
+                    demoReplies={demo ? open.reps.map((r) => ({ kind: r.kind, snippet: r.snippet, received_at: r.received_at })) : undefined} />
+                  {(() => {
+                    const files = open.reps.flatMap((r) => r.attachments ?? []);
+                    if (!files.length) return null;
+                    return (
+                      <div className="rp-files"><span>Attachments ({files.length})</span>
+                        {files.map((att, idx) => <a key={idx} className="rp-file" href={att.url || undefined} target="_blank" rel="noreferrer"><b>{att.name}</b><small>{att.size ?? ""}</small></a>)}
                       </div>
                     );
                   })()}
                 </div>
 
-                {/* Docked Composer Card at bottom */}
                 {answerable ? (
-                  <div className="kinbox-pane-docked-comp">
-                    <ReplyBox
-                      key={answerable.id}
-                      replyId={answerable.id}
-                      name={open.c.lead_name || open.c.to_email}
-                      email={open.c.to_email}
-                      subject={names.camps[open.c.campaign_id] ?? "Collaboration Opportunity"}
-                      demo={demo}
-                      editable={editable}
-                      manage={manage}
-                      booking={booking}
-                      waiting={open.waiting}
-                      boxRef={kitBox}
-                      toast={toast}
-                      onDone={() => markDone(open.waiting)}
-                      onSent={(days) => {
-                        if (days) {
-                          const t = new Date(Date.now() + days * 86400000);
-                          setConv({ snoozed_until: t.toISOString() }, `Sent. Back in To answer on ${t.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}.`);
-                        }
-                        load();
-                      }}
-                    />
-                  </div>
-                ) : null}
+                  <ReplyBox key={answerable.id} replyId={answerable.id} name={open.c.lead_name || open.c.to_email} email={open.c.to_email}
+                    subject={names.camps[open.c.campaign_id] ?? "Collaboration Opportunity"} demo={demo} editable={editable} manage={manage} booking={booking} boxRef={kitBox} toast={toast}
+                    onSent={(days) => {
+                      if (days) { const t = new Date(Date.now() + days * 86400000); setConv({ snoozed_until: t.toISOString() }, `Sent. Back in To answer on ${t.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}.`); }
+                      load();
+                    }} />
+                ) : <p className="rp-muted rp-noreply">You can answer here once they reply.</p>}
               </>
             ) : (
-              <div className="kinbox-pane-empty">
-                <Line name="inbox" />
-                <p>Select a conversation from the left to view the thread and reply.</p>
-              </div>
+              <div className="rp-empty-pane"><Inbox size={22} strokeWidth={1.5} aria-hidden="true" /><p>Pick a conversation to read it and answer.</p></div>
             )}
           </section>
+
+          {/* 3. Lead details */}
+          <aside className="rp-pane rp-info" aria-label="Lead details">
+            {open ? (
+              <>
+                <div className="rp-ih">
+                  <BizAvatar name={open.c.lead_name || open.c.to_email} website={siteOfEmail(open.c.to_email)} size={44} />
+                  <div className="rp-thn"><div className="rp-tn">{open.c.lead_name || open.c.to_email}</div><div className="rp-ts">{bizLine(open) || open.c.to_email}</div></div>
+                </div>
+                <div className="rp-scroll">
+                  {noStage ? null : (
+                    <div className="rp-ib2">
+                      <div className="rp-il">Lead status</div>
+                      <div className="rp-sts" role="group" aria-label="Lead status">
+                        {STAGES.map(([id, label]) => <button key={id} type="button" className={`rp-st${open.c.stage === id ? " on" : ""}`} aria-pressed={open.c.stage === id} disabled={!editable} onClick={() => setStage(open.c.stage === id ? null : id)}>{SHORT[id] ?? label}</button>)}
+                      </div>
+                      <p className="rp-hint">Not interested also stops any follow-ups still planned.</p>
+                    </div>
+                  )}
+                  <div className="rp-ib2">
+                    <div className="rp-kv"><Send size={15} strokeWidth={1.5} aria-hidden="true" /><span className="rp-kl">Campaign</span><span className="rp-trunc">{names.camps[open.c.campaign_id] ?? "—"}</span></div>
+                    <div className="rp-kv"><Mail size={15} strokeWidth={1.5} aria-hidden="true" /><span className="rp-kl">Account</span><span className="rp-trunc">{(open.c.mailbox_id && names.boxes[open.c.mailbox_id]) || "—"}</span></div>
+                    {noPro ? null : (
+                      <div className="rp-kv"><UserRound size={15} strokeWidth={1.5} aria-hidden="true" /><span className="rp-kl">Assigned</span>
+                        <select className="rp-sel" value={open.c.assigned_to ?? ""} disabled={!editable} aria-label="Assigned to" onChange={(e) => setConv({ assigned_to: e.target.value || null }, e.target.value ? `Assigned to ${personName(e.target.value)}.` : "Nobody is assigned now.")}>
+                          <option value="">Nobody</option>
+                          {people.map((p) => <option key={p.id} value={p.id}>{p.id === me ? "You" : p.name || p.email}</option>)}
+                        </select></div>
+                    )}
+                    {fitOf(openBiz) ? <div className="rp-kv"><Check size={15} strokeWidth={1.5} aria-hidden="true" /><span className="rp-kl">Fit</span><span>{fitOf(openBiz)}</span></div> : null}
+                    {openTag ? <div className="rp-kv"><span className={`rp-dot t-${openTag.tone}`} aria-hidden="true" /><span className="rp-kl">Label</span><span>{openTag.name}</span></div> : null}
+                  </div>
+                  <div className="rp-ib2">
+                    <div className="rp-il">Activity</div>
+                    <div className="rp-kv"><Send size={15} strokeWidth={1.5} aria-hidden="true" /><span className="rp-kl">First sent</span><span>{open.c.first_sent_at ? when(open.c.first_sent_at) : "—"}</span></div>
+                    <div className="rp-kv" title={SEEN_HELP}><Eye size={15} strokeWidth={1.5} aria-hidden="true" /><span className="rp-kl">Opened</span><span>{open.opens ? `${open.opens} ${open.opens === 1 ? "time (estimate)" : "times (estimate)"}` : "Not yet"}</span></div>
+                    <div className="rp-kv"><Inbox size={15} strokeWidth={1.5} aria-hidden="true" /><span className="rp-kl">Replied</span><span>{open.reps.find((r) => r.kind === "reply")?.received_at ? when(open.reps.find((r) => r.kind === "reply")!.received_at) : "Not yet"}</span></div>
+                  </div>
+                  {noPro ? null : (
+                    <div className="rp-ib2">
+                      <div className="rp-il">Note for your team</div>
+                      <textarea rows={3} value={note ?? open.c.note ?? ""} maxLength={2000} disabled={!editable} onChange={(e) => setNote(e.target.value)} aria-label="Note for your team" placeholder="Only your team sees notes." />
+                      {note !== null && note !== (open.c.note ?? "") ? <button type="button" className="rp-btn" onClick={() => { setConv({ note: note.trim() || null }, note.trim() ? "Note saved." : "Note removed."); setNote(null); }}>Save note</button> : null}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : <p className="rp-muted">Lead details show here.</p>}
+          </aside>
         </div>
       )}
     </div>

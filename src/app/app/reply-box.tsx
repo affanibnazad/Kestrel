@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Line } from "@/components/ui";
+import { Bold, CalendarDays, Clock, Paperclip, Send, ShieldCheck, Smile, Sparkles, Trash2 } from "lucide-react";
 import { askText } from "@/components/dialog";
 import { ATTACH_MAX_FILES, attachmentProblem, parseEmails, replyBodyHtml, type ReplyAlign, type ReplySize } from "@/lib/reply-format";
 import { editorToMarks } from "./reply-editor";
-import { BizAvatar, siteOfEmail } from "./biz";
 
-// Replies → Modern 2-card inbox composer card matching reference UI:
-// Recipient chip with avatar, Subject line, live contentEditable editor,
-// toolbar with formatting, attachments, AI replies, and a coral pill [ Send Message | 🕒 ] button.
+// Replies composer (U3, locked reference docs/ui-reference/replies.html): "To …" line with Cc / Bcc, the editor,
+// one row of round icon tools (formatting, attach, emoji, booking link, discard), Draft (Kestrel AI) and Spam check,
+// then Send later (clock) and the main Send button. Formatting tools open in their own row when asked.
 type File64 = { name: string; type: string; size: number; data: string };
 type Idea = { title: string; text: string };
 const EMOJI = ["🙂", "😊", "👍", "🙏", "🎉", "👋", "✅", "📅", "🎬", "💡", "🚀", "🤝"];
@@ -35,10 +35,12 @@ function Tool({ label, on = false, disabled, onClick, children }: { label: strin
     onMouseDown={(e) => e.preventDefault()} onClick={onClick}>{children}</button>;
 }
 
-export default function ReplyBox({ replyId, name, email = "", subject = "", demo, editable, manage, booking, waiting, boxRef, toast, onSent, onDone }: {
-  replyId: string; name: string; email?: string; subject?: string; demo: boolean; editable: boolean; manage: boolean; booking: string; waiting: boolean;
-  boxRef: RefObject<HTMLDivElement | null>; toast: (t: string) => void; onSent: (snoozeDays: number) => void; onDone: () => void;
+export default function ReplyBox({ replyId, name, email = "", subject = "", demo, editable, manage, booking, boxRef, toast, onSent }: {
+  replyId: string; name: string; email?: string; subject?: string; demo: boolean; editable: boolean; manage: boolean; booking: string;
+  boxRef: RefObject<HTMLDivElement | null>; toast: (t: string) => void; onSent: (snoozeDays: number) => void;
 }) {
+  const [more, setMore] = useState(false);
+  const [fmt, setFmt] = useState(false);
   const [text, setText] = useState(demo ? DEMO_REPLY : "");
   const [recipient, setRecipient] = useState(email || name);
   const [isEditingTo, setIsEditingTo] = useState(false);
@@ -162,8 +164,11 @@ export default function ReplyBox({ replyId, name, email = "", subject = "", demo
   const at9 = (days: number, weekday?: number) => { const d = new Date(); d.setHours(9, 0, 0, 0);
     if (weekday !== undefined) { d.setDate(d.getDate() + (((weekday - d.getDay() + 7) % 7) || 7)); } else d.setDate(d.getDate() + days); return d; };
 
+  const ic = { size: 17, strokeWidth: 1.5, "aria-hidden": true } as const;
+  const cannotSend = busy || text.trim().length < 2 || !can;
+
   return (
-    <div className="kcomp kc-modern-card">
+    <div className="kcomp rp-comp">
       {planned.map((p) => (
         <div key={p.id} className={`kc-planned${p.status === "failed" ? " bad" : ""}`} role="status">
           <Line name="clock" />
@@ -172,87 +177,39 @@ export default function ReplyBox({ replyId, name, email = "", subject = "", demo
         </div>
       ))}
 
-      {/* Recipient line with chip or editable input */}
-      <div className="kc-to-row">
-        <div className="kc-to-left">
-          <span className="kc-label">To:</span>
-          {isEditingTo ? (
-            <input
-              type="email"
-              className="kc-editable-input"
-              value={recipient}
-              onChange={(e) => setRecipient(e.target.value)}
-              placeholder="recipient@example.com"
-              aria-label="Recipient email"
-              autoFocus
-            />
-          ) : (
-            <div className="kc-chip">
-              <BizAvatar name={recipient} website={siteOfEmail(recipient || "")} size={22} />
-              <span className="kc-chip-name">{recipient}</span>
-              <button
-                type="button"
-                className="kc-chip-x"
-                title="Remove recipient email"
-                aria-label="Remove recipient email"
-                onClick={() => {
-                  setRecipient("");
-                  setIsEditingTo(true);
-                }}
-              >
-                ×
-              </button>
-            </div>
-          )}
+      <div className="rp-cmeta">
+        {isEditingTo ? (
+          <label className="rp-cline"><span>To</span><input type="email" value={recipient} onChange={(e) => setRecipient(e.target.value)} onBlur={() => { if (recipient.trim()) setIsEditingTo(false); }} placeholder="name@company.com" aria-label="Recipient email" autoFocus /></label>
+        ) : (
+          <button type="button" className="rp-to" title="Change who gets this answer" disabled={!can} onClick={() => setIsEditingTo(true)}>To {recipient}</button>
+        )}
+        <button type="button" className="rp-link" aria-expanded={more} disabled={!can} onClick={() => { const on = !more; setMore(on); setCc(on ? cc ?? "" : cc?.trim() ? cc : null); setBcc(on ? bcc ?? "" : bcc?.trim() ? bcc : null); }}>Cc / Bcc</button>
+      </div>
+      {more ? (
+        <div className="rp-clines">
+          <label className="rp-cline"><span>Cc</span><input value={cc ?? ""} onChange={(e) => setCc(e.target.value)} placeholder="name@company.com, …" aria-label="Cc" /></label>
+          <label className="rp-cline"><span>Bcc</span><input value={bcc ?? ""} onChange={(e) => setBcc(e.target.value)} placeholder="name@company.com, …" aria-label="Bcc" /></label>
+          <label className="rp-cline"><span>Subject</span><input value={currSubject} onChange={(e) => setCurrSubject(e.target.value)} aria-label="Subject" /></label>
         </div>
-        <div className="kc-to-right">
-          <button type="button" className={`kc-cc-btn${cc !== null ? " on" : ""}`} onClick={() => setCc(cc === null ? "" : null)} disabled={!can}>Cc</button>
-          <button type="button" className={`kc-cc-btn${bcc !== null ? " on" : ""}`} onClick={() => setBcc(bcc === null ? "" : null)} disabled={!can}>Bcc</button>
+      ) : null}
+
+      {fmt ? (
+        <div className="kcomp-tools rp-fmt" role="toolbar" aria-label="Formatting">
+          <label className="kc-size" title="Text size"><span aria-hidden="true">A</span>
+            <select value={size} onChange={(e) => setSize(e.target.value as ReplySize)} aria-label="Text size" disabled={!can}><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
+          <Tool label="Bold" disabled={!can} onClick={() => cmd("bold")}><b>B</b></Tool>
+          <Tool label="Italic" disabled={!can} onClick={() => cmd("italic")}><em>I</em></Tool>
+          <Tool label="Underline" disabled={!can} onClick={() => cmd("underline")}><u>U</u></Tool>
+          <Tool label="Link" disabled={!can} onClick={link}><Line name="link" /></Tool>
+          <Tool label="Bulleted list" disabled={!can} onClick={() => list("ul")}><Svg d="M7 5h10M7 10h10M7 15h10M3.5 5h.01M3.5 10h.01M3.5 15h.01" /></Tool>
+          <Tool label="Numbered list" disabled={!can} onClick={() => list("ol")}><Svg d="M8 5h9M8 10h9M8 15h9M3 4l1-.5V7M3 9.5c.5-.7 2-.7 2 .3 0 .8-2 1.7-2 2.7h2M3 14h2l-1 1.2c.8 0 1.2.4 1.2 1s-.6 1.1-1.2 1.1c-.5 0-.9-.2-1.1-.5" /></Tool>
+          {(["left", "center", "right", "justify"] as ReplyAlign[]).map((a) => <Tool key={a} label={`Align ${a}`} on={align === a} disabled={!can} onClick={() => setAlign(a)}><Svg d={ALIGN_ICON[a]} /></Tool>)}
+          <Tool label="Attach an image" disabled={!can} onClick={() => imageIn.current?.click()}><Svg d="M3 4h14v12H3zM3 13l4-4 3 3 2-2 5 5M13 7.5h.01" /></Tool>
         </div>
-      </div>
-
-      {cc !== null ? <label className="kcomp-line"><span className="kcomp-k">Cc:</span><input value={cc} onChange={(e) => setCc(e.target.value)} placeholder="name@company.com, …" aria-label="Cc" /></label> : null}
-      {bcc !== null ? <label className="kcomp-line"><span className="kcomp-k">Bcc:</span><input value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder="name@company.com, …" aria-label="Bcc" /></label> : null}
-
-      {/* Subject line - fully editable */}
-      <div className="kc-subj-row">
-        <span className="kc-label">Subject:</span>
-        <input
-          type="text"
-          className="kc-editable-input"
-          value={currSubject}
-          onChange={(e) => setCurrSubject(e.target.value)}
-          placeholder="Subject..."
-          aria-label="Subject"
-        />
-      </div>
-
-      {/* Formatting Tool bar */}
-      <div className="kcomp-tools" role="toolbar" aria-label="Formatting">
-        <label className="kc-size" title="Text size"><span aria-hidden="true">A</span>
-          <select value={size} onChange={(e) => setSize(e.target.value as ReplySize)} aria-label="Text size" disabled={!can}><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
-        <i className="kc-sep" />
-        <Tool label="Bold" disabled={!can} onClick={() => cmd("bold")}><b>B</b></Tool>
-        <Tool label="Italic" disabled={!can} onClick={() => cmd("italic")}><em>I</em></Tool>
-        <Tool label="Underline" disabled={!can} onClick={() => cmd("underline")}><u>U</u></Tool>
-        <i className="kc-sep" />
-        <Tool label="Link" disabled={!can} onClick={link}><Line name="link" /></Tool>
-        <details className="kdrop kc-emoji">
-          <summary className="kc-tool" aria-label="Emoji" title="Emoji"><Svg d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM7 12.5s1 1.5 3 1.5 3-1.5 3-1.5M7.5 8h.01M12.5 8h.01" /></summary>
-          <div className="kmenu kc-emoji-grid">{EMOJI.map((e) => <button key={e} type="button" onClick={(ev) => { insert(e); (ev.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}>{e}</button>)}</div>
-        </details>
-        <Tool label="Attach an image" disabled={!can} onClick={() => imageIn.current?.click()}><Svg d="M3 4h14v12H3zM3 13l4-4 3 3 2-2 5 5M13 7.5h.01" /></Tool>
-        <i className="kc-sep" />
-        <Tool label="Bulleted list" disabled={!can} onClick={() => list("ul")}><Svg d="M7 5h10M7 10h10M7 15h10M3.5 5h.01M3.5 10h.01M3.5 15h.01" /></Tool>
-        <Tool label="Numbered list" disabled={!can} onClick={() => list("ol")}><Svg d="M8 5h9M8 10h9M8 15h9M3 4l1-.5V7M3 9.5c.5-.7 2-.7 2 .3 0 .8-2 1.7-2 2.7h2M3 14h2l-1 1.2c.8 0 1.2.4 1.2 1s-.6 1.1-1.2 1.1c-.5 0-.9-.2-1.1-.5" /></Tool>
-        <i className="kc-sep" />
-        {(["left", "center", "right", "justify"] as ReplyAlign[]).map((a) => <Tool key={a} label={`Align ${a}`} on={align === a} disabled={!can} onClick={() => setAlign(a)}><Svg d={ALIGN_ICON[a]} /></Tool>)}
-        <span className="kcomp-grow" />
-        <button type="button" className="kc-ai" disabled={!can || thinking} onClick={suggest}><Line name="sparkle" /> {thinking ? "Writing…" : "AI replies"}</button>
-      </div>
+      ) : null}
 
       {ideas ? (
-        <div className="kc-ideas" aria-label="AI reply options">
+        <div className="kc-ideas" aria-label="Kestrel AI drafts">
           {ideas.map((o, i) => (
             <button key={i} type="button" className="kc-idea" onClick={() => { setEditor(o.text); setIdeas(null); requestAnimationFrame(() => boxRef.current?.focus()); }}>
               <b>{o.title || `Option ${i + 1}`}</b><span>{o.text}</span><em>Use this</em></button>
@@ -261,81 +218,50 @@ export default function ReplyBox({ replyId, name, email = "", subject = "", demo
         </div>
       ) : null}
 
-      <div ref={boxRef} className="kc-editor" contentEditable={can} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Your answer"
-        aria-disabled={!can || undefined} data-placeholder="Type something..." data-empty={text.trim() ? undefined : "true"}
+      <div ref={boxRef} className="kc-editor rp-editor" contentEditable={can} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Your answer"
+        aria-disabled={!can || undefined} data-placeholder="Write your answer" data-empty={text.trim() ? undefined : "true"}
         onInput={sync} onKeyUp={remember} onMouseUp={remember} onBlur={remember}
         onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); sync(); }}
         onDrop={(e) => e.preventDefault()}
-        style={{ textAlign: align, fontSize: size === "small" ? 13 : size === "large" ? 18 : 15 }} />
+        style={{ textAlign: align, fontSize: size === "small" ? 13 : size === "large" ? 18 : 14 }} />
 
       {files.length ? <ul className="kc-files">{files.map((f, i) => (
         <li key={i}><span className="kc-file-ic"><Line name="doc" /></span><span><b>{f.name}</b><small>{f.size < 1048576 ? `${Math.max(1, Math.round(f.size / 1024))} KB` : `${(f.size / 1048576).toFixed(1)} MB`}</small></span>
           <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles((fs) => fs.filter((_, j) => j !== i))}>×</button></li>))}</ul> : null}
+      <input ref={fileIn} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+      <input ref={imageIn} type="file" accept="image/*" hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
 
-      {/* Bottom action bar */}
-      <div className="kcomp-foot kc-modern-foot">
-        {/* Discard draft trash button on left */}
-        <button type="button" className="kc-foot-btn" aria-label="Discard draft" title="Discard draft" disabled={!can || !text} onClick={() => setEditor("")}>
-          <Line name="trash" />
-        </button>
-
-        <button type="button" className="kc-foot-btn" aria-label="Attach files" title="Attach files (up to 3, 3 MB in all)" disabled={!can} onClick={() => fileIn.current?.click()}>
-          <Line name="clip" />
-          <span>Attach</span>
-        </button>
-        <input ref={fileIn} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-        <input ref={imageIn} type="file" accept="image/*" hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-
-        {booking && can && !text.includes(booking) ? (
-          <button
-            type="button"
-            className="kc-foot-btn"
-            title="Insert booking link"
-            onClick={() => insert(`${text.trim() ? "\n\n" : ""}Pick a time that suits you: ${booking}`)}
-          >
-            <Line name="calendar" />
-            <span>Booking link</span>
-          </button>
-        ) : null}
-
-        {can ? (
-          <button
-            type="button"
-            className="kc-foot-btn"
-            title="Deliverability & spam check"
-            onClick={() => window.dispatchEvent(new CustomEvent("kestrel-spam-check", { detail: { subject: currSubject, body: text, mode: "reply" } }))}
-          >
-            <Line name="shield" />
-            <span>Spam check</span>
-          </button>
-        ) : null}
-
-        <span className="kcomp-grow" />
-        <button type="button" className="kc-foot-link" disabled={!editable} onClick={onDone}>{waiting ? "Mark as done" : "Mark as to answer"}</button>
-
-        {/* Calm Mono Pill Send Button [ Send Message | 🕒 ] */}
-        <div className="kc-send-pill-group">
-          <button type="button" className="kc-send-pill-main" disabled={busy || text.trim().length < 2 || !can} onClick={() => send(0)}>
-            {busy ? "Sending…" : "Send Message"}
-          </button>
-          <details className="kdrop kdrop-right kc-send-more">
-            <summary className="kc-send-pill-clock" aria-label="Send later or schedule" title="Send later or schedule">
-              <Line name="clock" />
-            </summary>
+      <div className="rp-cbar">
+        <div className="rp-ctools">
+          <button type="button" className={`rp-ib${fmt ? " on" : ""}`} aria-pressed={fmt} aria-label="Formatting" title="Formatting" disabled={!can} onClick={() => setFmt(!fmt)}><Bold {...ic} /></button>
+          <button type="button" className="rp-ib" aria-label="Attach files" title="Attach files (up to 3, 3 MB in all)" disabled={!can} onClick={() => fileIn.current?.click()}><Paperclip {...ic} /></button>
+          <details className="kdrop kc-emoji rp-drop">
+            <summary className="rp-ib" aria-label="Emoji" title="Emoji"><Smile {...ic} /></summary>
+            <div className="kmenu kc-emoji-grid">{EMOJI.map((e) => <button key={e} type="button" onClick={(ev) => { insert(e); (ev.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}>{e}</button>)}</div>
+          </details>
+          {booking && can ? <button type="button" className="rp-ib" aria-label="Add your booking link" title="Add your booking link" disabled={text.includes(booking)} onClick={() => insert(`${text.trim() ? "\n\n" : ""}Pick a time that suits you: ${booking}`)}><CalendarDays {...ic} /></button> : null}
+          {text ? <button type="button" className="rp-ib" aria-label="Discard draft" title="Discard draft" disabled={!can} onClick={() => setEditor("")}><Trash2 {...ic} /></button> : null}
+          <button type="button" className="rp-btn" disabled={!can || thinking} onClick={suggest}><Sparkles size={15} strokeWidth={1.5} aria-hidden="true" />{thinking ? "Writing…" : "Draft"}</button>
+          {can ? <button type="button" className="rp-btn" onClick={() => window.dispatchEvent(new CustomEvent("kestrel-spam-check", { detail: { subject: currSubject, body: text, mode: "reply" } }))}><ShieldCheck size={15} strokeWidth={1.5} aria-hidden="true" />Spam check</button> : null}
+        </div>
+        <div className="rp-csend">
+          <details className="kdrop kdrop-right rp-drop rp-later">
+            <summary className="rp-ib" aria-label="Send later" title="Send later"><Clock {...ic} /></summary>
             <div className="kmenu" onClick={(e) => { if ((e.target as HTMLElement).tagName === "BUTTON" && !(e.target as HTMLElement).closest(".kc-pick")) (e.currentTarget.closest("details") as HTMLDetailsElement).open = false; }}>
               <p className="kmenu-h">Send later</p>
-              <button type="button" disabled={busy || text.trim().length < 2 || !can} onClick={() => sendLater(at9(1))}>Tomorrow, 9:00</button>
-              <button type="button" disabled={busy || text.trim().length < 2 || !can} onClick={() => sendLater(at9(0, 1))}>Monday, 9:00</button>
+              <button type="button" disabled={cannotSend} onClick={() => sendLater(at9(1))}>Tomorrow, 9:00</button>
+              <button type="button" disabled={cannotSend} onClick={() => sendLater(at9(0, 1))}>Monday, 9:00</button>
               <div className="kc-pick" onClick={(e) => e.stopPropagation()}>
                 <input type="datetime-local" aria-label="Day and time to send" value={pickAt} onChange={(e) => setPickAt(e.target.value)} disabled={!can} />
                 <button type="button" disabled={busy || !pickAt || text.trim().length < 2 || !can} onClick={() => sendLater(new Date(pickAt))}>Schedule</button>
               </div>
               <hr />
               <p className="kmenu-h">Send now, then snooze</p>
-              <button type="button" disabled={busy || text.trim().length < 2 || !can} onClick={() => send(3)}>Send, back in 3 days</button>
-              <button type="button" disabled={busy || text.trim().length < 2 || !can} onClick={() => send(7)}>Send, back in a week</button>
+              <button type="button" disabled={cannotSend} onClick={() => send(3)}>Send, back in 3 days</button>
+              <button type="button" disabled={cannotSend} onClick={() => send(7)}>Send, back in a week</button>
             </div>
           </details>
+          <button type="button" className="rp-btn primary" disabled={cannotSend} onClick={() => send(0)}><Send size={15} strokeWidth={1.5} aria-hidden="true" />{busy ? "Sending…" : "Send"}</button>
         </div>
       </div>
     </div>

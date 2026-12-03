@@ -111,8 +111,8 @@ async function main() {
     );
 
     // Check Item 4: No "No preview text available." in the replies list AND count > 0
-    const hasNoPreviewMsg = await page.locator(".kinbox-item-snippet:has-text('No preview text available')").count();
-    const snippetCount = await page.locator(".kinbox-item-snippet").count();
+    const hasNoPreviewMsg = await page.locator(".rp-csnip:has-text('No preview text available')").count();
+    const snippetCount = await page.locator(".rp-csnip").count();
     const item4Passed = hasNoPreviewMsg === 0 && snippetCount > 0;
     record(
       "Item 4: Replies list snippet - shows message first line, no 'No preview text available.'",

@@ -241,7 +241,7 @@ async function main() {
     { name: "campaigns", path: "/app?view=campaigns", selector: ".kcamp-grid" },
     { name: "campaign-detail", path: `/app?view=campaigns&c=${campaignId}`, selector: ".kpd-detail-header, .kpd-campaign-title" },
     { name: "leads", path: "/app?view=leads", selector: ".klead-card" },
-    { name: "inbox", path: "/app?view=inbox", selector: ".kinbox-container, .kinbox-list-card" },
+    { name: "inbox", path: "/app?view=inbox", selector: ".rp-grid" },
     { name: "mailboxes", path: "/app?view=mailboxes", selector: ".acct-table" },
     { name: "ai", path: "/app?view=ai", selector: ".as-page, .as-chat-wrap" },
     { name: "plan", path: "/app?view=plan", selector: ".plan-grid" },
