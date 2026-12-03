@@ -1365,8 +1365,6 @@ export default function AppShell({ email, loading = false, preview = false, acco
               leads={leads}
               demo={Boolean(demo)}
               onApproveLead={(leadId) => approveForOutreach([leadId])}
-              theme={look.theme}
-              onTheme={(t) => { const l = { ...look, theme: t }; setLook(l); saveLook(l); }}
               onAsk={(q, at) => {
                 const context = { view: "lead-brain", brain_node: at.node, open_lead: at.lead };
                 setBrainAt(at);
