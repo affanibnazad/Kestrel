@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, Copy, Download, Search, X } from "lucide-react";
+import { ChevronDown, Copy, Download, Search } from "lucide-react";
+import { OwModal } from "./owner-ui";
 import { Tip } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { planName, type PlanId } from "@/lib/plans";
@@ -234,13 +235,6 @@ export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: 
   const groups = GROUPS.map(([g, items]) => [g, items.filter(([id]) => !(allSlotsSet && id === "assistant"))] as const);
   const stateLine = (p: Person) => p.state === "paid" ? `${planName(p.plan as PlanId)} · until ${short(p.paid_until)}` : p.state === "free" ? `until ${short(p.access_until)}` : p.state === "trial" ? `${Math.max(0, Math.ceil((Date.parse(p.trial_ends_at) - now) / 864e5))} days left` : `ended ${short(p.trial_ends_at)}`;
 
-  // Change plan opens as a centred pop-up; Escape closes it.
-  useEffect(() => {
-    if (!planFor) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPlanFor(null); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [planFor]);
 
   if (!demo && effectiveGate && effectiveGate.status !== "allow") {
     return (
@@ -302,7 +296,7 @@ export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: 
             {tab === "health" ? <OwnerHealth demo={demo} /> : null}
             {tab === "audit" ? <OwnerAudit demo={demo} /> : null}
             {tab === "security" ? <OwnerSecurity demo={demo} toast={toast} /> : null}
-            {tab === "keys" ? <OwnerKeys toast={toast} demo={demo} onOpenTab={(t: OwnerTabTarget) => setTab(t)} /> : null}
+            {tab === "keys" ? <OwnerKeys toast={toast} demo={demo} hideAssistant={allSlotsSet} onOpenTab={(t: OwnerTabTarget) => setTab(t)} /> : null}
 
             {tab === "overview" && loading ? <p className="ow-muted">Loading platform numbers…</p> : null}
 
@@ -356,25 +350,21 @@ export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: 
                   ) : <p className="ow-muted ow-pad">No people match this filter.</p>}
                 </section>
                 {planFor ? (
-                  <div className="ow-overlay" onClick={(e) => { if (e.target === e.currentTarget) setPlanFor(null); }}>
-                    <section className="ow-modal" role="dialog" aria-modal="true" aria-label={`Change plan: ${planFor.name}`}>
-                      <div className="ow-ph"><h2>Change plan <Tip text="Gives this team the plan as free access for the days you choose (like an access code, without a code). It replaces their current free access. A paying team's Lemon Squeezy subscription is not changed: that stays in Lemon Squeezy." /></h2>
-                        <button type="button" className="ow-ib" aria-label="Close" onClick={() => setPlanFor(null)}><X size={16} aria-hidden="true" /></button></div>
-                      <p className="ow-note">{planFor.name}</p>
-                      <div className="ow-fields">
-                        <label className="ow-field"><span>Plan</span><span className="ow-select"><select value={planFor.plan} onChange={(e) => setPlanFor({ ...planFor, plan: e.target.value as PlanId })}>
-                          <option value="starter">Starter</option><option value="pro">Pro</option><option value="agency">Agency</option></select><ChevronDown size={16} className="ow-caret" aria-hidden="true" /></span></label>
-                        <label className="ow-field"><span>For how long</span><span className="ow-select"><select value={planFor.days} onChange={(e) => setPlanFor({ ...planFor, days: Number(e.target.value) })}>
-                          {[7, 14, 30, 90, 180, 365, 730].map((d) => <option key={d} value={d}>{d < 365 ? `${d} days` : `${d / 365} year${d > 365 ? "s" : ""}`}</option>)}</select><ChevronDown size={16} className="ow-caret" aria-hidden="true" /></span></label>
-                      </div>
-                      <div className="ow-actions">
-                        <button type="button" className="ow-link bad" onClick={() => changePlan(true)}>Take back free access</button>
-                        <span className="ow-grow" />
-                        <button type="button" className="ow-btn" onClick={() => setPlanFor(null)}>Cancel</button>
-                        <button type="button" className="ow-btn primary" onClick={() => changePlan()}>Save</button>
-                      </div>
-                    </section>
-                  </div>
+                  <OwModal label={`Change plan: ${planFor.name}`} onClose={() => setPlanFor(null)} sub={planFor.name}
+                    title={<>Change plan <Tip text="Gives this team the plan as free access for the days you choose (like an access code, without a code). It replaces their current free access. A paying team's Lemon Squeezy subscription is not changed: that stays in Lemon Squeezy." /></>}>
+                    <div className="ow-fields">
+                      <label className="ow-field"><span>Plan</span><span className="ow-select"><select value={planFor.plan} onChange={(e) => setPlanFor({ ...planFor, plan: e.target.value as PlanId })}>
+                        <option value="starter">Starter</option><option value="pro">Pro</option><option value="agency">Agency</option></select><ChevronDown size={16} className="ow-caret" aria-hidden="true" /></span></label>
+                      <label className="ow-field"><span>For how long</span><span className="ow-select"><select value={planFor.days} onChange={(e) => setPlanFor({ ...planFor, days: Number(e.target.value) })}>
+                        {[7, 14, 30, 90, 180, 365, 730].map((d) => <option key={d} value={d}>{d < 365 ? `${d} days` : `${d / 365} year${d > 365 ? "s" : ""}`}</option>)}</select><ChevronDown size={16} className="ow-caret" aria-hidden="true" /></span></label>
+                    </div>
+                    <div className="ow-actions">
+                      <button type="button" className="ow-link bad" onClick={() => changePlan(true)}>Take back free access</button>
+                      <span className="ow-grow" />
+                      <button type="button" className="ow-btn" onClick={() => setPlanFor(null)}>Cancel</button>
+                      <button type="button" className="ow-btn primary" onClick={() => changePlan()}>Save</button>
+                    </div>
+                  </OwModal>
                 ) : null}
               </>
             ) : null}

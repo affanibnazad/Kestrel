@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { Button, Card, Input, Pill } from "@/ui";
+import { ChevronDown } from "lucide-react";
 import { AI_SLOTS, SLOT_PROVIDERS, type AiSlotId } from "@/lib/ai-slots";
-import styles from "./owner-ai.module.css";
 
 type SlotRow = {
   slot: AiSlotId;
@@ -302,207 +301,132 @@ export default function OwnerAi({
   }
 
   if (loading && !migrationMissing) {
-    return <p className="plan-msg">Loading AI slots…</p>;
+    return <p className="ow-muted">Loading AI slots…</p>;
   }
 
   if (migrationMissing) {
     return (
-      <div className={`${styles.wrap} ds-root`}>
-        <Card>
-          <p className={styles.empty}>
-            AI slots require database migration <code>077_ai_slots.sql</code>. Apply it first, then reload this page.
-          </p>
-        </Card>
-      </div>
+      <p className="ow-muted">
+        AI slots need database update <code>077_ai_slots.sql</code>. Apply it first, then reload this page.
+      </p>
     );
   }
 
   return (
-    <div className={`${styles.wrap} ds-root`}>
-      <div className={styles.grid}>
+    <>
+      <section className="ow-sec">
+        <h2>AI slots <small>three models Kestrel uses</small></h2>
         {AI_SLOTS.map((meta) => {
           const s = slots[meta.id];
           const preset = SLOT_PROVIDERS.find((p) => p.id === s.provider) ?? SLOT_PROVIDERS[0];
           const ready = s.hasKey && s.model.trim().length > 0 && s.enabled;
 
           return (
-            <Card key={meta.id} className={styles.slotCard}>
-              <div className={styles.cardHead}>
-                <div>
-                  <h2 className={styles.slotTitle}>
-                    {meta.name} — {meta.role}
-                  </h2>
-                  <p className={styles.slotSub}>{meta.description}</p>
+            <div key={meta.id} className="ow-panel ow-slot" data-slot={meta.id}>
+              <div className="ow-ph">
+                <div className="ow-it">
+                  <b>{meta.name} · {meta.role}</b>
+                  <small>{meta.description}</small>
                 </div>
-                <Pill variant={ready ? "good" : "neutral"}>
-                  {ready ? "Ready" : "Not set"}
-                </Pill>
+                <span className={`ow-tag t-${ready ? "green" : "none"}`}><i />{ready ? "Ready" : "Not set"}</span>
               </div>
 
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={`slot-provider-${meta.id}`}>
-                  AI company
+              <div className="ow-form">
+                <label className="ow-field">
+                  <span>AI company</span>
+                  <span className="ow-select">
+                    <select
+                      value={s.provider}
+                      onChange={(e) => patchSlot(meta.id, { provider: e.target.value, models: [], useFreeText: true, testResult: null })}
+                    >
+                      {SLOT_PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                    </select>
+                    <ChevronDown size={16} className="ow-caret" aria-hidden="true" />
+                  </span>
                 </label>
-                <select
-                  id={`slot-provider-${meta.id}`}
-                  className={styles.select}
-                  value={s.provider}
-                  onChange={(e) =>
-                    patchSlot(meta.id, {
-                      provider: e.target.value,
-                      models: [],
-                      useFreeText: true,
-                      testResult: null,
-                    })
-                  }
-                >
-                  {SLOT_PROVIDERS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
 
-              {s.provider === "custom" ? (
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor={`slot-url-${meta.id}`}>
-                    Base URL
+                {s.provider === "custom" ? (
+                  <label className="ow-field">
+                    <span>Base URL</span>
+                    <input className="ow-input" value={s.baseUrl} placeholder="https://api.example.com/v1" onChange={(e) => patchSlot(meta.id, { baseUrl: e.target.value })} />
                   </label>
-                  <Input
-                    id={`slot-url-${meta.id}`}
-                    value={s.baseUrl}
-                    placeholder="https://api.example.com/v1"
-                    onChange={(e) => patchSlot(meta.id, { baseUrl: e.target.value })}
+                ) : null}
+
+                <label className="ow-field">
+                  <span>API key</span>
+                  <input
+                    className="ow-input"
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={s.newKey}
+                    placeholder={s.hasKey ? "Saved · leave blank to keep" : "Paste API key"}
+                    onChange={(e) => patchSlot(meta.id, { newKey: e.target.value })}
                   />
-                </div>
-              ) : null}
-
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={`slot-key-${meta.id}`}>
-                  API key
                 </label>
-                <Input
-                  id={`slot-key-${meta.id}`}
-                  type="password"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={s.newKey}
-                  placeholder={s.hasKey ? "•••• saved (leave blank to keep)" : "Paste API key"}
-                  onChange={(e) => patchSlot(meta.id, { newKey: e.target.value })}
-                />
-              </div>
 
-              <div className={styles.field}>
-                <label className={styles.label} htmlFor={`slot-model-${meta.id}`}>
-                  Model
-                </label>
-                <div className={styles.modelRow}>
-                  <div className={styles.modelInputWrap}>
-                    {s.models.length > 0 && !s.useFreeText ? (
-                      <select
-                        id={`slot-model-${meta.id}`}
-                        className={styles.select}
-                        value={s.models.some((m) => m.id === s.model) ? s.model : ""}
-                        onChange={(e) => patchSlot(meta.id, { model: e.target.value })}
-                      >
-                        {!s.models.some((m) => m.id === s.model) && (
-                          <option value="">{s.model || "Choose a model"}</option>
-                        )}
-                        {s.models.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.label}
-                          </option>
-                        ))}
+                <label className="ow-field">
+                  <span>Model</span>
+                  {s.models.length > 0 && !s.useFreeText ? (
+                    <span className="ow-select">
+                      <select value={s.models.some((m) => m.id === s.model) ? s.model : ""} onChange={(e) => patchSlot(meta.id, { model: e.target.value })}>
+                        {!s.models.some((m) => m.id === s.model) && <option value="">{s.model || "Choose a model"}</option>}
+                        {s.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
                       </select>
-                    ) : (
-                      <Input
-                        id={`slot-model-${meta.id}`}
-                        value={s.model}
-                        spellCheck={false}
-                        placeholder={preset.placeholderModel}
-                        onChange={(e) => patchSlot(meta.id, { model: e.target.value })}
-                      />
-                    )}
-                  </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={s.loadingModels}
-                    onClick={() => loadModels(meta.id)}
-                  >
-                    {s.loadingModels ? "Loading…" : "Load models"}
-                  </Button>
-                </div>
+                      <ChevronDown size={16} className="ow-caret" aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <input className="ow-input" value={s.model} spellCheck={false} placeholder={preset.placeholderModel} onChange={(e) => patchSlot(meta.id, { model: e.target.value })} />
+                  )}
+                </label>
               </div>
 
-              {s.testResult ? (
-                <div
-                  className={`${styles.testNote} ${s.testResult.ok ? styles.testOk : styles.testErr}`}
-                  role="status"
-                >
-                  {s.testResult.text}
-                </div>
-              ) : null}
-
-              <div className={styles.actions}>
-                <Button
-                  type="button"
-                  variant="main"
-                  size="sm"
-                  disabled={s.saving}
-                  onClick={() => saveSlot(meta.id)}
-                >
-                  {s.saving ? "Saving…" : "Save"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={s.testing}
-                  onClick={() => testSlot(meta.id)}
-                >
+              <div className="ow-actions">
+                {s.testResult ? (
+                  <span className={`ow-tag t-${s.testResult.ok ? "green" : "red"} ow-result`} role="status"><i />{s.testResult.text}</span>
+                ) : null}
+                <span className="ow-grow" />
+                <button type="button" className="ow-btn sm" disabled={s.loadingModels} onClick={() => loadModels(meta.id)}>
+                  {s.loadingModels ? "Loading…" : "Load models"}
+                </button>
+                <button type="button" className="ow-btn sm" disabled={s.testing} onClick={() => testSlot(meta.id)}>
                   {s.testing ? "Testing…" : "Test"}
-                </Button>
+                </button>
+                <button type="button" className="ow-btn sm primary" disabled={s.saving} onClick={() => saveSlot(meta.id)}>
+                  {s.saving ? "Saving…" : "Save"}
+                </button>
               </div>
-            </Card>
+            </div>
           );
         })}
-      </div>
+      </section>
 
-      <Card className={styles.statsCard}>
-        <div className={styles.statsHead}>
-          <h2 className={styles.statsTitle}>Last 24 hours by slot</h2>
-          <Button type="button" variant="secondary" size="sm" onClick={() => load()}>
-            Refresh
-          </Button>
+      <section className="ow-sec">
+        <div className="ow-ph">
+          <h2>Last 24 hours <small>by slot</small></h2>
+          <button type="button" className="ow-btn sm" onClick={() => load()}>Refresh</button>
         </div>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Slot</th>
-                <th>Runs</th>
-                <th>Errors</th>
-                <th>Avg ms</th>
-                <th>Cost (USD)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.map((row) => (
-                <tr key={row.slot}>
-                  <td>{AI_SLOTS.find((x) => x.id === row.slot)?.name ?? row.slot}</td>
-                  <td>{row.runs}</td>
-                  <td>{row.errors}</td>
-                  <td>{row.avgMs ? `${row.avgMs} ms` : "—"}</td>
-                  <td>{row.cost ? `$${row.cost.toFixed(4)}` : "$0.0000"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="ow-panel ow-flush">
+          <div className="ow-scroll">
+            <table className="ow-table">
+              <thead>
+                <tr><th>Slot</th><th className="num">Runs</th><th className="num">Errors</th><th className="num">Avg time</th><th className="num">Cost (USD)</th></tr>
+              </thead>
+              <tbody>
+                {stats.map((row) => (
+                  <tr key={row.slot}>
+                    <td><b>{AI_SLOTS.find((x) => x.id === row.slot)?.name ?? row.slot}</b></td>
+                    <td className="num">{row.runs}</td>
+                    <td className="num">{row.errors}</td>
+                    <td className="num">{row.avgMs ? `${row.avgMs} ms` : "—"}</td>
+                    <td className="num">{`$${row.cost.toFixed(4)}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </Card>
-    </div>
+      </section>
+    </>
   );
 }
