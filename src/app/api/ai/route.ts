@@ -184,7 +184,8 @@ export async function POST(request: Request) {
     .filter((o) => o.active !== false)
     .map((o) => ({
       ...o,
-      buying_triggers: o.buying_triggers || (o.name.includes("Web") ? "Hiring developers, new product launch, tech stack migration" : o.name.includes("Video") ? "Weekly webinar or podcast series, hiring video editor, regular YouTube content" : o.good || ""),
+      // Only what the team wrote for this service: never a trigger guessed from the service name.
+      buying_triggers: o.buying_triggers || o.good || "",
     }));
   // The sequence: "default" = Kestrel's (first email + day 5, 10, 15), a sequence id = the team's own (database 015), none = first email only.
   let sequence: { steps: unknown; id: string } | "default" | null = null;
