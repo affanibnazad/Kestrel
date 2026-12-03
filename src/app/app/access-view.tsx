@@ -2,6 +2,7 @@
 
 import { askConfirm } from "@/components/dialog";
 import { useCallback, useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Tip } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { planName, type PlanId } from "@/lib/plans";
@@ -46,64 +47,70 @@ export default function AccessView({ toast, embedded = false }: { toast: (t: str
 
   const live = (g: Grant) => !g.revoked_at && Date.parse(g.ends_at) > now;
   const codeState = (c: Code) => c.revoked_at ? "Switched off" : c.claim_until && Date.parse(c.claim_until) < now ? "Expired" : c.used >= c.max_uses ? "Used up" : "Open";
+  const CODE_TONE: Record<string, string> = { Open: "green", "Used up": "blue", Expired: "orange", "Switched off": "none" };
 
   return (
-    <div className={embedded ? "" : "app-page"}>
-      {embedded ? null : <header className="head"><div><h1>Access <Tip text="Give people free use of Kestrel for a limited time. Make a code, then send the code or its invitation link. The team owner claims it in the App (Plan and billing) and gets free access for the days you chose. Take it back at any time." /></h1>
-        <span className="sub">{grants.filter(live).length} teams with free access now · {codes.filter((c) => codeState(c) === "Open").length} open codes</span></div></header>}
+    <div className={embedded ? "ow-stack" : "ow-page"}>
+      {embedded ? null : <header className="ow-head"><h1>Access <Tip text="Give people free use of Kestrel for a limited time. Make a code, then send the code or its invitation link. The team owner claims it in the App (Plan and billing) and gets free access for the days you chose. Take it back at any time." /></h1>
+        <p>{grants.filter(live).length} teams with free access now · {codes.filter((c) => codeState(c) === "Open").length} open codes</p></header>}
 
-      <form className="join-card prof-form access-new" onSubmit={make}>
-        <b>Make an access code</b>
-        <div className="access-grid">
-          <label className="in"><span>For (your note)</span><input value={form.label} maxLength={80} placeholder="Imtiaz, beta testers…" onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
-          <label className="in"><span>Plan</span><select value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value as PlanId })}>{(["starter", "pro", "agency"] as PlanId[]).map((p) => <option key={p} value={p}>{planName(p)}</option>)}</select></label>
-          <label className="in"><span>Free days</span><input type="number" min={1} max={366} required value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value })} /></label>
-          <label className="in"><span>How many teams <Tip text="How many different teams can use this code. 1 = a personal code." /></span><input type="number" min={1} max={1000} required value={form.uses} onChange={(e) => setForm({ ...form, uses: e.target.value })} /></label>
-          <label className="in"><span>Claim within (days) <Tip text="After this many days the code can no longer be claimed. 0 = no limit. Access already claimed is not affected." /></span><input type="number" min={0} max={366} value={form.claim} onChange={(e) => setForm({ ...form, claim: e.target.value })} /></label>
+      <form className="ow-panel" onSubmit={make}>
+        <div className="ow-ph"><h2>Make an access code <Tip text="Give people free use of Kestrel for a limited time. The team owner claims the code in the App (Plan and billing). Take it back at any time." /></h2></div>
+        <div className="ow-form ow-form-5">
+          <label className="ow-field"><span>For (your note)</span><input className="ow-input" value={form.label} maxLength={80} placeholder="Imtiaz, beta testers…" onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
+          <label className="ow-field"><span>Plan</span><span className="ow-select"><select value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value as PlanId })}>{(["starter", "pro", "agency"] as PlanId[]).map((p) => <option key={p} value={p}>{planName(p)}</option>)}</select><ChevronDown size={16} className="ow-caret" aria-hidden="true" /></span></label>
+          <label className="ow-field"><span>Free days</span><input className="ow-input" type="number" min={1} max={366} required value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value })} /></label>
+          <label className="ow-field"><span>How many teams <Tip text="How many different teams can use this code. 1 = a personal code." /></span><input className="ow-input" type="number" min={1} max={1000} required value={form.uses} onChange={(e) => setForm({ ...form, uses: e.target.value })} /></label>
+          <label className="ow-field"><span>Claim within (days) <Tip text="After this many days the code can no longer be claimed. 0 = no limit. Access already claimed is not affected." /></span><input className="ow-input" type="number" min={0} max={366} value={form.claim} onChange={(e) => setForm({ ...form, claim: e.target.value })} /></label>
         </div>
-        <div className="join-row"><button className="btn go" type="submit">Make code and copy link</button></div>
+        <div className="ow-actions"><span className="ow-grow" /><button className="ow-btn primary" type="submit">Make code and copy link</button></div>
       </form>
 
-      {codes.length ? (
-        <div className="table-card members">
-          <table className="leads">
-            <thead><tr><th>Code</th><th>For</th><th>Gives</th><th>Used</th><th>Status</th><th /></tr></thead>
-            <tbody>{codes.map((c) => (
-              <tr key={c.code}>
-                <td><b className="mono">{c.code}</b></td><td>{c.label || "—"}</td><td>{planName(c.plan)}, {c.days} days</td><td>{c.used} of {c.max_uses}</td>
-                <td>{codeState(c)}{c.claim_until && codeState(c) === "Open" ? <small className="muted-line">claim by {day(c.claim_until)}</small> : null}</td>
-                <td className="row-acts">
-                  {codeState(c) === "Open" ? <>
-                    <button className="link-btn" type="button" onClick={() => copy(linkFor(c.code), "Invitation link")}>Copy link</button>
-                    <button className="link-btn" type="button" onClick={() => copy(c.code, "Code")}>Copy code</button>
-                  </> : null}
-                  {!c.revoked_at ? <button className="link-btn bad" type="button" onClick={() => run("admin_revoke_code", { code: c.code }, `${c.code} switched off.`, `Switch off ${c.code}? Nobody can claim it any more, and every team that used it loses its free access now.`)}>Switch off</button> : null}
-                </td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
-      ) : null}
+      <section className="ow-sec">
+        <h2>Codes <small>{codes.filter((c) => codeState(c) === "Open").length} open</small></h2>
+        {codes.length ? (
+          <div className="ow-panel ow-flush"><div className="ow-scroll">
+            <table className="ow-table">
+              <thead><tr><th>Code</th><th>For</th><th>Gives</th><th>Used</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <tbody>{codes.map((c) => (
+                <tr key={c.code}>
+                  <td><b className="ow-mono">{c.code}</b>{codeState(c) === "Open" ? <small className="ow-acts ow-left">
+                    <button className="ow-link" type="button" onClick={() => copy(linkFor(c.code), "Invitation link")}>Copy link</button>
+                    <button className="ow-link" type="button" onClick={() => copy(c.code, "Code")}>Copy code</button>
+                  </small> : null}</td><td className="wrap">{c.label || "—"}</td><td>{planName(c.plan)}, {c.days} days</td><td>{c.used} of {c.max_uses}</td>
+                  <td><span className={`ow-tag t-${CODE_TONE[codeState(c)]}`}><i />{codeState(c)}</span>{c.claim_until && codeState(c) === "Open" ? <small>claim by {day(c.claim_until)}</small> : null}</td>
+                  <td className="end"><span className="ow-acts">
+                    {!c.revoked_at ? <button className="ow-link bad" type="button" onClick={() => run("admin_revoke_code", { code: c.code }, `${c.code} switched off.`, `Switch off ${c.code}? Nobody can claim it any more, and every team that used it loses its free access now.`)}>Switch off</button> : null}
+                  </span></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div></div>
+        ) : <p className="ow-muted">No access codes yet.</p>}
+      </section>
 
-      {grants.length ? (
-        <div className="table-card members">
-          <table className="leads">
-            <thead><tr><th>Team</th><th>Owner</th><th>Access</th><th>Until</th><th /></tr></thead>
-            <tbody>{grants.map((g) => (
-              <tr key={g.id}>
-                <td>{g.team}</td><td>{g.owner ?? "—"}</td><td>{planName(g.plan)}{g.code ? <small className="muted-line">{g.code}</small> : null}</td>
-                <td>{live(g) ? day(g.ends_at) : g.revoked_at ? `Taken back ${day(g.revoked_at)}` : `Ended ${day(g.ends_at)}`}</td>
-                <td className="row-acts">
-                  <button className="link-btn" type="button" onClick={() => run("admin_extend_grant", { grant_id: g.id, days: 30 }, `${g.team}: 30 more days.`)}>+30 days</button>
-                  {live(g) ? <button className="link-btn bad" type="button" onClick={() => run("admin_revoke_grant", { grant_id: g.id }, `Access taken back from ${g.team}.`, `Take free access back from ${g.team} now? Their trial or paid plan rules apply again at once.`)}>Take back</button> : null}
-                </td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
-      ) : null}
+      <section className="ow-sec">
+        <h2>Teams with free access <small>{grants.filter(live).length} now</small></h2>
+        {grants.length ? (
+          <div className="ow-panel ow-flush"><div className="ow-scroll">
+            <table className="ow-table">
+              <thead><tr><th>Team</th><th>Owner</th><th>Access</th><th>Until</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <tbody>{grants.map((g) => (
+                <tr key={g.id}>
+                  <td className="wrap"><b>{g.team}</b></td><td>{g.owner ?? "—"}</td><td>{planName(g.plan)}{g.code ? <small className="ow-mono">{g.code}</small> : null}</td>
+                  <td>{live(g) ? <span className="ow-tag t-green"><i />{day(g.ends_at)}</span> : <span className="ow-tag t-none"><i />{g.revoked_at ? `Taken back ${day(g.revoked_at)}` : `Ended ${day(g.ends_at)}`}</span>}</td>
+                  <td className="end"><span className="ow-acts">
+                    <button className="ow-link" type="button" onClick={() => run("admin_extend_grant", { grant_id: g.id, days: 30 }, `${g.team}: 30 more days.`)}>+30 days</button>
+                    {live(g) ? <button className="ow-link bad" type="button" onClick={() => run("admin_revoke_grant", { grant_id: g.id }, `Access taken back from ${g.team}.`, `Take free access back from ${g.team} now? Their trial or paid plan rules apply again at once.`)}>Take back</button> : null}
+                  </span></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div></div>
+        ) : <p className="ow-muted">No team has used a code yet.</p>}
+      </section>
 
-      {msg ? <p className="plan-msg" role="alert">{msg}</p> : null}
+      {msg ? <p className="ow-note bad" role="alert">{msg}</p> : null}
     </div>
   );
 }

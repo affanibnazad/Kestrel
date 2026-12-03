@@ -8252,11 +8252,6 @@ table.leads tr.sel {
 }
 
 /* ---------- Access codes (admin page, Plan page box, invitation link page) */
-.access-grid {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
-  gap: 12px;
-}
 
 .mono {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -8341,12 +8336,6 @@ table.leads tr.sel {
   color: #ff8a80;
 }
 
-@media (max-width: 900px) {
-  .access-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 /* ---------- Owner panel */
 
 .owner-tiles {
@@ -8393,42 +8382,9 @@ table.leads tr.sel {
   margin: 0 16px 8px;
 }
 
-.owner-check {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 14px;
-  color: var(--label2);
-}
-
 .owner-note {
   margin-top: 0;
   font-size: 13px;
-}
-
-.owner-msgs {
-  display: grid;
-  gap: 0;
-}
-
-.owner-msg-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.owner-msg-top span {
-  color: var(--label2);
-  font-size: 13px;
-}
-
-.owner-msg {
-  margin: 0;
-  white-space: pre-wrap;
-  color: var(--label);
-  font-size: 14.5px;
-  line-height: 1.5;
 }
 
 @media (max-width: 1000px) {
@@ -11982,50 +11938,6 @@ td>.contact {
   max-width: 760px;
 }
 
-.oa-opts {
-  margin: 0 !important;
-}
-
-.oa-models {
-  display: grid;
-  gap: 8px;
-}
-
-.oa-model {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  cursor: pointer;
-}
-
-.oa-model.on {
-  border-color: var(--peri);
-  background: var(--k-surface);
-}
-
-.oa-model input {
-  margin-top: 3px;
-  accent-color: var(--peri-deep);
-}
-
-.oa-model span {
-  display: grid;
-  gap: 2px;
-}
-
-.oa-model b {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.oa-model small {
-  font-size: 12.5px;
-  color: var(--label2);
-}
-
 .oa-kpis {
   margin: 0 !important;
 }
@@ -12823,99 +12735,6 @@ html.reduce-motion *::after {
   letter-spacing: -0.01em;
 }
 
-.oa-keys {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-@media (max-width: 760px) {
-  .oa-keys {
-    grid-template-columns: 1fr;
-  }
-}
-
-.oa-key {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border-radius: 14px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  min-height: 168px;
-}
-
-.oa-key.in-use {
-  border-color: var(--k-accent, #3B82F6);
-  box-shadow: none;
-}
-
-.oa-key-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.oa-key-name {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.oa-key-name b {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.oa-key-name small {
-  font-size: 12.5px;
-  color: var(--label2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.oa-key-meta {
-  margin: 0;
-  font-size: 13px;
-  color: var(--label2);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.oa-inuse {
-  font-style: normal;
-}
-
-.oa-key-btns {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.oa-key-get {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.oa-key-edit {
-  margin-top: auto;
-  display: grid;
-  gap: 8px;
-}
-
-.oa-key-edit input {
-  width: 100%;
-}
-
 .oa-set {
   margin: 0 !important;
   display: grid;
@@ -12968,11 +12787,6 @@ html.reduce-motion *::after {
   .oa-row .seg {
     flex-wrap: wrap;
   }
-}
-
-.oa-inuse {
-  background: var(--k-hover);
-  color: var(--peri-deep);
 }
 
 /* Leads page: the lead lists as tabs (moved out of the left bar) */
@@ -13399,11 +13213,6 @@ html.reduce-motion *::after {
 }
 
 /* Owner → Creators (040) */
-.owner-h2 {
-  margin: 22px 16px 10px;
-  font-size: 15px;
-  font-weight: 600;
-}
 
 .creator-share {
   margin: 0 16px 12px;
@@ -13444,15 +13253,6 @@ html.reduce-motion *::after {
   margin: 0 0 16px;
   padding-left: 18px;
   line-height: 1.8;
-}
-
-.creator-team {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--hair);
 }
 
 /* ---------- Sidebar like Claude (14 Nov 2026): no visible scrollbar (a thin one shows while the pointer is over it),
@@ -18845,39 +18645,6 @@ a.btn:focus-visible {
 }
 
 /* Owner → Assistant: the Kestrel name people see for the chosen model (database 057) */
-.oa-name {
-  display: grid;
-  gap: 8px;
-}
-
-.oa-name input {
-  max-width: 320px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 6px 10px;
-  background: var(--card);
-  color: var(--label);
-  font: inherit;
-}
-
-.oa-tiers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-
-.oa-tier {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.oa-tier small {
-  font-size: 12px;
-  color: var(--label2);
-  margin-right: 2px;
-}
 
 .oa-chip {
   font: inherit;
@@ -18903,10 +18670,6 @@ a.btn:focus-visible {
 .oa-chip:disabled {
   opacity: .5;
   cursor: default;
-}
-
-.oa-name-row {
-  align-items: start;
 }
 
 /* Apple-style capsule buttons: the kit's own buttons too (Affan, 18 Nov 2026). */
@@ -29529,9 +29292,11 @@ html:root body .ow-check input { width: 16px; height: 16px; margin: 0; accent-co
 /* Tables: flat, thin lines, no capitals */
 html:root body .ow-scroll { overflow-x: auto; }
 html:root body .ow-table { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--u-text); }
-html:root body .ow-table th { padding: 12px 14px; text-align: left; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--u-text-muted); border-bottom: 1px solid var(--u-border); background: transparent; white-space: nowrap; }
-html:root body .ow-table td { padding: 12px 14px; vertical-align: top; border: 0; background: transparent; color: var(--u-text); white-space: nowrap; }
+html:root body .ow-table th { padding: 12px 12px; text-align: left; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--u-text-muted); border-bottom: 1px solid var(--u-border); background: transparent; white-space: nowrap; }
+html:root body .ow-table td { padding: 12px 12px; vertical-align: top; border: 0; background: transparent; color: var(--u-text); white-space: nowrap; }
 html:root body .ow-table td.wrap { white-space: normal; min-width: 140px; }
+html:root body .ow-table :is(th, td):first-child { padding-left: 16px; }
+html:root body .ow-table :is(th, td):last-child { padding-right: 16px; }
 html:root body .ow-table tbody tr + tr td { border-top: 1px solid var(--u-border); }
 html:root body .ow-table td b { display: block; font-weight: 500; }
 html:root body .ow-table td small { display: block; margin-top: 3px; font-size: 12px; color: var(--u-text-muted); }
@@ -29541,10 +29306,9 @@ html:root body .ow-table td.nowrap { color: var(--u-text-secondary); }
 html:root body .ow-table td.ow-err { white-space: normal; min-width: 240px; max-width: 480px; color: var(--u-text-secondary); overflow-wrap: anywhere; }
 
 /* Change plan: centred pop-up */
-html:root body .ow-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .45); }
+html:root body .ow-overlay { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .45); }
 html:root body .ow-modal { display: flex; flex-direction: column; gap: 16px; width: min(460px, 100%); padding: 24px; border: 1px solid var(--u-border); border-radius: 20px; background: var(--u-raised); box-shadow: none; }
 html:root body .ow-modal .ow-ph { margin: 0; }
-html:root body .ow-modal .ow-note { margin-top: -12px; }
 html:root body .ow-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 html:root body .ow-field { display: flex; flex-direction: column; gap: 6px; }
 html:root body .ow-field > span:first-child { font-size: 13px; font-weight: 500; color: var(--u-text-secondary); }
@@ -29586,7 +29350,68 @@ html:root body .ow-textarea:focus-visible { outline: 2px solid var(--u-focus); o
   html:root body .ow-bar .ow-btn { flex: 1 1 auto; }
   html:root body .ow-date { display: none; }
   html:root body .ow-fields { grid-template-columns: 1fr; }
+  html:root body .ow-page .ow-ib { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:root body .ow-page :is(.ow-navi, .ow-btn, .ow-tab) { transition: none; }
+}
+
+/* OWNER U4 part 2 (Affan, 3 Dec): AI, Keys, Access codes, Creators, Offers. Same flat language; forms open as a centred pop-up. */
+html:root body .ow-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+html:root body .ow-page.ow-portal { display: contents; }
+html:root body form.ow-panel { gap: 14px; }
+html:root body form.ow-panel > .ow-ph { margin: 0; }
+html:root body .ow-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+html:root body .ow-bad, html:root body .ow-note.bad { color: var(--cp-red); }
+html:root body .ow-mono { font-variant-numeric: tabular-nums; letter-spacing: .02em; font-weight: 600; }
+html:root body .ow-page .ow-a { color: var(--cp-blue); text-decoration: none; overflow-wrap: anywhere; }
+html:root body .ow-page .ow-a:hover { text-decoration: underline; }
+html:root body .ow-page .ow-link:disabled { opacity: .5; cursor: default; text-decoration: none; }
+html:root body .ow-acts { display: inline-flex; align-items: center; justify-content: flex-end; gap: 14px; white-space: nowrap; }
+
+/* Inputs: one outer line only */
+html:root body .ow-page .ow-input, html:root[data-look] body .ow-page input.ow-input {
+  width: 100%; min-width: 0; height: 38px !important; padding: 0 14px !important; box-sizing: border-box;
+  border: 1px solid var(--u-border-strong) !important; border-radius: 9999px !important; background: var(--u-row) !important;
+  color: var(--u-text); font: inherit; font-size: 14px; box-shadow: none !important; outline: 0;
+}
+html:root body .ow-page .ow-input:focus-visible { outline: 2px solid var(--u-focus); outline-offset: 2px; }
+html:root body .ow-page .ow-input::placeholder, html:root body .ow-page .ow-textarea::placeholder { color: var(--u-text-muted); }
+html:root body .ow-page .ow-select select:disabled { opacity: .6; cursor: default; }
+
+/* Form layouts */
+html:root body .ow-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+html:root body .ow-field > span:first-child { display: inline-flex; align-items: center; gap: 4px; }
+html:root body .ow-span { grid-column: 1 / -1; }
+html:root body .ow-form-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+html:root body .ow-table td small.ow-acts { display: flex; margin-top: 6px; }
+html:root body .ow-acts.ow-left { justify-content: flex-start; }
+html:root body .ow-table small .ow-link { font-size: 13px; }
+html:root body .ow-inline { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+html:root body .ow-inline .ow-fill { flex: 1 1 240px; }
+html:root body .ow-panel > .ow-inline + .ow-inline, html:root body .ow-panel > .ow-note + .ow-inline { margin-top: 12px; }
+html:root body .ow-panel > :is(.ow-note, .ow-muted) + :is(.ow-note, .ow-muted) { margin-top: 4px; }
+html:root body .ow-panel > .ow-inline + .ow-note { margin-top: 8px; }
+html:root body .ow-checks { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin: 0; padding: 0; border: 0; min-width: 0; }
+html:root body .ow-checks legend { display: inline-flex; align-items: center; gap: 4px; padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--u-text-secondary); }
+html:root body .ow-checks .ow-check { padding: 0; color: var(--u-text); }
+
+/* AI slots: one row of fields per slot */
+html:root body .ow-slot { gap: 14px; }
+html:root body .ow-slot .ow-ph { align-items: flex-start; margin: 0; }
+html:root body .ow-slot .ow-it small { white-space: normal; }
+html:root body .ow-result { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+
+/* Pop-up */
+html:root body .ow-modal { max-height: calc(100dvh - 32px); overflow-y: auto; }
+html:root body .ow-modal.wide { width: min(640px, 100%); }
+html:root body .ow-modal .ow-msub { margin-top: -12px; }
+html:root body .ow-modal .ow-list > li { padding: 12px 0; }
+
+@media (max-width: 1200px) {
+  html:root body .ow-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html:root body .ow-form-5 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+}
+@media (max-width: 960px) {
+  html:root body .ow-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
