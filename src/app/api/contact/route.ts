@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
+import { getMailConfig } from "@/lib/platform-mail";
 
 // The contact form. Every message is saved in Supabase (contact_messages) and, when the email settings are set
 // online, also emailed to the team inbox with Reply-To set to the sender, so a reply goes straight back to them.
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const { error } = await sb.rpc("send_contact", { name, email, topic, message, company });
   if (error) return NextResponse.json({ error: /TOO_MANY/.test(error.message) ? "Too many messages just now. Please try again in an hour." : "Your message could not be sent. Please try again." }, { status: /TOO_MANY/.test(error.message) ? 429 : 500 });
 
-  const key = process.env.RESEND_API_KEY, inbox = process.env.CONTACT_INBOX;
+  const { resendKey: key, contactInbox: inbox } = await getMailConfig({ sb });
   if (key && inbox) {
     const text = `${message}\n\n— ${name}${company ? `, ${company}` : ""}\n${email}\nTopic: ${topic}`;
     await fetch("https://api.resend.com/emails", {
