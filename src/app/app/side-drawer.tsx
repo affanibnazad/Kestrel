@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
-// The right-hand panel used by Email accounts and Campaigns (same look and keyboard rules as the lead panel):
+// A centered pop-up (like Claude's settings dialogs, Affan 3 Dec), drawn on <body> so no page frame can clip it:
 // focus moves in, Tab stays inside, Escape or a click outside closes, focus returns where it was.
 export default function SideDrawer({ label, onClose, wide, children }: { label: string; onClose: () => void; wide?: boolean; children: ReactNode }) {
   const box = useRef<HTMLElement>(null);
@@ -23,11 +24,12 @@ export default function SideDrawer({ label, onClose, wide, children }: { label: 
     window.addEventListener("keydown", key);
     return () => { window.removeEventListener("keydown", key); before?.focus?.(); };
   }, []);
-  return (
+  return createPortal(
     <div className="drawer-wrap" onClick={onClose}>
       <aside ref={box} tabIndex={-1} className={`drawer${wide ? " wide" : ""}`} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
         {children}
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }
