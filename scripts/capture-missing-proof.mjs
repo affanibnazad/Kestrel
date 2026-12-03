@@ -67,7 +67,7 @@ const VIEWPORTS = {
 // 2. Home, Leads @ 1024, 1920 in 3 themes
 const TASKS = [
   { name: "sequences", path: "/app?view=sequences", selector: ".kseq-container, .app-page", widths: [390, 768, 1440, 2560] },
-  { name: "replies", path: "/app?view=inbox", selector: ".kinbox-container, .kinbox-list-card", widths: [390, 768, 1440, 2560] },
+  { name: "replies", path: "/app?view=inbox", selector: ".rp-grid", widths: [390, 768, 1440, 2560] },
   { name: "find-leads", path: "/app?view=progress", selector: ".app-page, .kprog-page, .kprog-grid", widths: [390, 768, 1440, 2560] },
   { name: "email-accounts", path: "/app?view=settings&tab=mailboxes", selector: ".acct-table, .u-shell", widths: [390, 768, 1440, 2560] },
   { name: "home", path: "/app?view=home", selector: ".home-grid", widths: [1024, 1920] },

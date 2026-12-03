@@ -458,7 +458,7 @@ export default function CampaignsView({ account, leads, demo, editable, toast, b
           })}
         </div>
       ) : (
-        <div className="kd-card kcamp-listcard">
+        <div className="kcamp-listcard">
           <table className="kd-table kcamp-table">
             <thead><tr><th>Campaign</th><th>Status</th><th>Progress</th><th>Sent</th><th>Replied</th><th>Bounced</th><th>Unsubscribed</th></tr></thead>
             <tbody>{shown.map((c) => { const k = counts[c.id] ?? {}, started = k.started ?? 0, p = pct(c); return (

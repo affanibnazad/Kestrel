@@ -906,8 +906,14 @@ export default function ConnectionsView({
                 <label style={{ fontSize: "13px", fontWeight: 500 }}>
                   {activeKeyData ? "Replace API Key" : "Paste API Key"}
                 </label>
+                {/* Not type="password": the browser would offer to fill a saved login password here (Affan saw this, 3 Dec). */}
                 <input
-                  type="password"
+                  type="text"
+                  autoComplete="off"
+                  name="kestrel-api-key"
+                  spellCheck={false}
+                  data-1p-ignore
+                  data-lpignore="true"
                   placeholder={`Paste your ${activeServiceDef.name} key (${activeServiceDef.looks})`}
                   value={panelKeyValue}
                   onChange={(e) => setPanelKeyValue(e.target.value)}
@@ -921,7 +927,8 @@ export default function ConnectionsView({
                     color: "var(--u-text)",
                     fontSize: "14px",
                     boxSizing: "border-box",
-                  }}
+                    WebkitTextSecurity: "disc",
+                  } as React.CSSProperties}
                 />
                 <Button
                   variant="primary"

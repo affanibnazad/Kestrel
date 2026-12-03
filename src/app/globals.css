@@ -24240,9 +24240,7 @@ a.btn:focus-visible {
   gap: 8px !important;
 }
 
-:root[data-look="v2"] .kcamp-card,
-:root[data-look="v2"] .kcamp-listcard,
-:root[data-look="v2"] .kcamp-table {
+:root[data-look="v2"] .kcamp-card {
   background: var(--k-surface) !important;
   border: 1px solid var(--k-border) !important;
   border-radius: 12px !important;
@@ -25051,7 +25049,8 @@ a:hover .line-ic,
 
 /* Hide floating Ask Kestrel button on the inbox page to prevent overlapping with composer */
 .kinbox-page~.ask-fab,
-body:has(.kinbox-page) .ask-fab {
+body:has(.kinbox-page) .ask-fab,
+body:has(.rp-page) .ask-fab {
   display: none !important;
 }
 
@@ -30491,7 +30490,7 @@ a {
 .u-side-panel-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.45);
   z-index: 90;
 }
 
@@ -30502,18 +30501,21 @@ a {
 
 .u-side-panel {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 420px;
-  max-width: 100vw;
-  background: var(--u-raised);
-  border-left: 1px solid var(--u-border);
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(86vh, 760px);
+  background: var(--u-panel);
+  border: 1px solid var(--u-border);
+  border-radius: 16px;
   z-index: 100;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.2);
+  box-shadow: none;
+  outline: none;
+  animation: drawer-pop 160ms ease-out;
 }
 
 .u-popover {
@@ -30529,15 +30531,16 @@ a {
   color: var(--u-text-muted-raised);
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: reduce) {
   .u-side-panel {
-    transition: transform 200ms ease-out;
+    animation: none;
   }
 }
 
 .u-side-panel-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  gap: 16px;
   justify-content: space-between;
   padding: var(--u-space-16) var(--u-space-24);
   border-bottom: 1px solid var(--u-border);
@@ -31907,3 +31910,246 @@ html:root body .u-content .plan-kpis .kpi-note {
   color: var(--u-text-muted) !important;
   margin: 2px 0 0 !important;
 }
+
+/* =====================================================================
+   REPLIES U3 (Affan, 3 Dec) = locked reference docs/ui-reference/replies.html
+   Three panes: list | conversation | lead details. Light + dark only.
+   ===================================================================== */
+html:root body .rp-page {
+  --rp-main: #111113; --rp-main-text: #ffffff;
+  --rp-in: #f1f2f5; --rp-out: #2f6bff;
+  --rp-seen: #111113;
+  --rp-ok: #34C759; --rp-blue: #007AFF; --rp-orange: #FF9500; --rp-red: #FF3B30; --rp-none: #8a8d96;
+  display: flex; flex-direction: column; gap: 16px; padding: 24px 32px; max-width: none; min-width: 0;
+}
+html:root[data-theme="dark"] body .rp-page {
+  --rp-main: #ffffff; --rp-main-text: #111113;
+  --rp-in: #2a2a2a; --rp-seen: #9ec5ff;
+  --rp-ok: #30D158; --rp-blue: #0A84FF; --rp-orange: #FF9F0A; --rp-red: #FF453A;
+}
+html:root body .rp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+html:root body .rp-head h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--u-text); }
+html:root body .rp-head p { margin: 0; font-size: 15px; color: var(--u-text-secondary); }
+html:root body .rp-muted { margin: 0; padding: 16px 4px; font-size: 14px; color: var(--u-text-muted); }
+
+html:root body .rp-grid {
+  display: grid; grid-template-columns: 340px minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); gap: 12px;
+  height: calc(100dvh - 160px); min-height: 560px;
+}
+/* The trial / plan banner sits above the page: keep the three panes inside the screen. */
+html:root body:has(.lock-band) .rp-grid { height: calc(100dvh - 264px); }
+html:root body .rp-pane {
+  display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  border: 1px solid var(--u-border); border-radius: 20px; background: var(--u-panel); padding: 14px;
+  box-shadow: none !important;
+}
+html:root body .rp-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+
+/* Round icon buttons + pill buttons */
+html:root body .rp-page .rp-ib {
+  flex: none; width: 34px; height: 34px; padding: 0; border-radius: 9999px !important;
+  border: 1px solid var(--u-border-strong); background: var(--u-btn-bg); color: var(--u-text);
+  display: inline-flex !important; align-items: center; justify-content: center; cursor: pointer; list-style: none;
+  transition: background-color .15s ease-out, scale .15s ease-out; box-shadow: none;
+}
+html:root body .rp-page .rp-ib::-webkit-details-marker { display: none; }
+html:root body .rp-page .rp-ib.lg { width: 40px; height: 40px; }
+html:root body .rp-page .rp-ib:hover:not(:disabled) { background: var(--u-btn-hover); }
+html:root body .rp-page .rp-ib:active:not(:disabled), html:root body .rp-page .rp-btn:active:not(:disabled) { scale: .96; }
+html:root body .rp-page .rp-ib.on, html:root[data-look] body .rp-page .rp-ib.on:is(button, summary), html:root[data-look] body .rp-page .rp-ib[aria-pressed="true"] { background: var(--rp-main) !important; color: var(--rp-main-text) !important; border-color: var(--rp-main) !important; }
+html:root body .rp-page .rp-ib:disabled { opacity: .45; cursor: default; }
+html:root body .rp-page .rp-btn {
+  display: inline-flex !important; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 9999px;
+  border: 1px solid var(--u-border-strong); background: var(--u-btn-bg); color: var(--u-text);
+  font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: none;
+  transition: background-color .15s ease-out, scale .15s ease-out;
+}
+html:root body .rp-page .rp-btn:hover:not(:disabled) { background: var(--u-btn-hover); }
+html:root body .rp-page .rp-btn.primary { background: var(--rp-main); color: var(--rp-main-text); border-color: var(--rp-main); }
+html:root body .rp-page .rp-btn.primary:hover:not(:disabled) { background: var(--rp-main); opacity: .9; }
+html:root body .rp-page .rp-btn:disabled { opacity: .45; cursor: default; }
+html:root body .rp-page :is(.rp-ib, .rp-btn, .rp-conv, .rp-st, .rp-tab):focus-visible { outline: 2px solid var(--u-focus); outline-offset: 2px; }
+html:root body .rp-page .rp-drop { position: relative; }
+html:root body .rp-page .rp-drop > .kmenu { z-index: 30; min-width: 230px; max-height: 360px; overflow-y: auto; text-align: left; }
+html:root body .rp-page .rp-drop > .kmenu > button {
+  display: flex !important; align-items: center; justify-content: space-between !important; gap: 12px; width: 100% !important;
+  text-align: left !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html:root body .rp-page .rp-drop > .kmenu > button small { color: var(--u-text-muted); font-size: 12px; }
+html:root body .rp-page .rp-drop > .kmenu > button.on { font-weight: 600; }
+html:root body .rp-page .rp-back { display: none !important; }
+html:root body .rp-thread { overflow: hidden; }
+
+/* 1. List */
+html:root body .rp-phead { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+html:root body .rp-search {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px;
+  border: 1px solid var(--u-border); border-radius: 9999px; background: var(--u-row); color: var(--u-text-muted);
+}
+html:root body .rp-search:focus-within { outline: 2px solid var(--u-focus); outline-offset: 2px; }
+html:root body .rp-search input, html:root[data-look] body .rp-search input[type="search"] {
+  height: 100% !important; border-radius: 0 !important; transition: none;
+  flex: 1; min-width: 0; height: 100%; border: 0 !important; outline: 0 !important; box-shadow: none !important;
+  background: transparent !important; color: var(--u-text); font: inherit; font-size: 15px; padding: 0 !important;
+}
+html:root body .rp-tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; padding: 0 !important; border: 0 !important; background: transparent !important; }
+html:root body .rp-page .rp-tab {
+  display: inline-flex !important; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9999px;
+  border: 1px solid var(--u-border-strong); background: var(--u-btn-bg); color: var(--u-text-secondary); font: inherit; cursor: pointer; box-shadow: none;
+}
+html:root body .rp-page .rp-tab small { font-size: 12px; }
+html:root body .rp-page .rp-tab.on { background: var(--rp-main); border-color: var(--rp-main); color: var(--rp-main-text); }
+html:root body .rp-grow { flex: 1; }
+html:root body .rp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+html:root body .rp-chips button { height: 28px; padding: 0 12px; border-radius: 9999px; border: 1px solid var(--u-border-strong); background: var(--u-selected); color: var(--u-text); font: inherit; font-size: 13px; cursor: pointer; }
+html:root body .rp-convs { list-style: none; margin: 0 -4px; padding: 0; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0; }
+html:root body .rp-page .rp-conv {
+  display: flex; gap: 12px; align-items: flex-start; width: 100%; box-sizing: border-box; padding: 12px;
+  border: 0 !important; border-radius: 12px; background: transparent; color: var(--u-text); cursor: pointer;
+  box-shadow: none !important; transition: background-color .15s ease-out;
+}
+html:root body .rp-page .rp-conv:hover { background: var(--u-btn-hover); }
+html:root body .rp-page .rp-conv.sel { background: var(--u-selected); }
+html:root[data-theme="dark"] body .rp-page .rp-conv.sel { background: #2a2a2a; }
+html:root body .rp-convs > li + li { border-top: 1px solid var(--u-border); }
+html:root body .rp-convs > li:has(.sel), html:root body .rp-convs > li:has(.sel) + li, html:root body .rp-convs > li:hover, html:root body .rp-convs > li:hover + li { border-top-color: transparent; }
+html:root body .rp-conv.t-ok { --dot: var(--rp-ok); } html:root body .rp-conv.t-blue { --dot: var(--rp-blue); }
+html:root body .rp-conv.t-orange { --dot: var(--rp-orange); } html:root body .rp-conv.t-red { --dot: var(--rp-red); }
+html:root body .rp-conv.t-none { --dot: var(--rp-none); }
+html:root body .rp-av { position: relative; flex: none; display: inline-flex; }
+html:root body .rp-ud { position: absolute; top: -1px; right: -1px; width: 10px; height: 10px; border-radius: 9999px; background: var(--rp-main); border: 2px solid var(--u-row); }
+html:root body .rp-cbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html:root body .rp-ctop { display: flex; align-items: center; gap: 6px; }
+html:root body .rp-cname { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .rp-conv.unread .rp-cname { font-weight: 600; }
+html:root body .rp-ctime { font-size: 12px; color: var(--u-text-muted); }
+html:root body .rp-rs { display: inline-flex; color: var(--u-text-muted); }
+html:root body .rp-rs.seen { color: var(--rp-seen); }
+html:root body .rp-cline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+html:root body .rp-cbiz { flex: 1; min-width: 0; font-size: 12px; color: var(--u-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .rp-clab { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--u-text-secondary); }
+html:root body .rp-clab i, html:root body .rp-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--dot); flex: none; }
+html:root body .rp-csnip { font-size: 13px; color: var(--u-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .rp-empty { padding: 24px 8px; text-align: center; font-size: 14px; color: var(--u-text-muted); }
+
+/* 2. Conversation */
+html:root body .rp-th, html:root body .rp-ih { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--u-border); }
+html:root body .rp-thn { flex: 1; min-width: 0; }
+html:root body .rp-tn { font-size: 16px; font-weight: 600; color: var(--u-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .rp-ts { display: block; font-size: 13px; color: var(--u-text-secondary); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .rp-ta { display: flex; gap: 6px; }
+html:root body .rp-ai { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 8px 8px 8px 14px; border-radius: 12px; border: 1px solid var(--u-border); background: var(--u-row); font-size: 13px; }
+html:root body .rp-aib { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; color: var(--u-text); }
+html:root body .rp-ait { flex: 1; min-width: 0; color: var(--u-text-secondary); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+html:root body .rp-ait b { color: var(--u-text); font-weight: 600; }
+html:root body .rp-thread .rp-scroll { padding-top: 12px; }
+html:root body .rp-msgs { display: flex; flex-direction: column; gap: 12px; padding: 4px 2px 14px; }
+html:root body .rp-mwrap { display: flex; flex-direction: column; gap: 6px; max-width: 78%; }
+html:root body .rp-mwrap.out { align-self: flex-end; align-items: flex-end; }
+html:root body .rp-mwrap.in { align-self: flex-start; align-items: flex-start; }
+html:root body .rp-msg { padding: 12px 14px; border-radius: 20px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+html:root body .rp-msg.in { background: var(--rp-in); color: var(--u-text); border-bottom-left-radius: 6px; }
+html:root body .rp-msg.out { background: var(--rp-out); color: #ffffff; border-bottom-right-radius: 6px; }
+html:root body .rp-mfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--u-text-muted); }
+html:root body .rp-mchip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 9999px; background: var(--u-row); border: 1px solid var(--u-border-strong); color: var(--u-text-secondary); font-weight: 500; }
+html:root body .rp-mchip svg { color: var(--rp-seen); }
+html:root body .rp-mchip.quiet svg { color: var(--u-text-muted); }
+html:root body .rp-next { text-align: center; padding: 4px; font-size: 12px; }
+html:root body .rp-noreply { flex: none; text-align: center; border-top: 1px solid var(--u-border); }
+html:root body .rp-files { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--u-text-muted); padding-bottom: 12px; }
+html:root body .rp-file { display: inline-flex; gap: 6px; padding: 4px 10px; border: 1px solid var(--u-border); border-radius: 9999px; color: var(--u-text); text-decoration: none; }
+html:root body .rp-empty-pane { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--u-text-muted); font-size: 14px; }
+
+/* Composer */
+html:root body .rp-page .rp-comp {
+  flex: none; display: flex; flex-direction: column; gap: 6px; margin: 0 !important;
+  border: 1px solid var(--u-border) !important; border-radius: 16px !important; background: var(--u-row) !important;
+  padding: 10px 12px !important; box-shadow: none !important; max-height: 60% !important; overflow-y: auto !important; flex-shrink: 0;
+}
+html:root body .rp-cmeta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--u-text-secondary); }
+html:root body .rp-page .rp-to, html:root body .rp-page .rp-link {
+  background: none !important; border: 0 !important; padding: 0 !important; height: auto; min-height: 0;
+  color: var(--u-text-secondary); font: inherit; font-size: 13px; cursor: pointer; box-shadow: none !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+html:root body .rp-page .rp-link { text-decoration: underline; text-underline-offset: 3px; flex: none; }
+html:root body .rp-clines { display: flex; flex-direction: column; gap: 4px; }
+html:root body .rp-cline { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--u-text-secondary); min-width: 0; }
+html:root body .rp-cline span { width: 52px; flex: none; }
+html:root body .rp-cline input, html:root[data-look] body .rp-cline input[aria-label] {
+  height: 30px !important; font-size: 13px !important;
+  flex: 1; min-width: 0; height: 30px; padding: 0 12px !important; border: 1px solid var(--u-border) !important; border-radius: 9999px !important;
+  background: transparent !important; color: var(--u-text); font: inherit; font-size: 13px; box-shadow: none !important;
+}
+html:root body .rp-page .rp-editor {
+  min-height: 64px; max-height: 220px; overflow-y: auto; padding: 4px 0 !important; border: 0 !important; outline: none;
+  background: transparent !important; color: var(--u-text); line-height: 1.5; box-shadow: none !important;
+}
+html:root body .rp-page .rp-editor[data-empty="true"]::before { content: attr(data-placeholder); color: var(--u-text-muted); pointer-events: none; }
+html:root body .rp-page .rp-fmt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 0 !important; margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--u-border) !important; background: transparent !important; }
+html:root body .rp-cbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+html:root body .rp-ctools, html:root body .rp-csend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+html:root body .rp-later > .kmenu { bottom: calc(100% + 6px); top: auto !important; }
+html:root body .rp-comp .kc-emoji > .kmenu { bottom: calc(100% + 6px); top: auto !important; }
+
+/* 3. Lead details */
+html:root body .rp-info .rp-scroll { padding-top: 4px; }
+html:root body .rp-ib2 { padding: 12px 0; border-bottom: 1px solid var(--u-border); font-size: 14px; }
+html:root body .rp-ib2:last-child { border-bottom: 0; }
+html:root body .rp-il { font-size: 12px; color: var(--u-text-muted); margin-bottom: 8px; }
+html:root body .rp-sts { display: flex; flex-wrap: wrap; gap: 6px; }
+html:root body .rp-page .rp-st {
+  height: 30px; padding: 0 12px; border-radius: 9999px; border: 1px solid var(--u-border-strong);
+  background: var(--u-btn-bg); color: var(--u-text); font: inherit; font-size: 13px; cursor: pointer; box-shadow: none;
+}
+html:root body .rp-page .rp-st:hover:not(:disabled) { background: var(--u-btn-hover); }
+html:root body .rp-page .rp-st.on { background: var(--rp-main); color: var(--rp-main-text); border-color: var(--rp-main); }
+html:root body .rp-hint { font-size: 12px; color: var(--u-text-muted); margin: 8px 0 0; }
+html:root body .rp-kv { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; color: var(--u-text); min-width: 0; }
+html:root body .rp-kv svg { color: var(--u-text-muted); flex: none; }
+html:root body .rp-kl { width: 72px; flex: none; color: var(--u-text-secondary); }
+html:root body .rp-kv .rp-dot { margin: 0 4px; }
+html:root body .rp-kv .rp-dot.t-ok { --dot: var(--rp-ok); } html:root body .rp-kv .rp-dot.t-blue { --dot: var(--rp-blue); }
+html:root body .rp-kv .rp-dot.t-orange { --dot: var(--rp-orange); } html:root body .rp-kv .rp-dot.t-red { --dot: var(--rp-red); }
+html:root body .rp-kv .rp-dot.t-none { --dot: var(--rp-none); }
+html:root body .rp-trunc { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:root body .rp-page .rp-sel {
+  flex: 1; min-width: 0; height: 28px; padding: 0 10px; border: 1px solid var(--u-border) !important; border-radius: 9999px !important;
+  background: transparent !important; color: var(--u-text); font: inherit; font-size: 13px; box-shadow: none !important;
+}
+html:root body .rp-info textarea {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--u-border) !important; border-radius: 12px !important; padding: 10px !important;
+  background: var(--u-row) !important; color: var(--u-text); font: inherit; font-size: 14px; resize: vertical; box-shadow: none !important; margin-bottom: 8px;
+}
+
+/* Smaller screens: details pane goes under, then one column */
+@media (max-width: 1200px) {
+  html:root body .rp-page .rp-grid { grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
+  html:root body .rp-list, html:root body .rp-thread { height: calc(100dvh - 160px); min-height: 560px; }
+  html:root body .rp-info { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  html:root body .rp-page { padding: 16px; }
+  html:root body .rp-page .rp-grid { grid-template-columns: 1fr; grid-template-rows: auto; }
+  html:root body .rp-list { height: auto; min-height: 360px; }
+  html:root body .rp-grid:not(.has-pick) .rp-thread, html:root body .rp-grid:not(.has-pick) .rp-info, html:root body .rp-grid.has-pick .rp-list { display: none; }
+  html:root body .rp-page .rp-back { display: inline-flex !important; }
+  html:root body .rp-thread { height: calc(100dvh - 120px); min-height: 520px; }
+  html:root body .rp-mwrap { max-width: 92%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body .rp-page .rp-ib, html:root body .rp-page .rp-btn { transition: none; }
+}
+
+/* Campaigns list view (Affan, 3 Dec: no box in a box, no grey rounded rows): one flat table with thin lines. */
+html:root body .kcamp-listcard { background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+html:root body .kcamp-listcard .kcamp-table { width: 100%; border-collapse: collapse; background: transparent; border: 0; border-radius: 0; }
+html:root body .kcamp-listcard .kcamp-table th {
+  text-align: left; font-size: 13px; font-weight: 500; color: var(--u-text-muted); padding: 10px 12px;
+  border-bottom: 1px solid var(--u-border); background: transparent;
+}
+html:root body .kcamp-listcard .kcamp-table tbody tr { background: transparent; border-radius: 0; cursor: pointer; }
+html:root body .kcamp-listcard .kcamp-table tbody td {
+  padding: 14px 12px; background: transparent; border: 0; border-bottom: 1px solid var(--u-border); border-radius: 0;
+}
+html:root body .kcamp-listcard .kcamp-table tbody tr:hover td { background: var(--u-btn-hover); }
