@@ -1,0 +1,19 @@
+.queueActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.countsRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.errorCell {
+  max-width: 280px;
+  white-space: normal;
+  word-break: break-word;
+}

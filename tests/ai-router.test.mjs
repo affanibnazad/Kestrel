@@ -8,6 +8,7 @@ import { runAiTask, AI_TASKS, checkKestrelAllowance } from "@/lib/ai-router";
 import { runDueAiJobs, executeClaimedJob } from "@/lib/ai-jobs";
 import { callProvider, ProviderCallError, costOf, jsonOnlyNote } from "@/lib/ai-router/providers";
 import { emailJob, sequenceSchema, readJson, EMPTY_SENDER, assemble, emailSystem, emailPayload, qcSystem, qcPayload, countWords, cleanParts, cleanQc, hasObservations, cleanResearch, numbersNotInQuote } from "@/lib/ai";
+import { countJobs24h, shouldPollAiJobs, cleanJobError, jobKindLabel, enqueueTaskForKind, isAiJobsSchemaMissing } from "@/lib/ai-queue";
 import { sortBestLeads, fillStepDefaults, looksLikeInlineColdEmail } from "@/lib/assistant";
 import { CHAT_SYSTEM, CHAT_TOOLS } from "@/lib/assistant-prompt";
 import { renderAll } from "@/lib/sequence";
@@ -2422,5 +2423,52 @@ describe("Greeting rule: job files (Claude Code / Codex)", () => {
     const noEmail = emailJob({ name: "Web", offer: "Video", customer: "SaaS", good: "", bad: "", criteria: "", strictness: "balanced" }, EMPTY_SENDER,
       [{ id: "l2", data: { name: "Acme", contacts: [{ name: "Jane Doe" }] } }]);
     assert.equal(noEmail.leads[0].contact_name, "");
+  });
+});
+
+describe("AI queue panel pure helpers", () => {
+  it("countJobs24h counts queued, running, done, error, skipped within the last 24h only", () => {
+    const nowMs = Date.UTC(2026, 10, 30, 12, 0, 0);
+    const isoAgo = (h) => new Date(nowMs - h * 3600_000).toISOString();
+    const jobs = [
+      { status: "queued", created_at: isoAgo(1), updated_at: isoAgo(1) },
+      { status: "running", created_at: isoAgo(2), updated_at: isoAgo(0.5) },
+      { status: "done", created_at: isoAgo(3), updated_at: isoAgo(2) },
+      { status: "done", created_at: isoAgo(26), updated_at: isoAgo(23) },
+      { status: "error", created_at: isoAgo(4), updated_at: isoAgo(4) },
+      { status: "skipped", created_at: isoAgo(5), updated_at: isoAgo(5) },
+      { status: "done", created_at: isoAgo(30), updated_at: isoAgo(25) }, // older than 24h -> excluded
+      { status: "error", created_at: isoAgo(48), updated_at: isoAgo(40) }, // older than 24h -> excluded
+    ];
+    assert.deepEqual(countJobs24h(jobs, nowMs), { queued: 1, running: 1, done: 2, error: 1, skipped: 1 });
+  });
+
+  it("shouldPollAiJobs polls only when tab is visible and queued/running jobs exist", () => {
+    assert.equal(shouldPollAiJobs([{ status: "queued" }, { status: "done" }], true), true);
+    assert.equal(shouldPollAiJobs([{ status: "running" }], true), true);
+    assert.equal(shouldPollAiJobs([{ status: "queued" }], false), false);
+    assert.equal(shouldPollAiJobs([{ status: "done" }, { status: "error" }, { status: "skipped" }], true), false);
+    assert.equal(shouldPollAiJobs([], true), false);
+  });
+
+  it("cleanJobError scrubs HTML, control chars, secret-like tokens, and long strings", () => {
+    assert.equal(cleanJobError(null), "");
+    assert.equal(cleanJobError("  <b>Cancelled</b>\n\tok  "), "Cancelled ok");
+    assert.equal(cleanJobError("Failed with gsk_1234567890abcdef and Bearer secretToken123"), "Failed with [key] and Bearer [token]");
+    const longMsg = "x".repeat(200);
+    const cleaned = cleanJobError(longMsg);
+    assert.equal(cleaned.length, 160);
+    assert.ok(cleaned.endsWith("…"));
+  });
+
+  it("maps job kinds, enqueue tasks, and missing-table schema errors cleanly", () => {
+    assert.equal(jobKindLabel("score"), "Score");
+    assert.equal(jobKindLabel("research"), "Research");
+    assert.equal(jobKindLabel("write"), "Write");
+    assert.equal(enqueueTaskForKind("score"), "score");
+    assert.equal(enqueueTaskForKind("research"), "research");
+    assert.equal(enqueueTaskForKind("write"), "emails");
+    assert.equal(isAiJobsSchemaMissing({ code: "PGRST205", message: "Could not find the table 'public.ai_jobs' in the schema cache" }), true);
+    assert.equal(isAiJobsSchemaMissing({ message: "permission denied" }), false);
   });
 });
