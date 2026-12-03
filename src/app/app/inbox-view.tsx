@@ -338,7 +338,7 @@ export default function InboxView({ account, demo, editable, toast }: { account:
                 const t = tagOf(x), who = x.c.lead_name || x.c.to_email;
                 return (
                   <li key={x.c.id}>
-                    <button type="button" className={`rp-conv t-${t.tone}${pick === x.c.id ? " sel" : ""}${x.waiting ? " unread" : ""}`} aria-current={pick === x.c.id || undefined} onClick={() => choose(x.c.id)}>
+                    <div role="button" tabIndex={0} className={`rp-conv t-${t.tone}${pick === x.c.id ? " sel" : ""}${x.waiting ? " unread" : ""}`} aria-current={pick === x.c.id || undefined} onClick={() => choose(x.c.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(x.c.id); } }}>
                       <span className="rp-av"><BizAvatar name={who} website={siteOfEmail(x.c.to_email)} size={36} />{x.waiting ? <span className="rp-ud" aria-label="To answer" /> : null}</span>
                       <span className="rp-cbody">
                         <span className="rp-ctop"><span className="rp-cname">{who}</span>
@@ -347,7 +347,7 @@ export default function InboxView({ account, demo, editable, toast }: { account:
                         <span className="rp-cline"><span className="rp-cbiz">{bizLine(x)}</span><span className="rp-clab"><i aria-hidden="true" />{t.name}</span></span>
                         <span className="rp-csnip">{x.snoozed ? "Snoozed · " : ""}{x.preview || "Message sent"}</span>
                       </span>
-                    </button>
+                    </div>
                   </li>
                 );
               })}

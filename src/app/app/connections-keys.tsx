@@ -81,7 +81,7 @@ function Card({ id, saved, manage, demo, onChanged, toast, onModels }: {
       {saved?.check_note && saved.check_ok === false ? <p className="cn-note">{saved.check_note}</p> : null}
       {editing ? (
         <div className="cn-edit">
-          <input type="password" autoComplete="off" spellCheck={false} value={value} onChange={(e) => setValue(e.target.value)} placeholder={`Paste your ${s.name} key (${s.looks})`} aria-label={`${s.name} key`} autoFocus
+          <input type="text" autoComplete="off" name="kestrel-api-key" data-1p-ignore data-lpignore="true" style={{ WebkitTextSecurity: "disc" } as import("react").CSSProperties} spellCheck={false} value={value} onChange={(e) => setValue(e.target.value)} placeholder={`Paste your ${s.name} key (${s.looks})`} aria-label={`${s.name} key`} autoFocus
             onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") setEditing(false); }} />
           <div className="cn-btns">
             <button type="button" className="btn go small" disabled={busy !== "" || !value.trim()} onClick={save}>{busy === "save" ? "Saving…" : "Save and test"}</button>

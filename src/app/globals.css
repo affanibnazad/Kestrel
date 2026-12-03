@@ -24240,9 +24240,7 @@ a.btn:focus-visible {
   gap: 8px !important;
 }
 
-:root[data-look="v2"] .kcamp-card,
-:root[data-look="v2"] .kcamp-listcard,
-:root[data-look="v2"] .kcamp-table {
+:root[data-look="v2"] .kcamp-card {
   background: var(--k-surface) !important;
   border: 1px solid var(--k-border) !important;
   border-radius: 12px !important;
@@ -30492,7 +30490,7 @@ a {
 .u-side-panel-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.45);
   z-index: 90;
 }
 
@@ -30503,18 +30501,21 @@ a {
 
 .u-side-panel {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 420px;
-  max-width: 100vw;
-  background: var(--u-raised);
-  border-left: 1px solid var(--u-border);
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(86vh, 760px);
+  background: var(--u-panel);
+  border: 1px solid var(--u-border);
+  border-radius: 16px;
   z-index: 100;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.2);
+  box-shadow: none;
+  outline: none;
+  animation: drawer-pop 160ms ease-out;
 }
 
 .u-popover {
@@ -30530,15 +30531,16 @@ a {
   color: var(--u-text-muted-raised);
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: reduce) {
   .u-side-panel {
-    transition: transform 200ms ease-out;
+    animation: none;
   }
 }
 
 .u-side-panel-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  gap: 16px;
   justify-content: space-between;
   padding: var(--u-space-16) var(--u-space-24);
   border-bottom: 1px solid var(--u-border);
@@ -32000,14 +32002,17 @@ html:root body .rp-page .rp-tab.on { background: var(--rp-main); border-color: v
 html:root body .rp-grow { flex: 1; }
 html:root body .rp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 html:root body .rp-chips button { height: 28px; padding: 0 12px; border-radius: 9999px; border: 1px solid var(--u-border-strong); background: var(--u-selected); color: var(--u-text); font: inherit; font-size: 13px; cursor: pointer; }
-html:root body .rp-convs { list-style: none; margin: 0; padding: 0 2px 0 0; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+html:root body .rp-convs { list-style: none; margin: 0 -4px; padding: 0; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0; }
 html:root body .rp-page .rp-conv {
-  display: flex !important; gap: 10px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; height: auto;
-  border: 1px solid var(--u-border); border-radius: 14px !important; background: var(--u-row); color: var(--u-text);
-  font: inherit; cursor: pointer; box-shadow: none; transform: none !important;
+  display: flex; gap: 12px; align-items: flex-start; width: 100%; box-sizing: border-box; padding: 12px;
+  border: 0 !important; border-radius: 12px; background: transparent; color: var(--u-text); cursor: pointer;
+  box-shadow: none !important; transition: background-color .15s ease-out;
 }
 html:root body .rp-page .rp-conv:hover { background: var(--u-btn-hover); }
-html:root body .rp-page .rp-conv.sel { border-color: var(--u-text-secondary); box-shadow: 0 0 0 1px var(--u-text-secondary) !important; }
+html:root body .rp-page .rp-conv.sel { background: var(--u-selected); }
+html:root[data-theme="dark"] body .rp-page .rp-conv.sel { background: #2a2a2a; }
+html:root body .rp-convs > li + li { border-top: 1px solid var(--u-border); }
+html:root body .rp-convs > li:has(.sel), html:root body .rp-convs > li:has(.sel) + li, html:root body .rp-convs > li:hover, html:root body .rp-convs > li:hover + li { border-top-color: transparent; }
 html:root body .rp-conv.t-ok { --dot: var(--rp-ok); } html:root body .rp-conv.t-blue { --dot: var(--rp-blue); }
 html:root body .rp-conv.t-orange { --dot: var(--rp-orange); } html:root body .rp-conv.t-red { --dot: var(--rp-red); }
 html:root body .rp-conv.t-none { --dot: var(--rp-none); }
@@ -32022,7 +32027,7 @@ html:root body .rp-rs { display: inline-flex; color: var(--u-text-muted); }
 html:root body .rp-rs.seen { color: var(--rp-seen); }
 html:root body .rp-cline { display: flex; align-items: center; gap: 6px; min-width: 0; }
 html:root body .rp-cbiz { flex: 1; min-width: 0; font-size: 12px; color: var(--u-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html:root body .rp-clab { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 9999px; border: 1px solid var(--u-border-strong); background: var(--u-row); }
+html:root body .rp-clab { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--u-text-secondary); }
 html:root body .rp-clab i, html:root body .rp-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--dot); flex: none; }
 html:root body .rp-csnip { font-size: 13px; color: var(--u-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html:root body .rp-empty { padding: 24px 8px; text-align: center; font-size: 14px; color: var(--u-text-muted); }
@@ -32033,7 +32038,7 @@ html:root body .rp-thn { flex: 1; min-width: 0; }
 html:root body .rp-tn { font-size: 16px; font-weight: 600; color: var(--u-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html:root body .rp-ts { display: block; font-size: 13px; color: var(--u-text-secondary); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html:root body .rp-ta { display: flex; gap: 6px; }
-html:root body .rp-ai { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 6px 6px 6px 14px; border-radius: 9999px; border: 1px solid var(--u-border); background: var(--u-row); font-size: 13px; }
+html:root body .rp-ai { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 8px 8px 8px 14px; border-radius: 12px; border: 1px solid var(--u-border); background: var(--u-row); font-size: 13px; }
 html:root body .rp-aib { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; color: var(--u-text); }
 html:root body .rp-ait { flex: 1; min-width: 0; color: var(--u-text-secondary); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 html:root body .rp-ait b { color: var(--u-text); font-weight: 600; }
@@ -32135,3 +32140,16 @@ html:root body .rp-info textarea {
 @media (prefers-reduced-motion: reduce) {
   html:root body .rp-page .rp-ib, html:root body .rp-page .rp-btn { transition: none; }
 }
+
+/* Campaigns list view (Affan, 3 Dec: no box in a box, no grey rounded rows): one flat table with thin lines. */
+html:root body .kcamp-listcard { background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+html:root body .kcamp-listcard .kcamp-table { width: 100%; border-collapse: collapse; background: transparent; border: 0; border-radius: 0; }
+html:root body .kcamp-listcard .kcamp-table th {
+  text-align: left; font-size: 13px; font-weight: 500; color: var(--u-text-muted); padding: 10px 12px;
+  border-bottom: 1px solid var(--u-border); background: transparent;
+}
+html:root body .kcamp-listcard .kcamp-table tbody tr { background: transparent; border-radius: 0; cursor: pointer; }
+html:root body .kcamp-listcard .kcamp-table tbody td {
+  padding: 14px 12px; background: transparent; border: 0; border-bottom: 1px solid var(--u-border); border-radius: 0;
+}
+html:root body .kcamp-listcard .kcamp-table tbody tr:hover td { background: var(--u-btn-hover); }

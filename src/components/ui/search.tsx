@@ -30,6 +30,10 @@ export const Search = React.forwardRef<HTMLInputElement, SearchProps>(
           ref={ref}
           type="search"
           role="searchbox"
+          autoComplete="off"
+          name="kestrel-search"
+          data-1p-ignore
+          data-lpignore="true"
           className="u-search-input"
           value={value}
           onChange={onChange}
