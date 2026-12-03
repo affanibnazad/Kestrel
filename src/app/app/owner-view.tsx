@@ -17,6 +17,7 @@ import OwnerAudit from "./owner-audit";
 import OwnerSecurity from "./owner-security";
 import AdminMfaGate from "./admin-mfa-gate";
 import { decideAdminMfaGate, type AdminMfaGateState } from "@/lib/admin-mfa";
+import OwnerKeys, { type OwnerTabTarget } from "./owner-keys";
 import { csvCell } from "@/lib/csv-cell";
 
 // The owner panel (Kestrel admins only): the business at a glance, everyone using Kestrel, access codes and messages.
@@ -46,6 +47,7 @@ const TABS = [
   ["verifier", "Email verifier"],
   ["audit", "Audit log"],
   ["security", "Two-step sign-in"],
+  ["keys", "Keys"],
   ["messages", "Messages"],
 ] as const;
 const STATE_NAMES: Record<State, string> = { trial: "On trial", ended: "Trial ended", paid: "Paying", free: "Free access" };
@@ -245,7 +247,9 @@ export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: 
     <div className="app-page">
       <header className="head"><div><h1>Owner <Tip text="Only you (Kestrel admins) can see this page: the business at a glance, everyone using Kestrel, access codes and contact messages." /></h1>
         <span className="sub">{t ? `${t.people} people · ${t.paid} paying · $${t.mrr} a month` : "Loading…"}</span></div></header>
-      <div className="owner-tabs seg" role="tablist" aria-label="Owner tabs">{TABS.filter(([id]) => !(allSlotsSet && id === "assistant")).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}{id === "messages" && t?.messages ? ` (${t.messages})` : ""}</button>)}</div>
+      {!errorMsg && (data || demo) ? (
+        <div className="owner-tabs seg" role="tablist" aria-label="Owner tabs">{TABS.filter(([id]) => !(allSlotsSet && id === "assistant")).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}{id === "messages" && t?.messages ? ` (${t.messages})` : ""}</button>)}</div>
+      ) : null}
 
       {tab === "access" ? <AccessView toast={toast} embedded /> : null}
       {tab === "ai" ? <OwnerAi toast={toast} demo={demo} onSlotsStatus={setAllSlotsSet} /> : null}
@@ -258,8 +262,9 @@ export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: 
       {tab === "health" ? <OwnerHealth demo={demo} /> : null}
       {tab === "audit" ? <OwnerAudit demo={demo} /> : null}
       {tab === "security" ? <OwnerSecurity demo={demo} toast={toast} /> : null}
+      {tab === "keys" ? <OwnerKeys toast={toast} demo={demo} onOpenTab={(t: OwnerTabTarget) => setTab(t)} /> : null}
 
-      {tab === "overview" && errorMsg ? (
+      {errorMsg ? (
         <div className="join-card" style={{ margin: "20px 0", padding: "24px", textAlign: "center" }}>
           <p className="plan-msg" style={{ margin: 0, color: "var(--bad, #dc2626)" }}><b>Access Denied:</b> {errorMsg}</p>
           <p className="sub" style={{ margin: "8px 0 0" }}>Only platform administrators have access to Kestrel overview metrics.</p>

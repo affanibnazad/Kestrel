@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { checkAdminMfaAccess } from "@/lib/admin-mfa";
+import { getMailConfig } from "@/lib/platform-mail";
 
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/\r/g, "").trim().slice(0, n);
 
@@ -21,12 +22,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Provide a valid email and reply message." }, { status: 400 });
   }
 
-  const key = process.env.RESEND_API_KEY;
+  const { resendKey: key, contactInbox } = await getMailConfig({ sb });
   if (!key) {
-    return NextResponse.json({ error: "RESEND_API_KEY is not configured. Use the mailto link instead." }, { status: 503 });
+    return NextResponse.json({ error: "Resend API key is not configured. Use the mailto link instead." }, { status: 503 });
   }
 
-  const replyTo = process.env.CONTACT_INBOX || "hello@kestrelleads.com";
+  const replyTo = contactInbox || "hello@kestrelleads.com";
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
