@@ -155,15 +155,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --k-bg: #0E1015;
-    --k-sidebar: #13161C;
-    --k-surface: #181B22;
-    --k-hover: #222630;
-    --k-active: #2B303C;
-    --k-border: #282C37;
-    --k-text: #F3F4F6;
-    --k-muted: #9CA3AF;
-    --k-faint: #6B7280;
+    --k-bg: #161616;
+    --k-sidebar: #161616;
+    --k-surface: #1B1B1B;
+    --k-hover: #262626;
+    --k-active: #303030;
+    --k-border: #2C2C2C;
+    --k-text: #F4F4F4;
+    --k-muted: #A2A2A2;
+    --k-faint: #727272;
     --bg: var(--k-bg);
     --card: var(--k-surface);
     --label: var(--k-text);
@@ -181,15 +181,15 @@
 }
 
 :root[data-theme="dark"] {
-  --k-bg: #0E1015 !important;
-  --k-sidebar: #13161C !important;
-  --k-surface: #181B22 !important;
-  --k-hover: #222630 !important;
-  --k-active: #2B303C !important;
-  --k-border: #282C37 !important;
-  --k-text: #F3F4F6 !important;
-  --k-muted: #9CA3AF !important;
-  --k-faint: #6B7280 !important;
+  --k-bg: #161616 !important;
+  --k-sidebar: #161616 !important;
+  --k-surface: #1B1B1B !important;
+  --k-hover: #262626 !important;
+  --k-active: #303030 !important;
+  --k-border: #2C2C2C !important;
+  --k-text: #F4F4F4 !important;
+  --k-muted: #A2A2A2 !important;
+  --k-faint: #727272 !important;
   --bg: var(--k-bg) !important;
   --card: var(--k-surface) !important;
   --label: var(--k-text) !important;
@@ -205,7 +205,7 @@
   color-scheme: dark;
 
   /* UI Redesign Tokens (U0 Dark Mode — Section 0 & Reference v2) */
-  --u-page: #1a1a1a !important;
+  --u-page: #161616 !important;
   --u-panel: #1f1f1f !important;
   --u-row: #1f1f1f !important;
   --u-raised: #262626 !important;
@@ -1277,13 +1277,13 @@ table.leads th {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .site {
-    --label2: #c4c4cf;
+    --label2: #C5C5C5;
     --hair: rgba(255, 255, 255, 0.16);
   }
 }
 
 :root[data-theme="dark"] .site {
-  --label2: #c4c4cf;
+  --label2: #C5C5C5;
   --hair: rgba(255, 255, 255, 0.16);
 }
 
@@ -2975,7 +2975,7 @@ body {
   }
 
   :root:not([data-theme="light"]) .btn.go:hover {
-    background: #e9e9ee;
+    background: #EAEAEA;
   }
 }
 
@@ -2985,7 +2985,7 @@ body {
 }
 
 :root[data-theme="dark"] .btn.go:hover {
-  background: #e9e9ee;
+  background: #EAEAEA;
 }
 
 .site-header.scrolled .btn.light {
@@ -3057,12 +3057,12 @@ a.card:hover,
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .win-side {
-    background: #1c1d22;
+    background: #1D1D1D;
   }
 }
 
 :root[data-theme="dark"] .win-side {
-  background: #1c1d22;
+  background: #1D1D1D;
 }
 
 .win-side div.on {
@@ -3387,7 +3387,7 @@ body {
 }
 
 .footer-panel {
-  background: #1b1c1f !important;
+  background: #1c1c1c !important;
   color: #f2f2f4;
   border-radius: 28px;
   overflow: hidden;
@@ -3967,11 +3967,11 @@ body {
 
   :root:not([data-theme="light"]) .ap-side,
   :root:not([data-theme="light"]) .ap-stats>div {
-    background: #1b1c21;
+    background: #1C1C1C;
   }
 
   :root:not([data-theme="light"]) .ap-search {
-    background: #1b1c21;
+    background: #1C1C1C;
   }
 
   :root:not([data-theme="light"]) .ap-biz i {
@@ -3987,11 +3987,11 @@ body {
 
 :root[data-theme="dark"] .ap-side,
 :root[data-theme="dark"] .ap-stats>div {
-  background: #1b1c21;
+  background: #1C1C1C;
 }
 
 :root[data-theme="dark"] .ap-search {
-  background: #1b1c21;
+  background: #1C1C1C;
 }
 
 :root[data-theme="dark"] .ap-biz i {
@@ -5166,25 +5166,25 @@ body {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .login .card {
-    background: rgba(28, 28, 32, 0.82) !important;
-    color: #f2f2f4;
+    background: rgba(28, 28, 28, 0.82) !important;
+    color: #F2F2F2;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 40px 80px -30px rgba(0, 0, 0, 0.6);
   }
 
   :root:not([data-theme="light"]) .login .field {
-    background: #1c1d22;
+    background: #1D1D1D;
     border-color: rgba(255, 255, 255, 0.1);
   }
 }
 
 :root[data-theme="dark"] .login .card {
-  background: rgba(28, 28, 32, 0.82) !important;
-  color: #f2f2f4;
+  background: rgba(28, 28, 28, 0.82) !important;
+  color: #F2F2F2;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 40px 80px -30px rgba(0, 0, 0, 0.6);
 }
 
 :root[data-theme="dark"] .login .field {
-  background: #1c1d22;
+  background: #1D1D1D;
   border-color: rgba(255, 255, 255, 0.1);
 }
 
@@ -6200,7 +6200,7 @@ table.leads th {
   }
 
   :root:not([data-theme="light"]) .login .field input {
-    color: #f2f2f4;
+    color: #F2F2F2;
   }
 }
 
@@ -6220,7 +6220,7 @@ table.leads th {
 }
 
 :root[data-theme="dark"] .login .field input {
-  color: #f2f2f4;
+  color: #F2F2F2;
 }
 
 /* ---------- readability pass (light and dark) ----------
@@ -6643,7 +6643,7 @@ label.btn.off {
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .trial-pill {
     background: #23324d;
-    color: #e3ebf9;
+    color: #EAEAEA;
   }
 
   :root:not([data-theme="light"]) .trial-pill small {
@@ -6651,14 +6651,14 @@ label.btn.off {
   }
 
   :root:not([data-theme="light"]) .trial-pill i {
-    background: #e3ebf9;
+    background: #EAEAEA;
     color: #1c2a44;
   }
 }
 
 :root[data-theme="dark"] .trial-pill {
   background: #23324d;
-  color: #e3ebf9;
+  color: #EAEAEA;
 }
 
 :root[data-theme="dark"] .trial-pill small {
@@ -6666,7 +6666,7 @@ label.btn.off {
 }
 
 :root[data-theme="dark"] .trial-pill i {
-  background: #e3ebf9;
+  background: #EAEAEA;
   color: #1c2a44;
 }
 
@@ -7229,7 +7229,7 @@ label.btn.off {
 
   :root:not([data-theme="light"]) .auth-join {
     background: #23324d;
-    color: #e3ebf9;
+    color: #EAEAEA;
   }
 }
 
@@ -7241,7 +7241,7 @@ label.btn.off {
 
 :root[data-theme="dark"] .auth-join {
   background: #23324d;
-  color: #e3ebf9;
+  color: #EAEAEA;
 }
 
 @media (max-width: 900px) {
@@ -7678,12 +7678,12 @@ table.leads tr.sel {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .side .account {
-    background: #141518;
+    background: #161616;
   }
 }
 
 :root[data-theme="dark"] .side .account {
-  background: #141518;
+  background: #161616;
 }
 
 .app.collapsed .side .account {
@@ -8971,14 +8971,14 @@ main#content:focus {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .pill.dnc {
-    background: #2c2d35;
-    color: #d4d4dc;
+    background: #2E2E2E;
+    color: #D5D5D5;
   }
 }
 
 :root[data-theme="dark"] .pill.dnc {
-  background: #2c2d35;
-  color: #d4d4dc;
+  background: #2E2E2E;
+  color: #D5D5D5;
 }
 
 .dr-dnc {
@@ -10591,7 +10591,7 @@ html.ask-resizing, html.ask-resizing * { cursor: col-resize !important; user-sel
     --dot-good: #30d158;
     --dot-maybe: #ff9f0a;
     --dot-no: #ff453a;
-    --dot-off: #8e8e93;
+    --dot-off: #8F8F8F;
   }
 }
 
@@ -10599,7 +10599,7 @@ html.ask-resizing, html.ask-resizing * { cursor: col-resize !important; user-sel
   --dot-good: #30d158;
   --dot-maybe: #ff9f0a;
   --dot-no: #ff453a;
-  --dot-off: #8e8e93;
+  --dot-off: #8F8F8F;
 }
 
 .pill,
@@ -10987,16 +10987,16 @@ html.ask-resizing, html.ask-resizing * { cursor: col-resize !important; user-sel
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --line: #2c2e35;
-    --line-strong: #3a3c44;
-    --row-hover: #1d1e23;
+    --line: #2E2E2E;
+    --line-strong: #3C3C3C;
+    --row-hover: #1E1E1E;
   }
 }
 
 :root[data-theme="dark"] {
-  --line: #2c2e35;
-  --line-strong: #3a3c44;
-  --row-hover: #1d1e23;
+  --line: #2E2E2E;
+  --line-strong: #3C3C3C;
+  --row-hover: #1E1E1E;
 }
 
 /* Plain header on every page but Home (the leads list lives outside .app-page) */
@@ -16873,9 +16873,9 @@ a.btn:focus-visible {
   :root[data-look="v2"]:not([data-theme="light"]) .kbtn,
   :root[data-look="v2"]:not([data-theme="light"]) .kmenu,
   :root[data-look="v2"]:not([data-theme="light"]) .kpager-size select {
-    background: #171a21;
-    border-color: #262a33;
-    color: #eef0f4;
+    background: #1A1A1A;
+    border-color: #2A2A2A;
+    color: #F0F0F0;
   }
 
   :root[data-look="v2"]:not([data-theme="light"]) .khead h1,
@@ -16887,26 +16887,26 @@ a.btn:focus-visible {
   :root[data-look="v2"]:not([data-theme="light"]) .kinput-btn,
   :root[data-look="v2"]:not([data-theme="light"]) .ktable .kmore button,
   :root[data-look="v2"]:not([data-theme="light"]) .ktable .ksort i {
-    color: #eef0f4;
+    color: #F0F0F0;
   }
 
   :root[data-look="v2"]:not([data-theme="light"]) .ktable td,
   :root[data-look="v2"]:not([data-theme="light"]) .kpager,
   :root[data-look="v2"]:not([data-theme="light"]) .ktabs,
   :root[data-look="v2"]:not([data-theme="light"]) .kinput {
-    border-color: #262a33;
+    border-color: #2A2A2A;
   }
 
   :root[data-look="v2"]:not([data-theme="light"]) .ktable tbody tr:hover,
   :root[data-look="v2"]:not([data-theme="light"]) .ktable tbody tr.sel {
-    background: #1e222b;
+    background: #222222;
   }
 
   :root[data-look="v2"]:not([data-theme="light"]) .ktabs button small,
   :root[data-look="v2"]:not([data-theme="light"]) .kpill.mute,
   :root[data-look="v2"]:not([data-theme="light"]) .kpager-btns .kpg-arrow {
-    background: #262a33;
-    color: #a3a9b7;
+    background: #2A2A2A;
+    color: #A9A9A9;
   }
 
   :root[data-look="v2"]:not([data-theme="light"]) .kpill.good {
@@ -16971,7 +16971,7 @@ a.btn:focus-visible {
 
 @media (prefers-color-scheme: dark) {
   :root[data-look="v2"]:not([data-theme="light"]) .kcaret {
-    color: #eef0f4;
+    color: #F0F0F0;
   }
 }
 
@@ -20611,16 +20611,16 @@ a.btn:focus-visible {
 
 @media (prefers-color-scheme: dark) {
   :root[data-look="v2"]:not([data-theme="light"]) .kside-g>.knav:hover {
-    background: #1e222b;
+    background: #222222;
   }
 
   :root[data-look="v2"]:not([data-theme="light"]) .kside-sub {
-    border-left-color: #262a33;
+    border-left-color: #2A2A2A;
   }
 }
 
 :root[data-look="v2"][data-theme="dark"] .kside-g>.knav:hover {
-  background: #1e222b;
+  background: #222222;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -21123,22 +21123,22 @@ a.btn:focus-visible {
 
 /* Dark mode for pipeline */
 :root[data-theme="dark"] .pipe-col {
-  background: #121620 !important;
+  background: #161616 !important;
   border-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 :root[data-theme="dark"] .pipe-h b {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 :root[data-theme="dark"] .pipe-n {
-  background: #1E2330 !important;
+  background: #232323 !important;
   color: #94A3B8 !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 :root[data-theme="dark"] .pipe-card {
-  background: #181C26 !important;
+  background: #1C1C1C !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25) !important;
 }
@@ -21149,7 +21149,7 @@ a.btn:focus-visible {
 }
 
 :root[data-theme="dark"] .pipe-card-title {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 :root[data-theme="dark"] .pipe-card-meta {
@@ -21157,7 +21157,7 @@ a.btn:focus-visible {
 }
 
 :root[data-theme="dark"] .pipe-meta-cat {
-  color: #CBD5E1 !important;
+  color: #D3D3D3 !important;
 }
 
 :root[data-theme="dark"] .pipe-card-foot {
@@ -21166,7 +21166,7 @@ a.btn:focus-visible {
 
 :root[data-theme="dark"] .pipe-more-btn:hover {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 /* Your business (About page, Phase 2) */
@@ -26064,8 +26064,8 @@ body:has(.kinbox-page) .ask-fab {
 }
 
 :root[data-theme="dark"] .klead-bulk {
-  background: #181C26 !important;
-  border-color: #282E3E !important;
+  background: #1C1C1C !important;
+  border-color: #2E2E2E !important;
 }
 
 .klead-bcount {
@@ -26076,7 +26076,7 @@ body:has(.kinbox-page) .ask-fab {
 }
 
 :root[data-theme="dark"] .klead-bcount {
-  color: #F3F4F6 !important;
+  color: #F4F4F4 !important;
 }
 
 .klead-bulk-sep {
@@ -26087,7 +26087,7 @@ body:has(.kinbox-page) .ask-fab {
 }
 
 :root[data-theme="dark"] .klead-bulk-sep {
-  background: #282E3E !important;
+  background: #2E2E2E !important;
 }
 
 .klead-bulk-btn {
@@ -26113,9 +26113,9 @@ body:has(.kinbox-page) .ask-fab {
 }
 
 :root[data-theme="dark"] .klead-bulk-btn {
-  background: #222736 !important;
-  border-color: #323A4E !important;
-  color: #F3F4F6 !important;
+  background: #272727 !important;
+  border-color: #3A3A3A !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .klead-bulk-btn.danger {
@@ -26471,7 +26471,7 @@ body:has(.kinbox-page) .ask-fab {
 }
 
 :root[data-theme="dark"] .klead-social-section .biz-soc a:hover {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
   background: transparent !important;
 }
 
@@ -26498,7 +26498,7 @@ body:has(.kinbox-page) .ask-fab {
   border-radius: 9999px !important;
   font-size: 12.5px !important;
   font-weight: 500 !important;
-  border: 1px solid #E2E6EE !important;
+  border: 1px solid #E6E6E6 !important;
   background: #FFFFFF !important;
   color: #1F1E1C !important;
   box-shadow: none !important;
@@ -26646,30 +26646,30 @@ body:has(.kinbox-page) .ask-fab {
 
 /* Dark Mode Leads Overrides */
 :root[data-theme="dark"] .klead-card {
-  background: #181C26 !important;
-  border-color: #282E3E !important;
-  color: #F3F4F6 !important;
+  background: #1C1C1C !important;
+  border-color: #2E2E2E !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .klead-card:hover {
-  background: #1E2433 !important;
-  border-color: #374151 !important;
+  background: #242424 !important;
+  border-color: #404040 !important;
 }
 
 :root[data-theme="dark"] .klead-card.sel {
   border-color: #3B82F6 !important;
-  background: #1B2538 !important;
+  background: #242424 !important;
 }
 
 :root[data-theme="dark"] .klead-biz-title,
 :root[data-theme="dark"] .klead-offer-name,
 :root[data-theme="dark"] .klead-email-txt {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 :root[data-theme="dark"] .klead-cat,
 :root[data-theme="dark"] .klead-phone-txt {
-  color: #CBD5E1 !important;
+  color: #D3D3D3 !important;
 }
 
 :root[data-theme="dark"] .klead-biz-meta,
@@ -26692,9 +26692,9 @@ body:has(.kinbox-page) .ask-fab {
 
 :root[data-theme="dark"] .klead-oic,
 :root[data-theme="dark"] .klead-verdict {
-  background: #131722 !important;
-  border-color: #2D3548 !important;
-  color: #F1F5F9 !important;
+  background: #171717 !important;
+  border-color: #353535 !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .klead-oic.klead-oic-empty {
@@ -26729,49 +26729,49 @@ body:has(.kinbox-page) .ask-fab {
 }
 
 :root[data-theme="dark"] .klead-ap {
-  background: #222736 !important;
-  border-color: #323A4E !important;
-  color: #F3F4F6 !important;
+  background: #272727 !important;
+  border-color: #3A3A3A !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .klead-ap:hover:not(:disabled) {
-  background: #2B3144 !important;
+  background: #313131 !important;
 }
 
 :root[data-theme="dark"] .klead-apm {
-  background: #181C26 !important;
-  border-color: #323A4E !important;
+  background: #1C1C1C !important;
+  border-color: #3A3A3A !important;
 }
 
 :root[data-theme="dark"] .klead-apm-item {
-  color: #F3F4F6 !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .klead-apm-item:hover,
 :root[data-theme="dark"] .klead-apm-item.on {
-  background: #222736 !important;
+  background: #272727 !important;
 }
 
 :root[data-theme="dark"] .klead-more-btn {
-  background: #222736 !important;
-  border-color: #323A4E !important;
-  color: #CBD5E1 !important;
+  background: #272727 !important;
+  border-color: #3A3A3A !important;
+  color: #D3D3D3 !important;
 }
 
 :root[data-theme="dark"] .klead-more-btn:hover {
-  background: #2B3144 !important;
-  color: #F8FAFC !important;
+  background: #313131 !important;
+  color: #FAFAFA !important;
 }
 
 :root[data-theme="dark"] .kinput-btn {
-  color: #CBD5E1 !important;
+  color: #D3D3D3 !important;
   background: transparent !important;
 }
 
 :root[data-theme="dark"] .kinput-btn:hover,
 :root[data-theme="dark"] .kinput-btn.on {
-  background: #222736 !important;
-  color: #F8FAFC !important;
+  background: #272727 !important;
+  color: #FAFAFA !important;
 }
 
 /* Tablet (768px) & Phone (390px) Responsive Stacking */
@@ -26966,15 +26966,15 @@ body:has(.kinbox-page) .ask-fab {
 /* --- 3. DARK THEME RULES (Both for [data-theme="dark"] and OS dark auto) --- */
 :root[data-theme="dark"],
 :root[data-look="v2"][data-theme="dark"] {
-  --k-bg: #0D0F14 !important;
-  --k-sidebar: #12151D !important;
-  --k-surface: #181C26 !important;
-  --k-hover: #222736 !important;
-  --k-active: #2C3345 !important;
+  --k-bg: #161616 !important;
+  --k-sidebar: #161616 !important;
+  --k-surface: #1C1C1C !important;
+  --k-hover: #272727 !important;
+  --k-active: #333333 !important;
   --k-border: rgba(255, 255, 255, 0.08) !important;
-  --k-text: #F3F4F6 !important;
-  --k-muted: #9CA3AF !important;
-  --k-faint: #6B7280 !important;
+  --k-text: #F4F4F4 !important;
+  --k-muted: #A2A2A2 !important;
+  --k-faint: #727272 !important;
 }
 
 :root[data-theme="dark"] .app,
@@ -26985,12 +26985,12 @@ body:has(.kinbox-page) .ask-fab {
 :root[data-theme="dark"] .as,
 :root[data-theme="dark"] .as-scroll,
 :root[data-theme="dark"] .kinbox-page {
-  background: #0D0F14 !important;
-  color: #F3F4F6 !important;
+  background: #161616 !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .side.kside {
-  background: #12151D !important;
+  background: #161616 !important;
   border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -27004,19 +27004,19 @@ body:has(.kinbox-page) .ask-fab {
 :root[data-theme="dark"] .klead-card,
 :root[data-theme="dark"] .metric,
 :root[data-theme="dark"] .today-tile {
-  background: #181C26 !important;
+  background: #1C1C1C !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  color: #F3F4F6 !important;
+  color: #F4F4F4 !important;
   box-shadow: none !important;
 }
 
 :root[data-theme="dark"] .pipe-col {
-  background: #141720 !important;
+  background: #171717 !important;
   border: 1px solid rgba(255, 255, 255, 0.06) !important;
 }
 
 :root[data-theme="dark"] .pipe-card {
-  background: #1C212E !important;
+  background: #212121 !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -27027,24 +27027,24 @@ body:has(.kinbox-page) .ask-fab {
 }
 
 :root[data-theme="dark"] .as-user p {
-  background: #1E2432 !important;
-  color: #F8FAFC !important;
+  background: #242424 !important;
+  color: #FAFAFA !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   border-radius: 18px 18px 4px 18px !important;
   box-shadow: none !important;
 }
 
 :root[data-theme="dark"] .as-bot .as-text {
-  color: #F3F4F6 !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .as-compose {
-  background: #181C26 !important;
+  background: #1C1C1C !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
 }
 
 :root[data-theme="dark"] .as-compose textarea {
-  color: #F3F4F6 !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .search,
@@ -27056,57 +27056,57 @@ body:has(.kinbox-page) .ask-fab {
 :root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not(.search input):not(.kcamp-search input):not(.kinput input):not(.kside-search input):not(.kinbox-search-wrap input):not(.ai-search input):not(.app-top .ai-search input):not([class*="-search"] input):not([class*="-pill"] input),
 :root[data-theme="dark"] select:not(.kinbox-snooze-select):not(.kinbox-snooze-pill select):not([class*="-pill"] select):not(.kc-size select):not(.as-model-capsule select),
 :root[data-theme="dark"] textarea {
-  background: #141720 !important;
+  background: #171717 !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
-  color: #F3F4F6 !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .kinbox-snooze-pill {
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  background: #181C26 !important;
-  color: #F3F4F6 !important;
+  background: #1C1C1C !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .kinbox-snooze-pill:hover {
-  background: #242938 !important;
+  background: #292929 !important;
   border-color: rgba(255, 255, 255, 0.2) !important;
 }
 
 :root[data-theme="dark"] .kinbox-snooze-select {
-  color: #F3F4F6 !important;
+  color: #F4F4F4 !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%239CA3AF' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
 }
 
 :root[data-theme="dark"] .kbtn,
 :root[data-theme="dark"] .btn.glass,
 :root[data-theme="dark"] .kmenu {
-  background: #181C26 !important;
+  background: #1C1C1C !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
-  color: #F3F4F6 !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .kmenu button {
-  color: #F3F4F6 !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .kmenu button:hover {
-  background: #242938 !important;
+  background: #292929 !important;
 }
 
 :root[data-theme="dark"] .seg:not([role="tablist"]) {
-  background: #141720 !important;
+  background: #171717 !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 :root[data-theme="dark"] .seg:not([role="tablist"]) button.on {
-  background: #242938 !important;
+  background: #292929 !important;
   color: #FFFFFF !important;
 }
 
 :root[data-theme="dark"] .leads th,
 :root[data-theme="dark"] .kd-table th,
 :root[data-theme="dark"] .ktable th {
-  color: #9CA3AF !important;
+  color: #A2A2A2 !important;
   border-bottom-color: rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -27114,13 +27114,13 @@ body:has(.kinbox-page) .ask-fab {
 :root[data-theme="dark"] .kd-table td,
 :root[data-theme="dark"] .ktable td {
   border-bottom-color: rgba(255, 255, 255, 0.06) !important;
-  color: #F3F4F6 !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .leads tbody tr:hover,
 :root[data-theme="dark"] .kd-table tbody tr:hover,
 :root[data-theme="dark"] .ktable tbody tr:hover {
-  background: #1D2230 !important;
+  background: #222222 !important;
 }
 
 
@@ -27348,14 +27348,14 @@ select:not(.kinbox-snooze-select):not(.search select) {
   vertical-align: middle !important;
   height: auto !important;
   min-height: 38px !important;
-  background: #E8ECF2 !important;
-  border: 1px solid #D5DAE3 !important;
+  background: #EBEBEB !important;
+  border: 1px solid #DADADA !important;
   box-shadow: none !important;
   width: fit-content !important;
   max-width: 100% !important;
   overflow-x: auto !important;
   margin-bottom: 24px !important;
-  border-bottom: 1px solid #D5DAE3 !important;
+  border-bottom: 1px solid #DADADA !important;
 }
 
 /* Remove horizontal dividing lines under tab containers */
@@ -27548,9 +27548,9 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="dark"] .int-tabs,
 :root[data-theme="dark"] .br-filters,
 :root[data-theme="dark"] .kinbox-tabs {
-  background: #181C26 !important;
-  border: 1px solid #282E3E !important;
-  border-bottom: 1px solid #282E3E !important;
+  background: #1C1C1C !important;
+  border: 1px solid #2E2E2E !important;
+  border-bottom: 1px solid #2E2E2E !important;
 }
 
 :root[data-theme="dark"] .seg button,
@@ -27564,7 +27564,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="dark"] .int-tabs button,
 :root[data-theme="dark"] .br-filters button,
 :root[data-theme="dark"] .kinbox-tabs button {
-  color: #CBD5E1 !important;
+  color: #D3D3D3 !important;
   font-weight: 500 !important;
 }
 
@@ -27607,7 +27607,7 @@ select:not(.kinbox-snooze-select):not(.search select) {
    dark pill wins on every page (Tasks, Analytics, Activity, AI, Profile were white). */
 :root[data-theme="dark"] .seg:not([role="tablist"]) button.on,
 :root[data-theme="dark"] .seg[role="tablist"] button.on {
-  background: #2D3748 !important;
+  background: #363636 !important;
   color: #FFFFFF !important;
   box-shadow: none !important;
   border-radius: 9999px !important;
@@ -27670,9 +27670,9 @@ select:not(.kinbox-snooze-select):not(.search select) {
 :root[data-theme="dark"] .ksub.on {
   border-radius: 9999px !important;
   box-shadow: none !important;
-  border: 1px solid #282E3E !important;
-  background: #1E2433 !important;
-  color: #F8FAFC !important;
+  border: 1px solid #2E2E2E !important;
+  background: #242424 !important;
+  color: #FAFAFA !important;
   font-weight: 600 !important;
 }
 
@@ -27833,8 +27833,8 @@ header button,
 }
 
 :root[data-theme="dark"] .as-user p {
-  background: #1E2432 !important;
-  color: #F8FAFC !important;
+  background: #242424 !important;
+  color: #FAFAFA !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   box-shadow: none !important;
 }
@@ -27855,14 +27855,14 @@ header button,
 }
 
 :root[data-theme="dark"] .as-new-chat-btn {
-  background: #1E2432 !important;
+  background: #242424 !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
   color: #94A3B8 !important;
 }
 
 :root[data-theme="dark"] .as-new-chat-btn:hover {
   border-color: #818CF8 !important;
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 /* Unique Rounded Model Selector Pill: Single Outer Border, Zero Inner Box, Perfectly Aligned */
@@ -27878,9 +27878,9 @@ header button,
   height: 32px !important;
   padding: 0 12px 0 10px !important;
   border-radius: 9999px !important;
-  border: 1px solid #D5DAE3 !important;
+  border: 1px solid #DADADA !important;
   background: #FFFFFF !important;
-  color: #1E293B !important;
+  color: #282828 !important;
   box-shadow: none !important;
   cursor: pointer !important;
   transition: all 0.18s ease-out !important;
@@ -27898,9 +27898,9 @@ header button,
 }
 
 :root[data-theme="dark"] .as-model-capsule {
-  background: #1E2432 !important;
+  background: #242424 !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
-  color: #F1F5F9 !important;
+  color: #F4F4F4 !important;
 }
 
 .as-model-icon {
@@ -27989,7 +27989,7 @@ header button,
 }
 
 :root[data-theme="dark"] .as-send:disabled {
-  background: #2D3748 !important;
+  background: #363636 !important;
   color: #64748B !important;
 }
 
@@ -28035,7 +28035,7 @@ header button,
 }
 
 :root[data-theme="dark"] .kside-menu {
-  background: #181C26 !important;
+  background: #1C1C1C !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.45) !important;
 }
@@ -28086,11 +28086,11 @@ header button,
 }
 
 :root[data-theme="dark"] .kside-menu button[role="menuitem"] {
-  color: #F1F5F9 !important;
+  color: #F4F4F4 !important;
 }
 
 :root[data-theme="dark"] .kside-menu button[role="menuitem"]:hover {
-  background: #242938 !important;
+  background: #292929 !important;
   color: #818CF8 !important;
 }
 
@@ -28195,15 +28195,15 @@ header button,
 }
 
 :root[data-theme="dark"] .kside-theme button {
-  background: #141720 !important;
+  background: #171717 !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
   color: #94A3B8 !important;
 }
 
 :root[data-theme="dark"] .kside-theme button.on {
-  background: #242938 !important;
+  background: #292929 !important;
   border-color: #818CF8 !important;
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
 }
 
@@ -28224,7 +28224,7 @@ table.leads input[type="checkbox"],
   width: 20px !important;
   height: 20px !important;
   border-radius: 50% !important;
-  border: 1.5px solid #CBD5E1 !important;
+  border: 1.5px solid #D3D3D3 !important;
   background-color: #FFFFFF !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
@@ -28302,7 +28302,7 @@ table.leads input[type="checkbox"]:indeterminate,
 
 :root[data-theme="dark"] input[type="checkbox"] {
   border-color: rgba(255, 255, 255, 0.28) !important;
-  background-color: #181C26 !important;
+  background-color: #1C1C1C !important;
 }
 
 :root[data-theme="dark"] input[type="checkbox"]:hover {
@@ -28356,7 +28356,7 @@ table.leads .biz-soc a:hover,
 
 :root[data-theme="dark"] .biz-soc a:hover,
 :root[data-theme="dark"] .pipe-site-icon:hover {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
   background: transparent !important;
 }
 
@@ -28439,7 +28439,7 @@ form[role="search"],
 }
 
 :root[data-theme="dark"] .kpd-redesign {
-  background: #0B0E14 !important;
+  background: #161616 !important;
 }
 
 /* 1. Left Rail (Campaign Switcher) */
@@ -28455,7 +28455,7 @@ form[role="search"],
 }
 
 :root[data-theme="dark"] .kpd-left-rail {
-  background: #0E121A !important;
+  background: #161616 !important;
   border-right-color: rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -28469,7 +28469,7 @@ form[role="search"],
 }
 
 :root[data-theme="dark"] .kpd-rail-head {
-  background: #121620 !important;
+  background: #161616 !important;
   border-bottom-color: rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -28487,7 +28487,7 @@ form[role="search"],
 }
 
 :root[data-theme="dark"] .kpd-rail-heading {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 .kpd-rail-count {
@@ -28564,7 +28564,7 @@ button.kpd-rail-item,
   gap: 4px !important;
   padding: 12px 14px !important;
   border-radius: 10px !important;
-  border: 1px solid #E2E8F0 !important;
+  border: 1px solid #E7E7E7 !important;
   background: #FFFFFF !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
   cursor: pointer !important;
@@ -28577,7 +28577,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-left-rail button.kpd-rail-item {
-  background: #141824 !important;
+  background: #181818 !important;
   border-color: rgba(255, 255, 255, 0.07) !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2) !important;
 }
@@ -28589,7 +28589,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-left-rail button.kpd-rail-item:hover {
-  background: #1A2030 !important;
+  background: #202020 !important;
   border-color: rgba(99, 102, 241, 0.4) !important;
 }
 
@@ -28600,7 +28600,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-left-rail button.kpd-rail-item.active {
-  background: #1C2234 !important;
+  background: #222222 !important;
   border-color: #818CF8 !important;
   box-shadow: 0 0 0 1px #818CF8, 0 2px 8px rgba(99, 102, 241, 0.25) !important;
 }
@@ -28628,7 +28628,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-rail-item-name {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 .kpd-rail-status-pill {
@@ -28717,7 +28717,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-back-link:hover {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 .kpd-title-row {
@@ -28753,7 +28753,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-campaign-title {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 .kpd-status-badge {
@@ -28826,9 +28826,9 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-btn-action {
-  background: #1E2432 !important;
+  background: #242424 !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 .kpd-btn-action:hover {
@@ -28836,7 +28836,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-btn-action:hover {
-  background: #252D3D !important;
+  background: #2C2C2C !important;
 }
 
 .kpd-btn-action.resume,
@@ -28867,7 +28867,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-more-btn {
-  background: #1E2432 !important;
+  background: #242424 !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
   color: #94A3B8 !important;
 }
@@ -28883,7 +28883,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .camp-tabs {
-  background: #141824 !important;
+  background: #181818 !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -28911,8 +28911,8 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .camp-tabs button.on {
-  background: #222938 !important;
-  color: #F8FAFC !important;
+  background: #292929 !important;
+  color: #FAFAFA !important;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3) !important;
 }
 
@@ -28943,7 +28943,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-kpi-card {
-  background: #141824 !important;
+  background: #181818 !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -28977,7 +28977,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-kpi-num {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 .kpd-kpi-sub {
@@ -29021,7 +29021,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-right-inspector {
-  background: #121620 !important;
+  background: #161616 !important;
   border-left-color: rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -29055,7 +29055,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-insp-status-card {
-  background: #161A26 !important;
+  background: #1A1A1A !important;
   border-color: rgba(255, 255, 255, 0.06) !important;
 }
 
@@ -29078,7 +29078,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-insp-status-title {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 .kpd-insp-status-desc {
@@ -29109,7 +29109,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-insp-box-card {
-  background: #161A26 !important;
+  background: #1A1A1A !important;
   border-color: rgba(255, 255, 255, 0.06) !important;
 }
 
@@ -29142,7 +29142,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-insp-box-email {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 .kpd-insp-box-sub {
@@ -29181,7 +29181,7 @@ button.kpd-rail-item,
 }
 
 :root[data-theme="dark"] .kpd-insp-meta-val {
-  color: #F8FAFC !important;
+  color: #FAFAFA !important;
 }
 
 /* ==========================================================================
@@ -29322,8 +29322,8 @@ h1, h2, h3, h4, h5, h6, p, span, a {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --k-text: #F3F4F6 !important;
-  --k-muted: #9CA3AF !important;
+  --k-text: #F4F4F4 !important;
+  --k-muted: #A2A2A2 !important;
 }
 
 /* 7. Tabular Numbers for Metrics, Dates, and Counters */
@@ -29848,9 +29848,9 @@ a {
 :root[data-theme="light"] .u-badge-connected,
 :root:not([data-theme="dark"]) .u-badge-connected,
 :root:not([data-theme="dark"]) .u-badge {
-  background: #111113 !important;
+  background: #161616 !important;
   color: #ffffff !important;
-  border: 0.2px solid #111113 !important;
+  border: 0.2px solid #161616 !important;
 }
 .u-badge-connected::before,
 :root .u-badge-connected::before,
@@ -29868,14 +29868,14 @@ a {
 :root[data-theme="dark"] .u-badge,
 :root[data-theme="dark"] .u-badge-connected {
   background: #ffffff !important;
-  color: #111113 !important;
+  color: #161616 !important;
   border: 0.2px solid #ffffff !important;
 }
 [data-theme="dark"] .u-badge::before,
 [data-theme="dark"] .u-badge-connected::before,
 :root[data-theme="dark"] .u-badge::before,
 :root[data-theme="dark"] .u-badge-connected::before {
-  background: #111113 !important;
+  background: #161616 !important;
 }
 
 /* 2. Untested Badge ("Saved, not tested") */
@@ -29884,16 +29884,16 @@ a {
 [data-theme="light"] .u-badge-untested,
 :root[data-theme="light"] .u-badge-untested,
 :root:not([data-theme="dark"]) .u-badge-untested {
-  background: #f1f2f5 !important;
-  color: #5f6470 !important;
-  border: 0.2px solid #d6d8df !important;
+  background: #F2F2F2 !important;
+  color: #646464 !important;
+  border: 0.2px solid #D8D8D8 !important;
 }
 .u-badge-untested::before,
 :root .u-badge-untested::before,
 [data-theme="light"] .u-badge-untested::before,
 :root[data-theme="light"] .u-badge-untested::before,
 :root:not([data-theme="dark"]) .u-badge-untested::before {
-  background: #8a8d96 !important;
+  background: #8D8D8D !important;
 }
 
 [data-theme="dark"] .u-badge-untested,
@@ -30128,8 +30128,8 @@ a {
 :root:not([data-theme="dark"]) .u-btn-solid,
 :root:not([data-theme="dark"]) button.u-btn-solid {
   background: #ffffff !important;
-  color: #1d1d22 !important;
-  border: 0.2px solid #8a8d96 !important;
+  color: #1E1E1E !important;
+  border: 0.2px solid #8D8D8D !important;
 }
 
 .u-btn.solid:hover,
@@ -30145,7 +30145,7 @@ a {
 :root:not([data-theme="dark"]) .u-btn.solid:hover,
 :root:not([data-theme="dark"]) .u-btn-solid:hover,
 :root:not([data-theme="dark"]) button.u-btn-solid:hover {
-  background: #f4f4f7 !important;
+  background: #F4F4F4 !important;
   filter: none !important;
 }
 
@@ -31117,7 +31117,7 @@ a {
 /* Theme-specific sidebar styling */
 :root[data-theme="dark"] .u-side,
 :root[data-theme="dark"] .side {
-  background: #1a1a1a !important;
+  background: #161616 !important;
   border-right: 1px solid #333333 !important;
 }
 :root[data-theme="dark"] .u-side .u-brand,
@@ -31398,7 +31398,7 @@ a {
   }
   :root[data-theme="dark"] .u-side,
   :root[data-theme="dark"] .side {
-    background: #1a1a1a !important;
+    background: #161616 !important;
   }
   :root[data-theme="light"] .u-side,
   :root[data-theme="light"] .side {
