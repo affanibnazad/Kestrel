@@ -12,6 +12,17 @@ import {
 import { AUTO } from "@/lib/ai-models";
 import AiKit from "./ai-kit";
 import { DEFAULT_STEPS, cleanSteps, followUpCount, stepsForFollowUps, type Step } from "@/lib/sequence"; import { logAiActivity } from "@/lib/ai-activity";
+import {
+  cleanJobError,
+  countJobs24h,
+  enqueueTaskForKind,
+  isAiJobsSchemaMissing,
+  jobKindLabel,
+  shouldPollAiJobs,
+  type AiJobRow,
+  type AiJobStatus,
+} from "@/lib/ai-queue";
+import qStyles from "./ai-queue.module.css";
 
 
 // AI in the App, like the extension's AI drawer: your offer, which AI to use, judging leads and writing first emails.
@@ -46,6 +57,21 @@ const saveFile = (name: string, data: unknown) => {
 // Time stamps for saved results (called only in click handlers; a helper keeps the React Compiler purity lint quiet).
 const now = () => Date.now();
 const usd = (n: number | null) => (n === null ? "unknown" : n < 0.01 ? "under 1 cent" : `about $${n.toFixed(2)}`);
+const jobTime = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const JOB_PILL: Record<AiJobStatus, string> = {
+  queued: "mute",
+  running: "blue",
+  done: "good",
+  error: "no",
+  skipped: "maybe",
+};
+const JOB_STATUS_LABEL: Record<AiJobStatus, string> = {
+  queued: "Queued",
+  running: "Running",
+  done: "Done",
+  error: "Error",
+  skipped: "Skipped",
+};
 
 export default function AiView({ account, leads, demo, editable, onLeads, toast, go, blocked }: {
   account: { team_id: string; role: string } | null; leads: LeadRow[]; demo: boolean; editable: boolean; blocked: (l: LeadRow) => boolean;
@@ -67,6 +93,14 @@ export default function AiView({ account, leads, demo, editable, onLeads, toast,
 
   const initialAddressRef = useRef<string>("");
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [queueJobs, setQueueJobs] = useState<AiJobRow[]>([]);
+  const [queue24hRows, setQueue24hRows] = useState<Pick<AiJobRow, "id" | "status" | "created_at" | "updated_at">[]>([]);
+  const [extraLeadNames, setExtraLeadNames] = useState<Record<string, string>>({});
+  const [queueHidden, setQueueHidden] = useState(false);
+  const [queueLoaded, setQueueLoaded] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [tabVisible, setTabVisible] = useState(() => (typeof document === "undefined" ? true : document.visibilityState !== "hidden"));
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -99,7 +133,86 @@ export default function AiView({ account, leads, demo, editable, onLeads, toast,
     }
     setMarks(out);
   }, [ready, sb]);
-  useEffect(() => { Promise.resolve().then(() => { load(); loadMarks(); }); }, [load, loadMarks]);
+  const leadNameMap = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const l of leads) if (l.name) m.set(l.id, l.name);
+    for (const [id, name] of Object.entries(extraLeadNames)) {
+      if (!m.has(id)) m.set(id, name);
+    }
+    return m;
+  }, [leads, extraLeadNames]);
+  const knownLeadIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const s = new Set<string>();
+    for (const l of leads) s.add(l.id);
+    for (const id of Object.keys(extraLeadNames)) s.add(id);
+    knownLeadIdsRef.current = s;
+  }, [leads, extraLeadNames]);
+  const prevActiveCountRef = useRef(0);
+  const loadQueue = useCallback(async () => {
+    if (!ready || !account) return;
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const [latestRes, activeRes] = await Promise.all([
+      sb()
+        .from("ai_jobs")
+        .select("id,team_id,lead_id,offer_id,sequence_id,kind,status,attempts,max_attempts,last_error,payload,created_at,updated_at")
+        .eq("team_id", account.team_id)
+        .order("created_at", { ascending: false })
+        .limit(50),
+      sb()
+        .from("ai_jobs")
+        .select("id,status,created_at,updated_at")
+        .eq("team_id", account.team_id)
+        .or(`updated_at.gte.${since24h},status.eq.queued,status.eq.running`)
+        .limit(1000),
+    ]);
+    if (isAiJobsSchemaMissing(latestRes.error) || isAiJobsSchemaMissing(activeRes.error)) {
+      setQueueHidden(true);
+      return;
+    }
+    if (latestRes.error || activeRes.error) return;
+    const latest = (latestRes.data as AiJobRow[] | null) ?? [];
+    const activeRows = (activeRes.data as Pick<AiJobRow, "id" | "status" | "created_at" | "updated_at">[] | null) ?? [];
+    setQueueHidden(false);
+    setQueueLoaded(true);
+    setQueueJobs(latest);
+    setQueue24hRows(activeRows);
+    const activeCount = activeRows.filter((r) => r.status === "queued" || r.status === "running").length;
+    if (prevActiveCountRef.current > 0 && activeCount === 0) {
+      void loadMarks();
+    }
+    prevActiveCountRef.current = activeCount;
+    const missingLeadIds = [...new Set(latest.map((j) => j.lead_id).filter((id): id is string => Boolean(id && !knownLeadIdsRef.current.has(id))))];
+    if (missingLeadIds.length) {
+      const { data: extra } = await sb().from("leads").select("id,name").in("id", missingLeadIds.slice(0, 50));
+      if (extra?.length) {
+        setExtraLeadNames((prev) => {
+          const next = { ...prev };
+          for (const row of extra as { id: string; name: string | null }[]) {
+            if (row.id && row.name) next[row.id] = row.name;
+          }
+          return next;
+        });
+      }
+    }
+  }, [ready, account, sb, loadMarks]);
+
+  useEffect(() => { Promise.resolve().then(() => { load(); loadMarks(); loadQueue(); }); }, [load, loadMarks, loadQueue]);
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onVis = () => {
+      const visible = document.visibilityState !== "hidden";
+      setTabVisible(visible);
+      if (visible && ready && !queueHidden) void loadQueue();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [ready, queueHidden, loadQueue]);
+  useEffect(() => {
+    if (!ready || queueHidden || !shouldPollAiJobs(queue24hRows, tabVisible)) return;
+    const timer = setInterval(() => { void loadQueue(); }, 10_000);
+    return () => clearInterval(timer);
+  }, [ready, queueHidden, queue24hRows, tabVisible, loadQueue]);
 
   const hash = profileHash(offer);
   const live = useMemo(() => leads.filter((l) => l.status !== "removed"), [leads]);
@@ -215,8 +328,9 @@ export default function AiView({ account, leads, demo, editable, onLeads, toast,
       const qOut = qRes ? await qRes.json().catch(() => null) : null;
       if (qRes?.ok && typeof qOut?.queued === "number" && qOut.queued > 0) {
         const label = task === "score" ? "scoring" : "email writing";
-        setMsg(`Queued ${qOut.queued} leads for background ${label}. Watch live progress in Lead Brain.`);
-        toast(`Queued ${qOut.queued} leads in background.`);
+        setMsg(`Queued ${qOut.queued} leads for background ${label}. Watch live progress in Background jobs below.`);
+        toast(`Queued ${qOut.queued} leads. See Background jobs below.`);
+        void loadQueue();
         return;
       }
       if (!qRes) {
@@ -316,6 +430,53 @@ export default function AiView({ account, leads, demo, editable, onLeads, toast,
 
   const busy = Boolean(run && run.done + run.skipped < run.total);
   const canRun = editable && offerReady(offer) && Boolean(offer.id) && !busy;
+  const counts24h = useMemo(() => countJobs24h(queue24hRows), [queue24hRows]);
+  const queuedIds = useMemo(() => queue24hRows.filter((j) => j.status === "queued").map((j) => j.id), [queue24hRows]);
+
+  async function cancelQueuedJobs() {
+    if (!ready || !queuedIds.length || cancelBusy) return;
+    const ok = await askConfirm(
+      `Cancel ${queuedIds.length} queued background ${queuedIds.length === 1 ? "job" : "jobs"}? Running jobs will keep running and finish normally.`,
+      { ok: "Cancel queued", danger: true },
+    );
+    if (!ok) return;
+    setCancelBusy(true);
+    const { data, error } = await sb().rpc("cancel_ai_jobs", { p_ids: queuedIds });
+    setCancelBusy(false);
+    if (error) {
+      toast(/cancel_ai_jobs|schema cache|does not exist/i.test(error.message) ? "Cancelling jobs needs database update 085." : error.message);
+      return;
+    }
+    const changed = typeof data === "number" ? data : Number(data) || 0;
+    toast(changed ? `Cancelled ${changed} queued ${changed === 1 ? "job" : "jobs"}.` : "No queued jobs were left to cancel.");
+    void loadQueue();
+  }
+
+  async function retryJob(job: AiJobRow) {
+    const task = enqueueTaskForKind(job.kind);
+    if (!task || !job.lead_id) return;
+    const seq = job.sequence_id || (job.kind === "write" && job.payload?.sequence === "default" ? "default" : undefined);
+    const offerId = job.offer_id || offer.id || undefined;
+    setRetryingId(job.id);
+    const res = await fetch("/api/ai/enqueue", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        task,
+        ids: [job.lead_id],
+        ...(offerId ? { offerId } : {}),
+        ...(seq ? { sequence: seq } : {}),
+      }),
+    }).catch(() => null);
+    const out = res ? await res.json().catch(() => null) : null;
+    setRetryingId(null);
+    if (!res?.ok) {
+      toast(out?.error || "Could not re-queue this job.");
+      return;
+    }
+    toast(`Re-queued ${jobKindLabel(job.kind)} for ${leadNameMap.get(job.lead_id) || "lead"}.`);
+    void loadQueue();
+  }
 
   return (
     <div className="app-page">
@@ -450,6 +611,73 @@ export default function AiView({ account, leads, demo, editable, onLeads, toast,
           </div>
           <div className="ai-bar"><span style={{ width: `${run.total ? Math.round(((run.done + run.skipped) / run.total) * 100) : 100}%` }} /></div>
           <p>{run.skipped ? `${run.skipped} skipped (no email or no clear answer). ` : ""}Cost so far: {usd(run.cost)}.{run.task === "emails" ? " Open a lead to read and copy its draft." : ""}</p>
+        </section>
+      ) : null}
+
+      {ready && !queueHidden && queueLoaded ? (
+        <section className="join-card ai-run" aria-label="Background jobs">
+          <div className="ai-run-top">
+            <div>
+              <b>Background jobs</b>
+              <div className={qStyles.countsRow}>
+                <em className="kpill mute">{counts24h.queued} queued</em>
+                <em className="kpill blue">{counts24h.running} running</em>
+                <em className="kpill good">{counts24h.done} done</em>
+                <em className="kpill no">{counts24h.error} error</em>
+                <em className="kpill maybe">{counts24h.skipped} skipped</em>
+                <small className="sub">Last 24h</small>
+              </div>
+            </div>
+            <div className={qStyles.queueActions}>
+              {editable && queuedIds.length > 0 ? (
+                <button type="button" className="btn small glass" disabled={cancelBusy} onClick={() => void cancelQueuedJobs()}>
+                  {cancelBusy ? "Cancelling…" : "Cancel queued"}
+                </button>
+              ) : null}
+            </div>
+          </div>
+          {queueJobs.length > 0 ? (
+            <div className="table-card acct-table">
+              <table className="leads">
+                <thead>
+                  <tr>
+                    <th>Lead</th>
+                    <th>Task</th>
+                    <th>Status</th>
+                    <th>Tries</th>
+                    <th>Note</th>
+                    <th>Time</th>
+                    <th><span className="sr-only">Action</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {queueJobs.map((j) => {
+                    const errText = cleanJobError(j.last_error);
+                    const canRetry = editable && (j.status === "error" || j.status === "skipped") && Boolean(j.lead_id) && Boolean(enqueueTaskForKind(j.kind));
+                    return (
+                      <tr key={j.id}>
+                        <td><b>{j.lead_id ? (leadNameMap.get(j.lead_id) || j.lead_id.slice(0, 8)) : "—"}</b></td>
+                        <td>{jobKindLabel(j.kind)}</td>
+                        <td><em className={`kpill ${JOB_PILL[j.status] ?? "mute"}`}>{JOB_STATUS_LABEL[j.status] ?? j.status}</em></td>
+                        <td>{j.attempts}/{j.max_attempts}</td>
+                        <td className={qStyles.errorCell}>{errText || "—"}</td>
+                        <td><small>{jobTime(j.updated_at || j.created_at)}</small></td>
+                        <td>
+                          {canRetry ? (
+                            <button type="button" className="btn small glass" disabled={retryingId === j.id} onClick={() => void retryJob(j)}>
+                              {retryingId === j.id ? "Queuing…" : "Retry"}
+                            </button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="sub">No background jobs yet. Runs with 5 or more leads queue here automatically.</p>
+          )}
         </section>
       ) : null}
 
