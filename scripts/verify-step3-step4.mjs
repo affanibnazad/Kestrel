@@ -240,9 +240,9 @@ async function main() {
     await page.waitForTimeout(800);
 
     // Ensure Home page loaded other cards cleanly
-    const attentionCard = page.locator(".home-card:has-text('Needs your attention')");
+    const attentionCard = page.locator(".hm-panel:has-text('Needs your attention')");
     await attentionCard.waitFor({ state: "visible", timeout: 5000 });
-    const quickActionsCard = page.locator(".home-card:has-text('Quick actions')");
+    const quickActionsCard = page.locator(".hm-panel:has-text('Quick actions')");
     await quickActionsCard.waitFor({ state: "visible", timeout: 5000 });
     console.log("✓ Home page loaded successfully despite funnel_summary failure.");
 

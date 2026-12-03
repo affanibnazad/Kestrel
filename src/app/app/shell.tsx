@@ -31,7 +31,6 @@ import LeadPanel from "./lead-panel";
 import PipelineView, { type PipelineMove } from "./pipeline-view";
 import ConnectionsView from "./connections-view";
 import AboutView from "./about-view";
-import { aboutReady, cleanAbout } from "@/lib/about";
 import { parseMoney, type ConvStage } from "@/lib/pipeline";
 import AiView from "./ai-view";
 import AssistantView from "./assistant-view";
@@ -133,8 +132,7 @@ import AnalyticsView from "./analytics-view";
 import CsvImport from "./csv-import";
 import { useReplyAlerts } from "./reply-alerts";
 import { useKitResults } from "./kit-watch";
-import HomeToday from "./home-today";
-import HomeKit from "./home-kit";
+import HomeView from "./home-view";
 import AutopilotView from "./autopilot-view";
 import { dncBlocks, dncIndex, normalizeDnc, type DncRow } from "@/lib/dnc";
 import { PENDING, claim } from "../redeem/redeem";
@@ -1488,71 +1486,6 @@ export default function AppShell({ email, loading = false, preview = false, acco
 }
 
 // Home: what Kestrel is doing for you today, and what to do next.
-function HomeView({ account, leads, loaded, email, go, demo, onSpam, onLead }: { account: Account | null; leads: LeadRow[]; loaded: boolean; email: string; go: (id: string) => void; demo: boolean; onSpam: () => void; onLead: (id: string) => void }) {
-  // Get started ticks the extension steps off when this team has a connected extension (UX audit row 29).
-  const [ext, setExt] = useState<{ installed: boolean; connected: boolean }>({ installed: false, connected: false });
-  const [setup, setSetup] = useState({ business: false, offer: false, mailbox: false });
-  useEffect(() => {
-    if (demo || !account) return;
-    supabaseBrowser().from("extension_keys").select("id,last_used_at").limit(5).then(({ data }) => {
-      const keys = (data ?? []) as { last_used_at: string | null }[];
-      setExt({ installed: keys.length > 0, connected: keys.length > 0 });
-    });
-    // Setup wizard (Phase 2): business described (059), an offer saved, an email account that passed its tests.
-    const sb = supabaseBrowser();
-    Promise.all([sb.from("team_about").select("about").maybeSingle(), sb.from("offer_profiles").select("id").limit(1), sb.from("mailboxes").select("status,imap_ok").limit(20)])
-      .then(([a, o, m]) => setSetup({
-        business: aboutReady(a.data ? cleanAbout(a.data) : null), offer: (o.data ?? []).length > 0,
-        mailbox: ((m.data ?? []) as { status: string; imap_ok: boolean | null }[]).some((x) => x.status === "ok" && x.imap_ok === true)
-      }));
-  }, [demo, account]);
-  const fromExtension = leads.some((l) => ["maps", "search", "youtube", "osm", "jobs", "companies", "podcasts", "page", "sites", "site"].includes(l.source ?? ""));
-  const steps: { done: boolean; label: string; help: string; action?: [string, () => void]; soon?: boolean }[] = [
-    { done: demo || setup.business, label: "Describe your business", help: "What you do, your website, sender details, proof and tone, on the Your business page. Kestrel's AI reads it for everything.", action: ["Open", () => go("about")] },
-    { done: demo || setup.offer, label: "Save your offer", help: "What you sell and who buys it. The AI judges every lead against it and writes for it.", action: ["Add offer", () => go("about")] },
-    { done: demo || setup.mailbox, label: "Add an email account", help: "The inbox Kestrel sends from and reads replies in. Add it, then click Send test to me.", action: ["Add", () => go("mailboxes")] },
-    { done: ext.installed || fromExtension, label: "Install the Kestrel extension", help: "The extension collects leads in your own browser from Google Maps, Search, YouTube, OpenStreetMap and more. Download it, unzip, and load it in Brave or Chrome (about one minute).", action: ["Download", () => go("get")] },
-    { done: ext.connected, label: "Connect the extension to this App", help: "Your leads then arrive here by themselves, and your team shares one search progress.", action: ["Connect", () => go("get")] },
-    { done: leads.length > 0, label: "Run your first search", help: "Open the extension on Google Maps or Search and collect your first leads, or import leads or examples to try the App.", action: ["Find leads", () => go("import")] },
-    { done: Boolean(account?.chosen_plan) || (account?.plan ?? "trial") !== "trial", label: "Choose a plan", help: `Your ${TRIAL_DAYS}-day trial includes everything. Pick the plan you want to keep.`, action: ["See plans", () => go("plan")] },
-    { done: (account?.members?.length ?? 0) > 1, label: "Invite your team", help: "Send your team's join link. Everyone works on the same leads.", action: ["Invite", () => go("team")] },
-  ];
-  const done = steps.filter((s) => s.done).length;
-  const next = steps.find((s) => !s.done && !s.soon);   // the one step to do now (main button)
-  return (
-    <div className={`app-page home${" home-v2"}`}>
-      {/* Design v2: the kit's Dashboard #1 on top; Kestrel's own Home parts (notices, Get started) stay below it. */}
-      <HomeKit leads={leads} demo={demo} go={go} onLead={onLead} teamId={account?.team_id} />
-      <div className="home-top-actions">
-        <button type="button" className="btn go" onClick={() => { go("campaigns"); setTimeout(() => window.dispatchEvent(new CustomEvent("kestrel-new-campaign")), 0); }}><Line name="plus" /> New campaign</button>
-      </div>
-
-
-      {account && !demo && loaded && !leads.length && (account.members?.length ?? 1) <= 1 && account.role === "owner" ? (
-        <p className="plan-msg home-new">This is a new workspace, <b>{account.team_name}</b>, for {email}. Meant to join your team&apos;s workspace instead? Sign out and sign in with the email your team uses, or ask your team owner for the join link.</p>
-      ) : null}
-      <HomeToday demo={demo} go={go} onSpam={onSpam} compact teamId={account?.team_id} />
-      <div className="home-grid">
-        {done < steps.length ? <section className="home-card">
-          <div className="home-card-head"><b>Set up Kestrel</b><span className="sub-dark">{done} of {steps.length} done</span></div>
-          {next ? <p className="setup-next">Next: <b>{next.label}</b></p> : null}
-          <div className="bar"><i style={{ width: `${(100 * done) / steps.length}%` }} /></div>
-          <ol className="steps-list">
-            {steps.map((s) => (
-              <li key={s.label} className={s.done ? "done" : ""}>
-                <span className="dot">{s.done ? <Line name="check" /> : null}</span>
-                <span className="t">{s.label} <Tip text={s.help} /></span>
-                {s.soon ? <span className="soon">Next update</span> : !s.done && s.action ? <button type="button" className={`btn small ${s === next ? "go" : "glass"}`} onClick={s.action[1]}>{s.action[0]}</button> : null}
-              </li>
-            ))}
-          </ol>
-        </section> : null}
-
-      </div>
-    </div>
-  );
-}
-
 // The extension's IDs: the store copy (when listed) and the Developer-mode copy. The App asks each in turn.
 const EXTENSION_IDS = [EXTENSION.storeId, EXTENSION.devId].filter(Boolean);
 type ExtReply = { ok: boolean; version?: string; connected?: boolean; team?: string; email?: string; error?: string };
