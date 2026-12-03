@@ -258,7 +258,7 @@ async function main() {
 
       const adminOwnerNav = await adminPage.locator("nav button:has-text('Owner')").count();
       const adminOwnerHeading = await adminPage.locator("h1:has-text('Owner')").count();
-      const adminTilesCount = await adminPage.locator(".owner-tiles .owner-tile").count();
+      const adminTilesCount = await adminPage.locator(".ow-stats .ow-stat").count();
       const hasRealMetrics = adminTilesCount > 0;
 
       record(
@@ -274,13 +274,13 @@ async function main() {
       await adminPage.waitForTimeout(600);
 
       const tabTextColor = await adminPage.evaluate(() => {
-        const firstTab = document.querySelector(".owner-tabs button:not(.on)");
+        const firstTab = document.querySelector(".ow-nav .ow-navi:not(.on)");
         if (!firstTab) return null;
         return window.getComputedStyle(firstTab).color;
       });
 
       const activeTabBg = await adminPage.evaluate(() => {
-        const activeTab = document.querySelector(".owner-tabs button.on");
+        const activeTab = document.querySelector(".ow-nav .ow-navi.on");
         if (!activeTab) return null;
         return window.getComputedStyle(activeTab).backgroundColor;
       });

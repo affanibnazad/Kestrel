@@ -263,8 +263,8 @@ async function runTests() {
     const ownerDataCheck = await page.evaluate(() => {
       const text = document.body.innerText;
       const hasDeadDbError = text.includes("database 010") || text.includes("database 023");
-      const hasTiles = !!document.querySelector(".owner-tiles");
-      const tabs = Array.from(document.querySelectorAll(".owner-tabs button")).map((b) => b.innerText.trim());
+      const hasTiles = !!document.querySelector(".ow-stats");
+      const tabs = Array.from(document.querySelectorAll(".ow-nav .ow-navi")).map((b) => b.innerText.trim());
       const hasRulesTab = tabs.some((t) => t.includes("Rules & Context"));
       return { hasDeadDbError, hasTiles, tabs, hasRulesTab };
     });
