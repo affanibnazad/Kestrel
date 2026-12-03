@@ -1,0 +1,37 @@
+# Kestrel release process, step 3 (Affan, 4 Dec): every pull request and every push to main runs the same checks
+# Claude runs by hand: route types + type check, lint, UI design rules, unit tests. No secrets, no database, no deploy.
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Route types
+        run: npx next typegen
+      - name: Type check
+        run: npx tsc --noEmit -p .
+      - name: Lint
+        run: npx eslint .
+      - name: UI design rules
+        run: npm run check:ui
+      - name: Unit tests
+        run: npm run test:unit
