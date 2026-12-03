@@ -218,16 +218,15 @@
   color: var(--lb-sub);
 }
 
-/* Nodes (n8n-style agent cards) */
+/* Nodes: square tiles, icon in the middle, name under the tile (plan section 4) */
 .node {
   --c: var(--lb-lbl);
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 12px 0 11px;
-  width: 184px;
-  height: 62px;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
   box-sizing: border-box;
   border-radius: 14px;
   background: var(--lb-tile);
@@ -244,14 +243,14 @@
 }
 
 .nodeSm {
-  width: 164px;
-  height: 50px;
+  width: 52px;
+  height: 52px;
   border-radius: 12px;
 }
 
 .nodeSub {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: var(--ds-radius-pill);
   justify-content: center;
@@ -285,21 +284,20 @@
   background: color-mix(in srgb, var(--c) 15%, transparent);
 }
 
-.nodeSm .ico {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-}
-
-.nodeSub .ico {
+/* Inside a tile the icon has no box of its own: the tile is the box. */
+.node .ico {
   background: transparent;
   width: auto;
   height: auto;
 }
 
 .tx {
-  min-width: 0;
-  flex: 1;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 136px;
+  text-align: center;
   line-height: 1.25;
 }
 
@@ -319,15 +317,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.nodeSub .tx {
-  position: absolute;
-  top: 54px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 160px;
-  text-align: center;
 }
 
 .nodeSm .tx b {
@@ -453,9 +442,9 @@
 
 .progressBar {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 5px;
+  left: 10px;
+  right: 10px;
+  bottom: 6px;
   height: 3px;
   border-radius: 3px;
   overflow: hidden;

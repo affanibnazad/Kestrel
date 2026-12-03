@@ -57,6 +57,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import {
   E,
   H,
+  LABEL,
   N,
   W,
   Z,
@@ -208,7 +209,7 @@ function AgentNode({ data }: NodeProps<Node<AgentNodeData>>) {
       ) : null}
 
       <span className={styles.ico}>
-        <NodeIcon name={def.ic} size={size === "sm" ? 15 : 18} />
+        <NodeIcon name={def.ic} size={size === "sm" ? 20 : 24} />
       </span>
       <span className={styles.tx}>
         <b>{def.n}</b>
@@ -301,7 +302,7 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
   const didFitRef = useRef(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  const layoutKey = `kestrel_lead_brain_layout_${teamId || "anon"}_${userId || "anon"}`;
+  const layoutKey = `kestrel_lead_brain_layout_v2_${teamId || "anon"}_${userId || "anon"}`;
 
   useEffect(() => {
     try {
@@ -335,10 +336,11 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
         const p = positions[n.id];
         if (!p) continue;
         const size = nodeSize(n);
-        x0 = Math.min(x0, p.x);
+        const over = (LABEL.w - W[size]) / 2;
+        x0 = Math.min(x0, p.x - over);
         y0 = Math.min(y0, p.y - 40);
-        x1 = Math.max(x1, p.x + W[size]);
-        y1 = Math.max(y1, p.y + H[size] + (size === "sub" ? 30 : 0));
+        x1 = Math.max(x1, p.x + W[size] + over);
+        y1 = Math.max(y1, p.y + H[size] + LABEL.h);
       }
       const r = el.getBoundingClientRect();
       const aw = r.width - FIT_SIDE * 2;
@@ -758,6 +760,14 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
     // Only when the height changes, not after every drag.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wrapHeight]);
+  // Owner view adds the AI tiles under the row; fit again so none hide behind the Ask bar.
+  useEffect(() => {
+    if (!didFitRef.current) return;
+    const id = requestAnimationFrame(() => fitCanvas(200));
+    return () => cancelAnimationFrame(id);
+    // Only when the view switches, not after every drag.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownerView]);
 
   async function handleApprove(leadId: string) {
     setApprovingId(leadId);
