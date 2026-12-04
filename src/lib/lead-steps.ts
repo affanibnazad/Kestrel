@@ -6,10 +6,11 @@ import { readSite } from "./site-read";
 import { trustedFirstName } from "./email-check";
 import {
   EMPTY_SENDER, FIT_SCHEMA, PROVIDERS, QC_SCHEMA, RESEARCH_SCHEMA, VERDICT_COLUMN, cleanFit, cleanQc, cleanResearch, qcPayload, qcSystem, researchSystem, type Draft, type Qc, cleanFollowUps, cleanParts, emailMissing, hasObservations, emailPayload, emailSystem, fitSystem, leadPayload,
-  makeDraft, offerReady, profileHash, readJson, sequenceSchema, type LeadData, type Offer, type Provider, type Sender
+  makeDraft, offerReady, profileHash, readJson, sequenceSchema, type CandidateMatch, type LeadData, type Offer, type Provider, type Sender
 } from "./ai";
 import type { About, VoiceNotes } from "./about";
 import { pickAngle } from "./angles";
+import { prefilterServices, skippedAsMatches } from "./service-filter";
 import { hostOf, hunterPick, hunterUrl, mergeContacts, setEmails, type Contact } from "./hunter";
 import { applyRules, cleanRules, type ScoreLead } from "./scoring";
 import { apolloFind, findymailFind } from "./finders";
@@ -97,8 +98,17 @@ export async function aiOne(p: AiPlan, l: LeadIn, dnc: DncIndex, fix: string[] =
     const chosenAngle = p.task === "emails"
       ? pickAngle(data, p.offer, p.about ?? null, (data as Record<string, unknown>).buying_trigger as string | null)
       : null;
+    // Score (Service Matching step 3): services whose disqualifier names this lead's business type are skipped before
+    // the AI. Every service skipped = a clear "no" from Kestrel's own check, with no AI call and no cost.
+    const pre = p.task === "score" && p.activeServices?.length ? prefilterServices(p.activeServices, data) : null;
+    if (pre && pre.skipped.length && !pre.keep.length) {
+      const first = pre.skipped[0];
+      const ruled = { verdict: "no", fit: 0, reason: `Not a fit: matches your disqualifier "${first.disqualified_by}".`.slice(0, 240) };
+      return aiAnswer({ ...p, by: "kestrel-rules" }, l, ruled, 0);
+    }
     const sys = p.task === "emails" && chosenAngle
       ? emailSystem(p.offer, p.sender, p.seq?.steps, p.voiceNotes, chosenAngle)
+      : pre && pre.skipped.length ? fitSystem(p.offer, p.sender.about ?? "", pre.keep)
       : p.system;
     const user = p.task === "research"
       ? `<website host="${site!.host}">\n${site!.text.replace(/<\/?website/gi, "")}\n</website>`
@@ -230,8 +240,10 @@ export function aiAnswer(p: AiPlan, l: LeadIn, raw: unknown, cost: number | null
     let matchedId: string | undefined = undefined;
     let matchedName: string | undefined = undefined;
     let matchedTrigger: string | undefined = undefined;
+    const pre = prefilterServices(p.activeServices, data as LeadData);
+    const skippedIds = new Set(pre.skipped.map((x) => x.service.id));
     if (f.verdict !== "no" && f.matched_service_id && p.activeServices && p.activeServices.length > 0) {
-      const activeMatch = p.activeServices.find((s) => s.id === f.matched_service_id && s.active !== false);
+      const activeMatch = p.activeServices.find((s) => s.id === f.matched_service_id && s.active !== false && !skippedIds.has(s.id));
       if (activeMatch) {
         matchedId = activeMatch.id;
         matchedName = activeMatch.name;
@@ -241,8 +253,24 @@ export function aiAnswer(p: AiPlan, l: LeadIn, raw: unknown, cost: number | null
       }
     }
 
+    // Ranked matches: only real active services the AI was shown, named from the service itself (never the AI's text),
+    // plus the services Kestrel's own check skipped. Highest fit first.
+    const shown = (p.activeServices ?? []).filter((s) => s.id && s.active !== false && !skippedIds.has(s.id));
+    const seen = new Set<string>();
+    const ranked: CandidateMatch[] = [];
+    for (const c of f.candidate_matches ?? []) {
+      const svc = shown.find((s) => s.id === c.service_id);
+      if (!svc || seen.has(c.service_id)) continue;
+      seen.add(c.service_id);
+      ranked.push({ ...c, service_name: svc.name });
+    }
+    ranked.push(...skippedAsMatches(pre.skipped, String((data as LeadData).category ?? "")));
+    ranked.sort((a, b) => b.fit - a.fit);
+    delete f.candidate_matches;
+
     const cleanF = {
       ...f,
+      ...(ranked.length ? { candidate_matches: ranked.slice(0, 20) } : {}),
       ...(matchedId ? { matched_service_id: matchedId, matched_service_name: matchedName } : {}),
       ...(matchedTrigger ? { buying_trigger: matchedTrigger } : {}),
     };
