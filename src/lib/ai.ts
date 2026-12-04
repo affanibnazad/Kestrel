@@ -75,7 +75,8 @@ export type Draft = {
   firstName: string; subject: string; icebreaker: string; question: string; body: string; by: string; at: number; flags: string[];
   // Mail phase 2 (optional, so older drafts and the extension's drafts still work): the AI's follow-up texts and every step filled in.
   followUps?: string[]; steps?: { day: number; subject: string; body: string; variant?: string }[]; sequence?: string; variant?: string;
-  qc?: Qc
+  qc?: Qc;
+  service?: { id: string; name: string };   // Service Matching step 4: the service this email was written for
 };   // Phase 4C: what the QC bot found
 // The QC bot's check of one written email (Phase 4C, 19 Nov 2026). "hold": QC could not get it right in the fix rounds, so
 // campaigns leave it out until a person approves it ("approved") or it is rewritten. "unchecked": no time or no AI left.
@@ -460,12 +461,23 @@ export const QC_SCHEMA = {
   required: ["pass", "issues"],
   additionalProperties: false,
 };
-export function qcSystem(o: Offer, voiceNotes?: VoiceNotes) {
+// The service's own value words (Service Matching step 4). Risk reversal is left out: guarantee words are banned in cold email.
+function serviceValueLines(o: Offer, label: (x: string) => string) {
+  return [
+    ["What the client gets", o.deliverables],
+    ["Problems it solves", o.problems_solved],
+    ["Result clients want", o.dream_outcome],
+    ["Time to first result", o.time_to_result],
+  ].map(([k, v]) => (String(v || "").trim() ? `${label(k as string)}: ${String(v).trim()}\n` : "")).join("");
+}
+export function qcSystem(o: Offer, voiceNotes?: VoiceNotes, proof?: { title: string; result: string }[]) {
+  const value = serviceValueLines(o, (k) => `The seller's ${k.toLowerCase()}`);
+  const proofs = (proof ?? []).filter((p) => p.title || p.result);
   return `You are the Ethics & Quality QC checker for cold emails. Check one email (and its follow-ups) written for one lead, before anyone sends it.
 
 The seller offers: ${o.offer || "(not set)"}. Ideal customer: ${o.customer || "(not set)"}.
 The seller's own one line on what they do: ${o.one_line || "(not set)"}${o.first_step ? `\nThe seller's first step offer: ${o.first_step}` : ""}
-Anything said in the seller's offer, one line or first step above is the seller's own claim and is allowed, even when reworded with the same meaning.
+${value}${proofs.length ? `Verified proof points (the seller's real results; an email may mention one, as written):\n${proofs.map((p) => `- ${p.title}${p.result ? `: ${p.result}` : ""}`).join("\n")}\n` : "Verified proof points: none.\n"}Anything said in the seller's offer, one line, first step${value ? ", the seller's lines above" : ""} or a verified proof point is the seller's own claim and is allowed, even when reworded with the same meaning.
 ${voiceNotes
       ? `Sender Voice Profile:
 - Greeting style: ${voiceNotes.greeting || "Hi {name},"}
@@ -832,7 +844,8 @@ function emailRules(o: Offer, s: Sender, voiceNotes?: VoiceNotes, chosenAngle?: 
   return `You write the personal parts of a short cold email. The goal is only a reply and a conversation.
 
 About the sender
-${line("Offer", o.offer)}${line("Ideal customer", o.customer)}${line("Business", s.business)}${line("One line on what we do", o.one_line)}${s.about ? `${s.about}\n` : ""}${chosenAngle ? `Chosen Angle: ${chosenAngle.angle} (${chosenAngle.why})\n` : ""
+${line("Offer", o.offer)}${line("Ideal customer", o.customer)}${line("Business", s.business)}${line("One line on what we do", o.one_line)}${serviceValueLines(o, (k) => k)}${s.about ? `${s.about}\n` : ""}${chosenAngle ? `Chosen Angle: ${chosenAngle.angle} (${chosenAngle.why})\n` : ""
+    }${chosenAngle?.proof ? `Proof to mention (once, exactly as written, no link): ${chosenAngle.proof.title}${chosenAngle.proof.result ? `: ${chosenAngle.proof.result}` : ""}\n` : ""
     }${voiceNotes
       ? `Sender Voice Profile (MANDATORY):
 - Greeting style: ${voiceNotes.greeting || "Hi {name},"}
@@ -855,7 +868,7 @@ Rules (Strict Stage D Writing Quality):
 - icebreaker: one sentence, 14 to 19 words, quoting ONE specific verified observation quote from the lead's website research. The sentence MUST quote the exact words from evidence.observations (e.g. I saw your site says "<exact quote>"...). Every "I saw / I noticed" line must come directly from one of those quotes. If there are no observations, write a plain, true sentence using only the lead's name, category or location, with no "I saw / I noticed". Never invent, assume, or hallucinate facts (e.g. do not claim they are hiring or migrating unless a verified observation quote explicitly proves it).
 - chosen angle: Frame the message around the chosen angle (${chosenAngle ? chosenAngle.angle : "evidence"}):
   * timing: tie the opener directly to the verified buying trigger event.
-  * social proof: naturally mention the exact verified proof point.
+  * social proof: naturally mention the "Proof to mention" above, exactly as written (never change its numbers).
   * reciprocity: ${o.first_step ? `introduce the low-risk first step offer, exactly as the sender wrote it: ${o.first_step}.` : "no first step is set, so do not offer one."}
   * evidence: lead directly with the verified website observation.
 - question: one clear, neutral question, 12 to 18 words, that asks whether the sender's kind of work (${o.offer || "the offer above"}) is on this lead's plans, for example "is <the work the offer does> something you are planning this year?". It may name the lead or the quoted observation.

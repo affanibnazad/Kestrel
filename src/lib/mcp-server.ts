@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { aiPlan, type AiPlan } from "./lead-steps";
-import type { Offer } from "./ai";
+import { activeServicesFrom, type Offer } from "./ai";
 import { mcpAllowed } from "./plans";
 import { aboutForAi, cleanAbout } from "./about";
 
@@ -26,9 +26,10 @@ export async function agentPlan(sb: SupabaseClient, team: string, task: "score" 
     sb.from("offer_profiles").select("*").eq("id", offerId).eq("team_id", team).maybeSingle(),
     sb.from("team_ai").select("*").eq("team_id", team).maybeSingle(),
     sb.from("team_about").select("*").eq("team_id", team).maybeSingle(),   // database 059
-    task === "score" ? sb.from("offer_profiles").select("*").eq("team_id", team).order("name") : Promise.resolve({ data: [] }),
+    sb.from("offer_profiles").select("*").eq("team_id", team).order("name"),   // score: every active service; emails: each lead's matched one
   ]);
-  const settings = ai ? { ...ai, about: aboutForAi(aboutRow ? cleanAbout(aboutRow) : null) } : null;
+  const about = aboutRow ? cleanAbout(aboutRow) : null;
+  const settings = ai ? { ...ai, about: aboutForAi(about) } : null;
   if (!offer) return { error: "Offer not found. Use list_offers for the ids." };
   let seq: { steps: unknown; id: string } | "default" | null = null;
   if (task === "emails") {
@@ -39,8 +40,8 @@ export async function agentPlan(sb: SupabaseClient, team: string, task: "score" 
       seq = { steps: row.steps, id: row.id as string };
     } else seq = "default";
   }
-  const activeServices = ((allActiveOffers ?? []) as (Offer & { active?: boolean })[]).filter((o) => o.active !== false);
+  const activeServices = activeServicesFrom((allActiveOffers ?? []) as (Offer & { active?: boolean })[]);
   // Model and key are not used here: the person's own plan does the thinking.
-  const p = aiPlan(task, offer as Offer, { ...(settings ?? {}), provider: "anthropic", model: "" }, "agent", seq, activeServices);
+  const p = aiPlan(task, offer as Offer, { ...(settings ?? {}), provider: "anthropic", model: "" }, "agent", seq, activeServices, undefined, about);   // about: the linked proof for each email's angle
   return "error" in p ? p : { ...p, by: "kestrel-mcp" };
 }

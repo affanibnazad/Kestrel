@@ -162,8 +162,8 @@ export async function executeClaimedJob(
     ? { steps: ctx.sequence, ...(job.sequence_id ? { id: job.sequence_id } : {}) }
     : job.payload?.sequence === "default" ? ("default" as const) : null;
 
-  // Score against every active service, the same as /api/ai does for a few leads at once.
-  const activeServices = task === "score" ? activeServicesFrom(ctx.active_services) : [];
+  // Score against every active service, and write each email for the lead's matched service, the same as /api/ai.
+  const activeServices = task === "score" || task === "emails" ? activeServicesFrom(ctx.active_services) : [];
   const rawPlan = aiPlan(task, ctx.offer, settings, key, seq, activeServices, cleanAb?.voice_notes, cleanAb);
   if ("error" in rawPlan) return { status: "skipped", error: rawPlan.error };
 
@@ -182,7 +182,7 @@ export async function executeClaimedJob(
     ...(secret ? { serverSecret: secret, serverTeamAi } : {}),
     ...(providerFn ? { providerFn } : {}),
   };
-  const qcRaw = task === "emails" ? aiPlan("qc", ctx.offer, settings, key, null, [], cleanAb?.voice_notes, cleanAb) : null;
+  const qcRaw = task === "emails" ? aiPlan("qc", ctx.offer, settings, key, null, activeServices, cleanAb?.voice_notes, cleanAb) : null;
   const qcPlan = qcRaw && !("error" in qcRaw)
     ? {
         ...qcRaw,

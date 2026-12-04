@@ -6,7 +6,7 @@
 // - reciprocity (only if first_step offer is set)
 // - evidence (default: open with a verified observation)
 
-import type { About } from "./about";
+import type { About, Proof } from "./about";
 import type { LeadData, Offer } from "./ai";
 
 export type AnglePrinciple = "timing" | "social_proof" | "reciprocity" | "evidence";
@@ -16,6 +16,9 @@ export type ChosenAngle = {
   principles: AnglePrinciple[];
   reasons: string[];
   why: string;
+  // Service Matching step 4: the linked proof the email should mention, exactly as the team wrote it (only when
+  // social proof is chosen). Never a link: cold emails carry no links.
+  proof?: Pick<Proof, "id" | "title" | "result">;
 };
 
 export function pickAngle(
@@ -46,8 +49,9 @@ export function pickAngle(
   const linkedProof = (about?.proof || []).filter(
     (p) => proofIds.includes(p.id) && (p.title || p.result)
   );
-  if (linkedProof.length > 0) {
-    const p = linkedProof[0];
+  const firstProof = linkedProof[0];
+  if (firstProof) {
+    const p = firstProof;
     principles.push("social_proof");
     reasons.push(`Social proof: verified case study ("${(p.title || p.result).slice(0, 80)}")`);
   }
@@ -114,5 +118,8 @@ export function pickAngle(
     principles: selected,
     reasons: selectedReasons,
     why: selectedReasons.join("; "),
+    ...(selected.includes("social_proof") && firstProof
+      ? { proof: { id: firstProof.id, title: firstProof.title, result: firstProof.result } }
+      : {}),
   };
 }

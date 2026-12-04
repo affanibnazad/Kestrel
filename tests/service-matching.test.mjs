@@ -196,3 +196,80 @@ describe("scoring with ranked services", () => {
     assert.equal(saved[0].matched_service_id, null);
   });
 });
+
+// Step 4: emails are written (and checked) for each lead's matched service, with its value words and linked proof.
+import { serviceForLead, planForLead } from "@/lib/lead-steps";
+import { pickAngle } from "@/lib/angles";
+import { emailSystem, qcSystem } from "@/lib/ai";
+
+describe("writing for the lead's matched service", () => {
+  const sender = { sender_name: "Affan", business: "Norven", address: "London, UK", signature: "Best" };
+  const book = { ...EMPTY_OFFER, id: S1, name: "Bookkeeping", offer: "Monthly bookkeeping", customer: "Clinics", one_line: "We keep your books.", active: true };
+  const pay = { ...EMPTY_OFFER, id: S2, name: "Payroll", offer: "Payroll for clinics", customer: "Clinics", one_line: "We run your payroll.", active: true,
+    deliverables: "Monthly payslips", problems_solved: "Late pay runs", dream_outcome: "Staff paid on time", time_to_result: "First run in 2 weeks", risk_reversal: "Money-back guarantee", proof_ids: ["p1"] };
+  const plan = (task, services) => ({ task, offer: book, sender, activeServices: services, voiceNotes: undefined, about: null, seq: null, system: "batch", hash: "h" });
+  const lead = (id, extra = {}) => ({ id: "l", email: "a@b.c", data: { ai: id ? { matched_service_id: id } : {}, ...extra } });
+
+  it("uses the matched active service, else the chosen offer", () => {
+    assert.equal(serviceForLead(plan("emails", [book, pay]), lead(S2)).id, S2);
+    assert.equal(serviceForLead(plan("emails", [book, pay]), lead(null)).id, S1);
+    assert.equal(serviceForLead(plan("emails", [book, { ...pay, active: false }]), lead(S2)).id, S1);
+    assert.equal(serviceForLead(plan("emails", [book]), lead(S2)).id, S1);
+    // A matched service without a one line cannot be written for: the chosen offer is used.
+    assert.equal(serviceForLead(plan("emails", [book, { ...pay, one_line: "" }]), lead(S2)).id, S1);
+  });
+
+  it("rebuilds the writer and QC prompts for the matched service; scoring is untouched", () => {
+    const w = planForLead(plan("emails", [book, pay]), lead(S2));
+    assert.equal(w.offer.id, S2);
+    assert.match(w.system, /Payroll for clinics/);
+    assert.match(w.system, /What the client gets: Monthly payslips/);
+    assert.match(w.system, /Time to first result: First run in 2 weeks/);
+    assert.doesNotMatch(w.system, /Money-back guarantee/);
+    const q = planForLead(plan("qc", [book, pay]), lead(S2));
+    assert.match(q.system, /Payroll for clinics/);
+    assert.match(q.system, /The seller's problems it solves: Late pay runs/);
+    const s = plan("score", [book, pay]);
+    assert.equal(planForLead(s, lead(S2)), s);
+    // Same plan back when nothing changes (so a second call is free).
+    assert.equal(planForLead(w, lead(S2)), w);
+  });
+
+  it("the chosen proof goes into the email prompt; QC knows every verified proof point", () => {
+    const about = { proof: [{ id: "p1", title: "Harbour Dental", result: "Payroll in 2 days", link: "https://x.example" }, { id: "p2", title: "Other", result: "", link: "" }] };
+    const angle = pickAngle({}, pay, about, null);
+    assert.ok(angle.principles.includes("social_proof"));
+    assert.deepEqual(angle.proof, { id: "p1", title: "Harbour Dental", result: "Payroll in 2 days" });
+    const sys = emailSystem(pay, sender, undefined, undefined, angle);
+    assert.match(sys, /Proof to mention \(once, exactly as written, no link\): Harbour Dental: Payroll in 2 days/);
+    assert.doesNotMatch(sys, /x\.example/);
+    assert.equal(pickAngle({}, book, about, null).proof, undefined);
+    const qc = qcSystem(pay, undefined, about.proof);
+    assert.match(qc, /- Harbour Dental: Payroll in 2 days/);
+    assert.match(qcSystem(book), /Verified proof points: none/);
+  });
+
+  it("the worker writes and checks the email for the matched service and records it on the draft", async () => {
+    const saved = []; const systems = [];
+    const ctx = scoreCtx({
+      offer: book, active_services: [book, pay],
+      lead: { ...scoreCtx().lead, outreach_approved: true, data: { ...scoreCtx().lead.data, outreach_approved: true, ai: { verdict: "good", matched_service_id: S2 } } },
+    });
+    const job = { ...scoreJob, id: "j-write", kind: "write" };
+    await executeClaimedJob(workerSb(ctx, saved), job, Date.now() + 20_000, "srv-sec", async (req) => {
+      systems.push(String(req.system));
+      if (/QC checker/.test(String(req.system))) return { text: JSON.stringify({ pass: true, issues: [] }), usage: { input_tokens: 5, output_tokens: 5 } };
+      return { text: JSON.stringify({ first_name: "", subject: "payroll at harbour clinic",
+        icebreaker: "I saw your site says \"We are hiring a payroll officer\" which caught my eye today.",
+        one_line: "Our small team runs payroll for clinics each month so staff get paid without the usual stress.",
+        question: "Honestly, is outside help with payroll something you are planning for this year at Harbour Clinic?" }), usage: { input_tokens: 5, output_tokens: 5 } };
+    });
+    assert.ok(systems.length >= 2, "writer and QC ran");
+    assert.match(systems[0], /Payroll for clinics/);
+    assert.doesNotMatch(systems[0], /Monthly bookkeeping/);
+    assert.ok(systems.some((x) => /QC checker/.test(x) && /Payroll for clinics/.test(x)), "QC checked against the matched service");
+    const outreach = saved[0]?.data?.outreach;
+    assert.ok(outreach, "the draft was saved");
+    assert.deepEqual(outreach.service, { id: S2, name: "Payroll" });
+  });
+});
