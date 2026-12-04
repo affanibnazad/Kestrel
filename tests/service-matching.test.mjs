@@ -121,3 +121,78 @@ describe("background scoring uses every active service", () => {
     assert.doesNotMatch(prompts[0] ?? "", /Active Services Catalog/);
   });
 });
+
+// Step 3: ranked matches per service, and Kestrel's own check before the AI.
+import { prefilterServices } from "@/lib/service-filter";
+import { cleanFit } from "@/lib/ai";
+
+describe("prefilterServices (code check before the AI)", () => {
+  const s = (id, bad) => ({ ...EMPTY_OFFER, id, name: id, bad });
+  it("skips a service whose short disqualifier names the lead's business type", () => {
+    const r = prefilterServices([s("a", "agency, Has an in-house team"), s("b", "")], { category: "Digital Marketing Agency" });
+    assert.deepEqual(r.skipped.map((x) => [x.service.id, x.disqualified_by]), [["a", "agency"]]);
+    assert.deepEqual(r.keep.map((x) => x.id), ["b"]);
+  });
+  it("never skips on a sentence-like disqualifier (that needs evidence)", () => {
+    const r = prefilterServices([s("a", "Has an in-house video team"), s("b", "No website"), s("c", "Already uses an agency")], { category: "Video agency" });
+    assert.equal(r.skipped.length, 0);
+  });
+  it("matches whole words only, case-insensitive", () => {
+    assert.equal(prefilterServices([s("a", "art")], { category: "Smart Clinic" }).skipped.length, 0);
+    assert.equal(prefilterServices([s("a", "Law firm")], { category: "law firm" }).skipped.length, 1);
+  });
+  it("no category = nothing skipped", () => {
+    assert.equal(prefilterServices([s("a", "agency")], {}).skipped.length, 0);
+  });
+});
+
+describe("cleanFit candidate_matches", () => {
+  it("keeps valid entries, clamps fit, drops broken ones", () => {
+    const f = cleanFit({ verdict: "maybe", fit: 40, reason: "r", candidate_matches: [
+      { service_id: "a", fit: 140, why: "  Hiring   now ", disqualified_by: "" },
+      { service_id: "", fit: 10, why: "x", disqualified_by: "" },
+      { service_id: "b", fit: "n/a", why: "x", disqualified_by: "" },
+      "junk",
+    ] });
+    assert.deepEqual(f.candidate_matches, [{ service_id: "a", fit: 100, why: "Hiring now", disqualified_by: "", by: "ai" }]);
+  });
+});
+
+describe("scoring with ranked services", () => {
+  const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const svcA = { ...EMPTY_OFFER, id: A, name: "Agency retainer", offer: "Retainer", bad: "agency", active: true };
+  const svcB = { ...EMPTY_OFFER, id: B, name: "Payroll", offer: "Payroll", active: true };
+  const lead = (category) => ({ ...scoreCtx().lead, data: { ...scoreCtx().lead.data, category } });
+
+  it("every service skipped by the check = a clear no, with no AI call", async () => {
+    const saved = []; let calls = 0;
+    const ctx = scoreCtx({ lead: lead("Creative agency"), active_services: [svcA] });
+    const out = await executeClaimedJob(workerSb(ctx, saved), scoreJob, Date.now() + 5_000, "srv-sec", async () => { calls++; throw new Error("AI must not be called"); });
+    assert.equal(calls, 0);
+    assert.notEqual(out.status, "retry");
+    const p = JSON.stringify(saved[0]);
+    assert.match(p, /"verdict":"no"|"verdict":"bad"|"no"/);
+    assert.match(p, /"by":"rules"/);
+    assert.match(p, /kestrel-rules/);
+  });
+
+  it("a skipped service is hidden from the AI; ranked list uses real names and drops unknown ids", async () => {
+    const saved = []; const prompts = [];
+    const ctx = scoreCtx({ lead: lead("Creative agency"), active_services: [svcA, svcB] });
+    await executeClaimedJob(workerSb(ctx, saved), scoreJob, Date.now() + 5_000, "srv-sec", async (req) => {
+      prompts.push(String(req.system));
+      return { text: JSON.stringify({ verdict: "good", fit: 75, reason: "Hiring payroll.", matched_service_id: A, buying_trigger: "",
+        candidate_matches: [
+          { service_id: B, fit: 75, why: "Hiring a payroll officer.", disqualified_by: "" },
+          { service_id: "made-up-id", fit: 90, why: "x", disqualified_by: "" },
+        ] }), usage: { input_tokens: 5, output_tokens: 5 } };
+    });
+    assert.doesNotMatch(prompts[0], new RegExp(A));
+    assert.match(prompts[0], new RegExp(B));
+    const ai = saved[0].data.ai;
+    assert.deepEqual(ai.candidate_matches.map((c) => [c.service_id, c.service_name, c.fit, c.by]), [[B, "Payroll", 75, "ai"], [A, "Agency retainer", 0, "rules"]]);
+    // The AI tried to match the skipped service: Kestrel does not accept it.
+    assert.equal(ai.matched_service_id, undefined);
+    assert.equal(saved[0].matched_service_id, null);
+  });
+});
