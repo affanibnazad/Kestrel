@@ -175,7 +175,8 @@ export async function POST(request: Request) {
     sb.from("offer_profiles").select("*").eq("id", body.offerId).maybeSingle(),
     sb.from("team_ai").select("*").maybeSingle(),
     sb.from("team_about").select("*").maybeSingle(),   // database 059; before it is run this is empty
-    task === "score" ? sb.from("offer_profiles").select("*").order("name") : Promise.resolve({ data: [] }),
+    // Score matches every active service; writing uses each lead's matched one (Service Matching steps 1 and 4).
+    task === "score" || task === "emails" ? sb.from("offer_profiles").select("*").order("name") : Promise.resolve({ data: [] }),
   ]);
   const cleanAb = aboutRow ? cleanAbout(aboutRow) : null;
   const settings = ai ? { ...ai, about: aboutForAi(cleanAb) } : null;

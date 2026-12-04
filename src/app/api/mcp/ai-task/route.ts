@@ -3,7 +3,7 @@ import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { teamDnc } from "@/lib/dnc-server";
 import { dncBlocks } from "@/lib/dnc";
 import { emailPayload, hasObservations, leadPayload, type LeadData } from "@/lib/ai";
-import { NEEDS_RESEARCH } from "@/lib/lead-steps";
+import { NEEDS_RESEARCH, planForLead } from "@/lib/lead-steps";
 import { agentPlan, canWork, mcpGate } from "@/lib/mcp-server";
 
 // Kestrel MCP: the instructions and lead details for scoring or writing, so the person's own Claude Code or Codex plan can do
@@ -34,10 +34,15 @@ export async function POST(request: Request) {
     if (task === "emails" && !l.email) { skipped.push({ id: l.id, why: "no email" }); continue; }
     if (task === "emails" && !hasObservations(d)) { skipped.push({ id: l.id, why: NEEDS_RESEARCH }); continue; }
     if (task === "emails" && dncBlocks({ email: l.email, emails: (d as { emails?: string[] }).emails, website: (d as { website?: string }).website }, dnc)) { skipped.push({ id: l.id, why: "do not contact" }); continue; }
-    out.push({ lead_id: l.id, name: l.name, details: task === "score" ? leadPayload(d) : emailPayload({ ...d, email: l.email ?? (d as { email?: string }).email }) });
+    // Service Matching step 4: a lead matched to another active service is written for that service, with its own instructions.
+    const own = task === "emails" ? planForLead(plan, { id: l.id, email: l.email, data: d }) : plan;
+    out.push({
+      lead_id: l.id, name: l.name, details: task === "score" ? leadPayload(d) : emailPayload({ ...d, email: l.email ?? (d as { email?: string }).email }),
+      ...(own !== plan ? { service: own.offer.name, instructions: own.system } : {}),
+    });
   }
   return NextResponse.json({
-    how: `For each lead, follow the instructions with that lead's details and produce one JSON answer that matches answer_schema exactly. Then call save_ai_results with task "${task}", the same offer_id${task === "emails" ? " and sequence" : ""}, and results: [{ lead_id, answer }].`,
+    how: `For each lead, follow the instructions with that lead's details and produce one JSON answer that matches answer_schema exactly.${task === "emails" ? " A lead with its own instructions is written for its matched service: follow its instructions instead of the shared ones." : ""} Then call save_ai_results with task "${task}", the same offer_id${task === "emails" ? " and sequence" : ""}, and results: [{ lead_id, answer }].`,
     instructions: plan.system, answer_schema: plan.schema, leads: out, skipped,
   });
 }

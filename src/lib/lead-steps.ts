@@ -64,19 +64,40 @@ export function aiPlan(task: "score" | "emails" | "research" | "qc", offer: Offe
   return {
     task, provider, key, model: pick.model, effort: key && provider === "anthropic" ? pick.effort : undefined, offer, sender: s, hash: profileHash(offer),
     by: key ? undefined : "kestrel",
-    system: task === "score" ? fitSystem(offer, s.about ?? "", activeServices) : task === "research" ? researchSystem() : task === "qc" ? qcSystem(offer, voiceNotes) : emailSystem(offer, s, seq?.steps, voiceNotes),
+    system: task === "score" ? fitSystem(offer, s.about ?? "", activeServices) : task === "research" ? researchSystem() : task === "qc" ? qcSystem(offer, voiceNotes, about?.proof) : emailSystem(offer, s, seq?.steps, voiceNotes),
     schema: task === "score" ? FIT_SCHEMA : task === "research" ? RESEARCH_SCHEMA : task === "qc" ? QC_SCHEMA : sequenceSchema(followUps), followUps, seq, activeServices,
     voiceNotes, about
   };
 }
 
 export type LeadIn = { id: string; email: string | null; data: LeadData | null; outreach_approved?: boolean };
+
+// Service Matching step 4: the service an email is written for. The lead's matched service (saved by scoring in
+// data.ai.matched_service_id) when it is still one of the team's active services and has what an email needs;
+// otherwise the offer the person chose for the batch.
+export function serviceForLead(p: AiPlan, l: LeadIn): Offer {
+  const id = (l.data as LeadData | null)?.ai?.matched_service_id;
+  if (!id || !p.activeServices?.length) return p.offer;
+  const s = p.activeServices.find((x) => x.id === id && x.active !== false);
+  return s && !emailMissing(s, p.sender).length ? s : p.offer;
+}
+// The plan for one lead: writing and QC use the lead's matched service (its offer, one line, value words and proof).
+export function planForLead(p: AiPlan, l: LeadIn): AiPlan {
+  if (p.task !== "emails" && p.task !== "qc") return p;
+  const o = serviceForLead(p, l);
+  if (o === p.offer) return p;
+  return {
+    ...p, offer: o, hash: profileHash(o),
+    system: p.task === "qc" ? qcSystem(o, p.voiceNotes, p.about?.proof) : emailSystem(o, p.sender, p.seq?.steps, p.voiceNotes),
+  };
+}
 export type AiResult =
   | { ok: true; patch: Record<string, unknown>; result: Record<string, unknown>; cost: number | null; warning?: string; writerModel?: string }
   | { ok: false; why: string; cost: number | null; fatal?: string; stop?: boolean; missingFollowUps?: string[]; retryIssue?: string };
 
 // One lead: asks the AI and returns the database change to save (or why it was skipped). A key or quota problem is "fatal".
-export async function aiOne(p: AiPlan, l: LeadIn, dnc: DncIndex, fix: string[] = [], allowPartial = false): Promise<AiResult> {
+export async function aiOne(plan: AiPlan, l: LeadIn, dnc: DncIndex, fix: string[] = [], allowPartial = false): Promise<AiResult> {
+  const p = planForLead(plan, l);
   const data = l.data ?? {};
   if (p.task === "emails" && !l.email) return { ok: false, why: "no email", cost: 0 };
   if (p.task === "emails" && !hasObservations(data)) return { ok: false, why: NEEDS_RESEARCH, cost: 0 };
@@ -220,7 +241,8 @@ export function aiLeadError(res: {
 // An AI answer (already parsed JSON) → the database change, with every check of the App's own AI: a readable fit, a full
 // email and follow-ups, no [FIELD] left, no price or payment words. Used for the team's AI and for Kestrel MCP (the person's
 // own Claude Code or Codex plan). Do-not-contact is checked by the caller before (aiOne, /api/mcp/ai-save).
-export function aiAnswer(p: AiPlan, l: LeadIn, raw: unknown, cost: number | null = 0, host = "", siteText = "", allowPartialFollowUps = false): AiResult {
+export function aiAnswer(plan: AiPlan, l: LeadIn, raw: unknown, cost: number | null = 0, host = "", siteText = "", allowPartialFollowUps = false): AiResult {
+  const p = planForLead(plan, l);
   const data = l.data ?? {};
   const answer = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
   const by = p.by ?? p.provider;
@@ -323,7 +345,11 @@ export function aiAnswer(p: AiPlan, l: LeadIn, raw: unknown, cost: number | null
       ...((data as LeadData).research?.contacts ?? []).map((c) => ({ name: c.name, position: c.role })),
     ],
   });
-  let outreach = { ...makeDraft(parts, p.offer, p.sender, p.provider, p.seq, fu, l.id, p.voiceNotes), ...(p.by ? { by: p.by } : {}) };
+  let outreach = {
+    ...makeDraft(parts, p.offer, p.sender, p.provider, p.seq, fu, l.id, p.voiceNotes), ...(p.by ? { by: p.by } : {}),
+    // Which service the email was written for (Service Matching step 4), so the Opportunity report can show it.
+    ...(p.offer.id ? { service: { id: p.offer.id, name: p.offer.name } } : {}),
+  };
   let partialNote: string | undefined;
   if (missingFollowUps.length && allowPartialFollowUps) {
     const nums = missingFollowUps.map((f) => f.replace("follow_up_", "")).join(", ");
@@ -433,8 +459,11 @@ export async function qcOne(p: AiPlan, data: LeadData, draft: Draft): Promise<{ 
   }
 }
 // Write, check, and fix up to `rounds` times (Stage D: default 2 fix rounds, then hold).
-export async function writeChecked(w: AiPlan, qc: AiPlan | null, l: LeadIn, dnc: DncIndex, rounds = 2, more: () => boolean = () => true):
+export async function writeChecked(writer: AiPlan, qcBatch: AiPlan | null, l: LeadIn, dnc: DncIndex, rounds = 2, more: () => boolean = () => true):
   Promise<AiResult & { events?: QcEvent[] }> {
+  // Writer and QC both use this lead's matched service, so QC checks the email against what it was written for.
+  const w = planForLead(writer, l);
+  const qc = qcBatch ? planForLead(qcBatch, l) : null;
   let r = await aiOne(w, l, dnc);
   let cost = r.cost, round = 0, fixed: string[] = [];
   const add = (c: number | null) => { cost = cost === null || c === null ? null : cost + c; };
