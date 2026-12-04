@@ -10,6 +10,7 @@ import { BizAvatar, Socials, siteOfEmail } from "./biz";
 import { scoreEmail } from "@/lib/spamguard";
 import { emailIssue, isChain, junkText, phoneIssue } from "@/lib/email-check";
 import { IssueList, ScoreBadge } from "./spam-check";
+import OpportunityCard, { type OppData } from "./opportunity-card";
 
 // The lead panel: everything the extension collected about one business, like the extension's Workspace drawer.
 // Change the AI verdict, keep or remove the lead, and copy its email draft.
@@ -321,141 +322,8 @@ export default function LeadPanel({ lead, editable, demo, onClose, onChange, blo
           {lead.reason ? <p className="dr-reason">{lead.reason}</p> : null}
           {/* Opportunity Report Card (Stage C) */}
           {f.research || f.ai?.matched_service_name || lead.matched_service_id || f.ai?.buying_trigger || lead.buying_trigger ? (
-            <div className="dr-opp-card" style={{ border: "1px solid var(--k-border, rgba(120,120,128,0.18))", borderRadius: "14px", padding: "12px", background: "var(--fill, rgba(120, 120, 128, .04))", margin: "10px 0 6px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", flexWrap: "wrap", gap: "6px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <b style={{ fontSize: "13.5px" }}>Opportunity Report</b>
-                  <span style={{ fontSize: "11px", padding: "1px 7px", borderRadius: 9999, background: "rgba(14, 165, 164, 0.12)", color: "#0EA5A4", fontWeight: 600 }}>
-                    Stage C
-                  </span>
-                </div>
-                {(lead.outreach_approved || f.outreach_approved) ? (
-                  <span style={{ fontSize: "11.5px", padding: "2px 8px", borderRadius: 9999, background: "rgba(22, 163, 74, 0.12)", color: "#16A34A", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                    Approved for outreach ✓
-                  </span>
-                ) : (
-                  <span style={{ fontSize: "11.5px", padding: "2px 8px", borderRadius: 9999, background: "rgba(217, 119, 6, 0.12)", color: "#D97706", fontWeight: 600 }}>
-                    Approval required
-                  </span>
-                )}
-              </div>
-
-              {/* Matched Service, Buying Trigger, and Fit */}
-              <div style={{ display: "grid", gap: "6px", background: "var(--k-surface, rgba(120, 120, 128, .06))", padding: "8px 10px", borderRadius: "10px", marginBottom: "8px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                  <span style={{ fontSize: "12px", color: "var(--label2, #8A8A8A)" }}>Service Fit:</span>
-                  <b style={{ fontSize: "13px", color: (f.ai?.matched_service_name || lead.matched_service_id) ? "#8B5CF6" : "inherit" }}>
-                    {f.ai?.matched_service_name || (lead.matched_service_id ? "Active Service" : "None")}
-                  </b>
-                  {lead.verdict ? (
-                    <span className={`seg-pill ${lead.verdict.toLowerCase()}`} style={{ fontSize: "11px", padding: "1px 8px", borderRadius: 9999, fontWeight: 600 }}>
-                      {lead.verdict} ({lead.score ?? f.ai?.fit ?? "—"})
-                    </span>
-                  ) : null}
-                </div>
-                {(f.ai?.buying_trigger || lead.buying_trigger) ? (
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                    <span style={{ fontSize: "12px", color: "var(--label2, #8A8A8A)" }}>Buying Trigger:</span>
-                    <span style={{ fontSize: "12px", fontWeight: 600, color: "#0EA5A4", background: "rgba(14, 165, 164, 0.1)", padding: "1px 8px", borderRadius: 9999 }}>
-                      ⚡ {f.ai?.buying_trigger || lead.buying_trigger}
-                    </span>
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Observations with verbatim quotes */}
-              {f.research?.observations && f.research.observations.length > 0 ? (
-                <div style={{ marginBottom: "8px" }}>
-                  <p style={{ margin: "0 0 5px", fontSize: "11.5px", fontWeight: 600, color: "var(--label2, #8A8A8A)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                    Verified Observations ({f.research.observations.length})
-                  </p>
-                  <div style={{ display: "grid", gap: "5px" }}>
-                    {f.research.observations.map((obs, i) => (
-                      <div key={i} style={{ border: "1px solid var(--k-border, rgba(120,120,128,0.15))", borderRadius: "8px", padding: "6px 8px", background: "var(--k-surface, #fff)" }}>
-                        <div style={{ fontSize: "12.5px", fontWeight: 500, marginBottom: "3px" }}>• {obs.fact}</div>
-                        <blockquote style={{ margin: 0, padding: "3px 6px", borderLeft: "2px solid #0EA5A4", background: "rgba(14, 165, 164, 0.05)", fontSize: "11.5px", fontStyle: "italic", color: "var(--label2, #666)" }}>
-                          &ldquo;{obs.quote}&rdquo;
-                        </blockquote>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : f.research?.problem ? (
-                <div style={{ marginBottom: "8px" }}>
-                  <p style={{ margin: "0 0 4px", fontSize: "11.5px", fontWeight: 600, color: "var(--label2, #8A8A8A)", textTransform: "uppercase" }}>
-                    Website Research
-                  </p>
-                  <div style={{ fontSize: "12.5px", lineHeight: "1.4" }}>
-                    <div><b>Problem:</b> {f.research.problem}</div>
-                    <div style={{ marginTop: "2px" }}><b>How you help:</b> {f.research.how}</div>
-                    {f.research.detail ? <div style={{ marginTop: "2px" }}><b>Detail:</b> {f.research.detail}</div> : null}
-                  </div>
-                </div>
-              ) : null}
-
-              {/* Hypotheses */}
-              {f.research?.hypotheses && f.research.hypotheses.length > 0 ? (
-                <div style={{ marginBottom: "8px" }}>
-                  <p style={{ margin: "0 0 4px", fontSize: "11.5px", fontWeight: 600, color: "var(--label2, #8A8A8A)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                    Hypotheses
-                  </p>
-                  <ul style={{ margin: 0, paddingLeft: "16px", fontSize: "12px", display: "grid", gap: "3px" }}>
-                    {f.research.hypotheses.map((h, i) => (
-                      <li key={i} style={{ lineHeight: "1.35" }}>
-                        <span style={{ fontSize: "10.5px", fontWeight: 600, color: "#8B5CF6", marginRight: "3px" }}>[Guess]</span>
-                        {h.replace(/^Guess:\s*/i, "")}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              {/* Unknowns */}
-              {f.research?.unknowns && f.research.unknowns.length > 0 ? (
-                <div style={{ marginBottom: "8px" }}>
-                  <p style={{ margin: "0 0 4px", fontSize: "11.5px", fontWeight: 600, color: "var(--label2, #8A8A8A)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                    Unknowns
-                  </p>
-                  <ul style={{ margin: 0, paddingLeft: "16px", fontSize: "11.5px", color: "var(--label2, #8A8A8A)", display: "grid", gap: "2px" }}>
-                    {f.research.unknowns.map((u, i) => (
-                      <li key={i}>{u}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              {/* Human Approval Action */}
-              {editable ? (
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "10px", paddingTop: "8px", borderTop: "1px solid var(--k-border, rgba(120,120,128,0.15))" }}>
-                  {!(lead.outreach_approved || f.outreach_approved) ? (
-                    <button
-                      type="button"
-                      className="btn go small"
-                      style={{ borderRadius: 9999 }}
-                      disabled={approving}
-                      onClick={toggleApproveOutreach}
-                    >
-                      {approving ? "Approving…" : "Approve for Outreach"}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn glass small"
-                      style={{ borderRadius: 9999, color: "var(--label2, #8A8A8A)" }}
-                      disabled={approving}
-                      onClick={toggleApproveOutreach}
-                    >
-                      {approving ? "Revoking…" : "Revoke approval"}
-                    </button>
-                  )}
-                  {editable ? (
-                    <button type="button" className="link-btn" disabled={reading === "busy"} onClick={research}>
-                      {reading === "busy" ? "Reading website…" : "Re-read website"}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
+            <OpportunityCard lead={lead} f={f as OppData} editable={editable} demo={demo} approving={approving} onToggleApprove={toggleApproveOutreach}
+              reading={reading} onResearch={research} setF={(next) => setFull(next as Full)} onChange={onChange} />
           ) : editable && (lead.website || (f as { website?: string }).website) ? (
             <p className="dr-research-go">
               <button type="button" className="btn small glass" style={{ borderRadius: 9999 }} disabled={reading === "busy"} onClick={research}>

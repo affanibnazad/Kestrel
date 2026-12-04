@@ -275,6 +275,15 @@ export function aiAnswer(plan: AiPlan, l: LeadIn, raw: unknown, cost: number | n
       }
     }
 
+    // Service Matching step 5: a service or trigger the person set by hand is kept when the lead is scored again
+    // (while that service is still active and the verdict is not "no").
+    const before = (data as LeadData).ai as (LeadData["ai"] & { matched_by?: string; trigger_by?: string }) | undefined;
+    const handService = before?.matched_by === "hand" ? (p.activeServices ?? []).find((s) => s.id && s.id === before.matched_service_id && s.active !== false) : undefined;
+    const handPicked = before?.matched_by === "hand" && f.verdict !== "no";
+    if (handPicked) { matchedId = handService?.id; matchedName = handService?.name; }
+    const handTrigger = before?.trigger_by === "hand" && f.verdict !== "no" && before.buying_trigger ? before.buying_trigger : undefined;
+    if (handTrigger) matchedTrigger = handTrigger;
+
     // Ranked matches: only real active services the AI was shown, named from the service itself (never the AI's text),
     // plus the services Kestrel's own check skipped. Highest fit first.
     const shown = (p.activeServices ?? []).filter((s) => s.id && s.active !== false && !skippedIds.has(s.id));
@@ -295,8 +304,10 @@ export function aiAnswer(plan: AiPlan, l: LeadIn, raw: unknown, cost: number | n
       ...(ranked.length ? { candidate_matches: ranked.slice(0, 20) } : {}),
       ...(matchedId ? { matched_service_id: matchedId, matched_service_name: matchedName } : {}),
       ...(matchedTrigger ? { buying_trigger: matchedTrigger } : {}),
+      ...(handPicked ? { matched_by: "hand" } : {}),
+      ...(handTrigger ? { trigger_by: "hand" } : {}),
     };
-    if (!matchedId || cleanF.verdict === "no") {
+    if (cleanF.verdict === "no" || (!matchedId && !handTrigger)) {
       delete cleanF.matched_service_id;
       delete cleanF.matched_service_name;
       delete cleanF.buying_trigger;

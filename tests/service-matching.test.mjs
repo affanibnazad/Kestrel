@@ -273,3 +273,39 @@ describe("writing for the lead's matched service", () => {
     assert.deepEqual(outreach.service, { id: S2, name: "Payroll" });
   });
 });
+
+// Step 5: what the person sets by hand on the Opportunity report survives a new score.
+import { aiAnswer } from "@/lib/lead-steps";
+
+describe("hand-set service and trigger", () => {
+  const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const svcs = [{ ...EMPTY_OFFER, id: A, name: "Audit", offer: "Audit", active: true }, { ...EMPTY_OFFER, id: B, name: "Build", offer: "Build", active: true }];
+  const p = { task: "score", provider: "groq", offer: svcs[0], sender: {}, hash: "h", activeServices: svcs };
+  const ans = (extra = {}) => ({ verdict: "good", fit: 80, reason: "r", matched_service_id: A, buying_trigger: "", ...extra });
+  const lead = (ai) => ({ id: "l1", email: null, data: { ai } });
+
+  it("keeps the service picked by hand, not the AI's pick", () => {
+    const r = aiAnswer(p, lead({ matched_service_id: B, matched_by: "hand" }), ans());
+    assert.equal(r.patch.data.ai.matched_service_id, B);
+    assert.equal(r.patch.data.ai.matched_service_name, "Build");
+    assert.equal(r.patch.data.ai.matched_by, "hand");
+    assert.equal(r.patch.matched_service_id, B);
+  });
+  it("a hand pick of a service that was turned off is dropped", () => {
+    const r = aiAnswer({ ...p, activeServices: [svcs[0]] }, lead({ matched_service_id: B, matched_by: "hand" }), ans());
+    assert.equal(r.patch.data.ai.matched_service_id, undefined);
+  });
+  it("keeps a hand-written trigger; a 'no' verdict clears both", () => {
+    const r = aiAnswer(p, lead({ buying_trigger: "Opening a second clinic", trigger_by: "hand" }), ans());
+    assert.equal(r.patch.data.ai.buying_trigger, "Opening a second clinic");
+    assert.equal(r.patch.buying_trigger, "Opening a second clinic");
+    const no = aiAnswer(p, lead({ matched_service_id: B, matched_by: "hand", buying_trigger: "x", trigger_by: "hand" }), ans({ verdict: "no", fit: 10 }));
+    assert.equal(no.patch.data.ai.matched_service_id, undefined);
+    assert.equal(no.patch.data.ai.buying_trigger, undefined);
+  });
+  it("without a hand pick the AI's valid match is used as before", () => {
+    const r = aiAnswer(p, lead({}), ans());
+    assert.equal(r.patch.data.ai.matched_service_id, A);
+    assert.equal(r.patch.data.ai.matched_by, undefined);
+  });
+});

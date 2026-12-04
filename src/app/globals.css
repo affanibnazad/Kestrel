@@ -29303,3 +29303,78 @@ html:root body .ow-code-in { width: 180px; }
   html:root body .ow-days { width: 100%; }
   html:root body .ow-code-in { width: 100%; }
 }
+
+/* ---------- Opportunity Report card (lead panel, Service Matching step 5) ----------
+   Same look as the inline styles it replaces; flat 1px borders, pill chips and buttons, theme variables only. */
+.dr-opp-card {
+  border: 1px solid var(--k-border, rgba(120, 120, 128, 0.18));
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--fill, rgba(120, 120, 128, .04));
+  margin: 10px 0 6px;
+  box-shadow: none;
+}
+.dr-opp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+.dr-opp-title { display: flex; align-items: center; gap: 6px; }
+.dr-opp-title b { font-size: 13.5px; }
+.dr-opp-chip { font-size: 11.5px; padding: 2px 8px; border-radius: 9999px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.dr-opp-title .dr-opp-chip { font-size: 11px; padding: 1px 7px; }
+.dr-opp-chip.research { background: rgba(14, 165, 164, 0.12); color: #0EA5A4; }
+.dr-opp-chip.success { background: rgba(22, 163, 74, 0.12); color: #16A34A; }
+.dr-opp-chip.warning { background: rgba(217, 119, 6, 0.12); color: #D97706; }
+.dr-opp-summary { display: grid; gap: 6px; background: var(--k-surface, rgba(120, 120, 128, .06)); padding: 8px 10px; border-radius: 10px; margin-bottom: 8px; }
+.dr-opp-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.dr-opp-label { font-size: 12px; color: var(--label2, #8A8A8A); }
+.dr-opp-service { font-size: 13px; }
+.dr-opp-service.on { color: #8B5CF6; }
+.dr-opp-fit { font-size: 11px; padding: 1px 8px; border-radius: 9999px; font-weight: 600; }
+.dr-opp-by { font-size: 11px; color: var(--label2, #8A8A8A); }
+.dr-opp-trigger { font-size: 12px; font-weight: 600; color: #0EA5A4; background: rgba(14, 165, 164, 0.1); padding: 1px 8px; border-radius: 9999px; }
+.dr-opp-sec { margin-bottom: 8px; }
+.dr-opp-h { margin: 0 0 5px; font-size: 11.5px; font-weight: 600; color: var(--label2, #8A8A8A); text-transform: uppercase; letter-spacing: 0.5px; }
+.dr-opp-when { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.dr-opp-obs-list { display: grid; gap: 5px; }
+.dr-opp-obs { border: 1px solid var(--k-border, rgba(120, 120, 128, 0.15)); border-radius: 8px; padding: 6px 8px; background: var(--k-surface, #fff); }
+.dr-opp-fact { font-size: 12.5px; font-weight: 500; margin-bottom: 3px; }
+.dr-opp-obs blockquote { margin: 0; padding: 3px 6px; border-left: 2px solid #0EA5A4; background: rgba(14, 165, 164, 0.05); font-size: 11.5px; font-style: italic; color: var(--label2, #666); }
+.dr-opp-src { display: inline-block; margin-top: 3px; font-size: 11px; color: var(--accent, #3B82F6); text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-opp-src:hover { text-decoration: underline; }
+.dr-opp-old { font-size: 12.5px; line-height: 1.4; display: grid; gap: 2px; }
+.dr-opp-guesses { margin: 0; padding-left: 16px; font-size: 12px; display: grid; gap: 3px; }
+.dr-opp-guesses li { line-height: 1.35; }
+.dr-opp-guess { font-size: 10.5px; font-weight: 600; color: #8B5CF6; margin-right: 3px; }
+.dr-opp-unknowns { margin: 0; padding-left: 16px; font-size: 11.5px; color: var(--label2, #8A8A8A); display: grid; gap: 2px; }
+.dr-opp-next { margin: 0; padding-left: 16px; font-size: 12px; display: grid; gap: 3px; line-height: 1.35; }
+.dr-opp-next b { font-weight: 600; }
+.dr-opp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--k-border, rgba(120, 120, 128, 0.15)); }
+.dr-opp-actions .btn { border-radius: 9999px !important; }
+.dr-opp-revoke { color: var(--label2, #8A8A8A); }
+.dr-opp-select {
+  height: 30px;
+  max-width: 170px;
+  padding: 0 28px 0 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--k-border, rgba(120, 120, 128, 0.18));
+  background: var(--k-surface, #fff);
+  color: var(--label, inherit);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.dr-opp-select:focus-visible { border-color: var(--accent, #3B82F6); }
+/* The arrow is drawn on the wrapper, so the site-wide dark select rule (which resets a select's background) keeps it. */
+.dr-opp-pick { position: relative; display: inline-flex; }
+.dr-opp-pick::after {
+  content: "";
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat center;
+}
