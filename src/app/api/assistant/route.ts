@@ -7,7 +7,7 @@ import type { StreamSink } from "@/lib/ai-router/providers";
 import { ARTICLES } from "@/lib/help";
 import { ACTION_KINDS, ASSISTANT_PAGES, KEEP_GOING_Q, LEAD_STAGES, fillStepDefaults, looksLikeInlineColdEmail, sortBestLeads, type AssistantTurn, type ProposedAction } from "@/lib/assistant";
 import { CHAT_SYSTEM, CHAT_TOOLS } from "@/lib/assistant-prompt";
-import { MEMO_MAX, READ_ONLY_TOOL, buildMemo, memoForModel, memoLine } from "@/lib/assistant-memo";
+import { MEMO_MAX, READ_ONLY_TOOL, buildMemo, memoForModel, memoLine, memoTools } from "@/lib/assistant-memo";
 import { logRun } from "@/lib/ai-router/run";
 import { aboutForAi, cleanAbout } from "@/lib/about";import { STAGES, leadStage, readResult, type ConvStage, type MailState } from "@/lib/pipeline";
 import { aboutReady } from "@/lib/about";
@@ -657,6 +657,9 @@ export async function POST(req: Request) {
   // The browser may add only plain-text questions. Every assistant turn must carry the signature the server gave it,
   // so nobody can feed made-up answers into the model. Older chats (Claude content blocks) are read as plain text.
   const history: ChatMsg[] = [];
+  // Data carried over from an earlier round counts like a lookup in this round: if it came from a tool that reads other
+  // people's text (lead websites, replies, names), this round is marked the same way (no memory / offer / email changes).
+  let memoOthers = false, memoOutside = false;
   for (const m of raw) {
     let role: "user" | "assistant", content: unknown;
     if (m?.role === "user" && typeof m.content === "string" && !m.sig) {
@@ -668,7 +671,13 @@ export async function POST(req: Request) {
     let text = typeof content === "string" ? content
       : Array.isArray(content) ? (content as { type?: string; text?: string }[]).filter((b) => b?.type === "text" && typeof b.text === "string").map((b) => b.text).join("\n\n") : "";
     if (role === "assistant" && typeof m.memo === "string" && m.memo.length <= MEMO_MAX + 200 && typeof m.memoSig === "string" && sig(user.id, { role: "memo", content: m.memo }) === m.memoSig)
+    {
+      for (const t of memoTools(m.memo)) {
+        if (t === "unknown" || READS_OTHERS.has(t)) memoOthers = true;
+        if (t === "unknown" || READS_OUTSIDE.has(t)) memoOutside = true;
+      }
       text += memoForModel(m.memo);
+    }
     if (!text.trim()) continue;                                   // old tool-result messages carry no text
     const last = history[history.length - 1];
     if (last && last.role === role) last.content += `\n\n${text}`; else history.push({ role, content: text });
@@ -740,7 +749,7 @@ export async function POST(req: Request) {
       ? `Not finished yet. What I did so far:\n${t.done.slice(0, 12).map((d) => `- ${d.replace(/\s+/g, " ").slice(0, 200)}`).join("\n")}${t.actions.length ? `\n- Prepared ${t.actions.length} change${t.actions.length === 1 ? "" : "s"} for you to confirm (below).` : ""}`
       : "";
     let more = false;
-    const turn = { activity: [] as string[], actions: [] as ProposedAction[], navigate: null as string | null, readOthers: nameOf.size > 0 || where === "lead-brain" || Boolean(cx.conversation_id), readOutside: nameOf.size > 0 || where === "lead-brain" || Boolean(cx.conversation_id), foundLeadIds: [] as string[],
+    const turn = { activity: [] as string[], actions: [] as ProposedAction[], navigate: null as string | null, readOthers: memoOthers || nameOf.size > 0 || where === "lead-brain" || Boolean(cx.conversation_id), readOutside: memoOutside || nameOf.size > 0 || where === "lead-brain" || Boolean(cx.conversation_id), foundLeadIds: [] as string[],
       done: [] as string[],   // each step and what it found, for "not done yet, keep going" (Phase 4)
       found: [] as string[] };   // each lookup's data (trimmed), sent back signed with the progress note
     const cache = new Map<string, string>();
