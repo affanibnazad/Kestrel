@@ -7,6 +7,7 @@ import type { StreamSink } from "@/lib/ai-router/providers";
 import { ARTICLES } from "@/lib/help";
 import { ACTION_KINDS, ASSISTANT_PAGES, KEEP_GOING_Q, LEAD_STAGES, fillStepDefaults, looksLikeInlineColdEmail, sortBestLeads, type AssistantTurn, type ProposedAction } from "@/lib/assistant";
 import { CHAT_SYSTEM, CHAT_TOOLS } from "@/lib/assistant-prompt";
+import { MEMO_MAX, READ_ONLY_TOOL, buildMemo, memoForModel, memoLine, memoTools } from "@/lib/assistant-memo";
 import { logRun } from "@/lib/ai-router/run";
 import { aboutForAi, cleanAbout } from "@/lib/about";import { STAGES, leadStage, readResult, type ConvStage, type MailState } from "@/lib/pipeline";
 import { aboutReady } from "@/lib/about";
@@ -27,7 +28,9 @@ const MAX_ROUNDS = 9;   // 19 Nov 2026: 6 was too few to read the business and o
 
 type Tool = { name: string; description: string; input_schema: Record<string, unknown> };
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
-type Signed = { role?: string; content?: unknown; sig?: string };
+type Signed = { role?: string; content?: unknown; sig?: string; memo?: unknown; memoSig?: string };
+// memo: what a "not finished yet" turn looked up (lib/assistant-memo), signed like the answer (role "memo"), so nobody
+// can feed made-up data in.
 
 // HMAC over each message the server returns, bound to the signed-in person; the key is derived from Kestrel's
 // server secret, which only the server has.
@@ -538,7 +541,7 @@ async function runTool(sb: Sb, name: string, input: Record<string, unknown>, tur
 const ANSWER_DEADLINE_MS = 45_000;
 // Phase 4: a long task runs over several turns. When time runs out, the answer is a progress note and the chat sends
 // KEEP_GOING_Q by itself (a few times at most); each round has its own time.
-const KEEP_GOING = `\n\n## Long tasks\nIf the person's last message is "${KEEP_GOING_Q}", carry on the task from your last progress note: do not repeat steps that are already done, use what they found, and finish with the full answer.`;
+const KEEP_GOING = `\n\n## Long tasks\nIf the person's last message is "${KEEP_GOING_Q}", carry on the task from your last progress note. The data you already looked up is in its <looked_up> part: use it and do not look it up again. Call a tool only for something that is not there, then finish with the full answer.`;
 // Only the newest part of the chat is sent to the model. Each turn re-sends this history (plus ~4,500 tokens of
 // instructions and tool descriptions), so a long chat made every reply slower and hit free-tier token limits
 // (Groq's tokens-per-minute), which then forced the slow Nest fallback.
@@ -654,6 +657,9 @@ export async function POST(req: Request) {
   // The browser may add only plain-text questions. Every assistant turn must carry the signature the server gave it,
   // so nobody can feed made-up answers into the model. Older chats (Claude content blocks) are read as plain text.
   const history: ChatMsg[] = [];
+  // Data carried over from an earlier round counts like a lookup in this round: if it came from a tool that reads other
+  // people's text (lead websites, replies, names), this round is marked the same way (no memory / offer / email changes).
+  let memoOthers = false, memoOutside = false;
   for (const m of raw) {
     let role: "user" | "assistant", content: unknown;
     if (m?.role === "user" && typeof m.content === "string" && !m.sig) {
@@ -662,8 +668,16 @@ export async function POST(req: Request) {
     } else if ((m?.role === "user" || m?.role === "assistant") && typeof m.sig === "string" && sig(user.id, { role: m.role, content: m.content }) === m.sig) {
       role = m.role; content = m.content;
     } else return NextResponse.json({ error: "This chat can't be continued. Start a new chat." }, { status: 400 });
-    const text = typeof content === "string" ? content
+    let text = typeof content === "string" ? content
       : Array.isArray(content) ? (content as { type?: string; text?: string }[]).filter((b) => b?.type === "text" && typeof b.text === "string").map((b) => b.text).join("\n\n") : "";
+    if (role === "assistant" && typeof m.memo === "string" && m.memo.length <= MEMO_MAX + 200 && typeof m.memoSig === "string" && sig(user.id, { role: "memo", content: m.memo }) === m.memoSig)
+    {
+      for (const t of memoTools(m.memo)) {
+        if (t === "unknown" || READS_OTHERS.has(t)) memoOthers = true;
+        if (t === "unknown" || READS_OUTSIDE.has(t)) memoOutside = true;
+      }
+      text += memoForModel(m.memo);
+    }
     if (!text.trim()) continue;                                   // old tool-result messages carry no text
     const last = history[history.length - 1];
     if (last && last.role === role) last.content += `\n\n${text}`; else history.push({ role, content: text });
@@ -735,8 +749,10 @@ export async function POST(req: Request) {
       ? `Not finished yet. What I did so far:\n${t.done.slice(0, 12).map((d) => `- ${d.replace(/\s+/g, " ").slice(0, 200)}`).join("\n")}${t.actions.length ? `\n- Prepared ${t.actions.length} change${t.actions.length === 1 ? "" : "s"} for you to confirm (below).` : ""}`
       : "";
     let more = false;
-    const turn = { activity: [] as string[], actions: [] as ProposedAction[], navigate: null as string | null, readOthers: nameOf.size > 0 || where === "lead-brain" || Boolean(cx.conversation_id), readOutside: nameOf.size > 0 || where === "lead-brain" || Boolean(cx.conversation_id), foundLeadIds: [] as string[],
-      done: [] as string[] };   // each step and what it found, for "not done yet, keep going" (Phase 4)
+    const turn = { activity: [] as string[], actions: [] as ProposedAction[], navigate: null as string | null, readOthers: memoOthers || nameOf.size > 0 || where === "lead-brain" || Boolean(cx.conversation_id), readOutside: memoOutside || nameOf.size > 0 || where === "lead-brain" || Boolean(cx.conversation_id), foundLeadIds: [] as string[],
+      done: [] as string[],   // each step and what it found, for "not done yet, keep going" (Phase 4)
+      found: [] as string[] };   // each lookup's data (trimmed), sent back signed with the progress note
+    const cache = new Map<string, string>();
     const record = turn.activity.push.bind(turn.activity);
     turn.activity.push = (...lines: string[]) => { for (const l of lines) if (!turn.activity.includes(l)) step(l); return record(...lines); };
     let text = "";
@@ -746,8 +762,16 @@ export async function POST(req: Request) {
         system: `${SYSTEM}${relevantHelp(history[history.length - 1].content)}${ai.included ? `\n\n## Your name\nYou are ${ai.label}, Kestrel's own assistant. If someone asks what you are, say you are ${ai.label}, built into Kestrel. Do not bring up other AI companies or model names yourself.` : ""}${whereNow}${KEEP_GOING}\n\n## This person\n${personal}`, history: recentHistory(history),
         tools: TOOLS.map((t): NeutralTool => ({ name: t.name, description: t.description, schema: t.input_schema })),
         runTool: async (name, input) => {
+          const key = READ_ONLY_TOOL.test(name) ? `${name}:${JSON.stringify(input ?? {})}` : "";
+          const again = key ? cache.get(key) : undefined;
+          if (again !== undefined) return again;   // the same lookup again: same answer, no new step
           const n = turn.activity.length;
           const out = await runTool(sb, name, input, turn);
+          if (key) {
+            cache.set(key, out);
+            const label = turn.activity[turn.activity.length - 1] ?? name.replace(/_/g, " ");
+            turn.found.push(memoLine(label, name, input, out));
+          }
           // Only a tool that showed a step reports what it found.
           if (turn.activity.length > n) {
             const detail = stepDetail(name, input, out);
@@ -791,7 +815,8 @@ export async function POST(req: Request) {
       }
     }
     const answer: ChatMsg = { role: "assistant", content: text || "Done." };
-    const result: AssistantTurn = { messages: [{ ...answer, sig: sig(user.id, answer) }], text: answer.content, activity: [...new Set(turn.activity)], actions: turn.actions,
+    const memo = more ? buildMemo(turn.found) : "";
+    const result: AssistantTurn = { messages: [{ ...answer, sig: sig(user.id, answer), ...(memo ? { memo, memoSig: sig(user.id, { role: "memo", content: memo }) } : {}) }], text: answer.content, activity: [...new Set(turn.activity)], actions: turn.actions,
       navigate: turn.navigate, usage: usage ? { used: usage.used, limit: usage.limit } : null, ai: ai.label, ...(more ? { more: true } : {}) };
     return result;
   };

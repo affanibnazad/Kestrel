@@ -38,6 +38,7 @@ type Msg = {
   turn?: Turn;       // what Kestrel did and said
   phase?: "thinking" | "answer";
   sig?: string;      // the live route's signature for this answer, so the chat can continue
+  memo?: string; memoSig?: string;   // what a "not finished yet" answer looked up (signed), sent back with "keep going"
   thoughts?: string[]; // the model's own thinking, when it shared it (live answers only)
   thoughtAt?: number[]; // how many steps had started when each piece of thinking began (for the order)
   startedAt?: number;  // when the question was sent (ms), for the live timer
@@ -743,7 +744,7 @@ export default function AiChat({ question, onAsked, place, threadId }: {
         if (m.role === "user" && m.text) return [{ role: "user", content: m.text }];
         // Only the live answers carry the server's signature, so only they can
         // be sent back.
-        if (m.role === "bot" && m.sig && m.turn?.answer) return [{ role: "assistant", content: m.turn.answer, sig: m.sig }];
+        if (m.role === "bot" && m.sig && m.turn?.answer) return [{ role: "assistant", content: m.turn.answer, sig: m.sig, ...(m.memo && m.memoSig ? { memo: m.memo, memoSig: m.memoSig } : {}) }];
         return [];
       }),
       { role: "user", content: q },
@@ -787,6 +788,8 @@ export default function AiChat({ question, onAsked, place, threadId }: {
           phase: "answer",
           live: false,
           sig: live.sig,
+          memo: live.memo,
+          memoSig: live.memoSig,
           actions: live.actions,
           thoughts: live.thoughts,
           thoughtAt: live.thoughtAt,

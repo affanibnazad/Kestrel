@@ -13,11 +13,12 @@ import type { Step } from "@/lib/ai-chat-script";
 
 // One message of the conversation, in the shape the route expects. The assistant
 // messages carry the signature the server gave, so the chat can continue.
-export type LiveMessage = { role: "user" | "assistant"; content: string; sig?: string };
+// memo / memoSig: what a "not finished yet" answer looked up, signed by the server, sent back with "keep going".
+export type LiveMessage = { role: "user" | "assistant"; content: string; sig?: string; memo?: string; memoSig?: string };
 
 export type LiveResult =
   // more: time ran out with work done; the text is a progress note and the chat may ask it to keep going.
-  | { kind: "live"; text: string; steps: Step[]; thoughts: string[]; thoughtAt: number[]; ai: string; usage: { used: number; limit: number } | null; sig?: string; actions?: ProposedAction[]; more?: boolean }
+  | { kind: "live"; text: string; steps: Step[]; thoughts: string[]; thoughtAt: number[]; ai: string; usage: { used: number; limit: number } | null; sig?: string; memo?: string; memoSig?: string; actions?: ProposedAction[]; more?: boolean }
   | { kind: "fallback" }
   // partial: the answer text that had already been written when it failed (shown above the error).
   | { kind: "error"; error: string; partial?: string; thoughts?: string[]; thoughtAt?: number[] };
@@ -182,7 +183,7 @@ export async function liveTurn(history: LiveMessage[], listener: LiveListener | 
   if (!text) return { kind: "error", error: "Kestrel AI could not answer just now. Try again." };
 
   const messages = answer && Array.isArray(answer.messages) ? answer.messages : [];
-  const last = messages[messages.length - 1] as { sig?: unknown } | undefined;
+  const last = messages[messages.length - 1] as { sig?: unknown; memo?: unknown; memoSig?: unknown } | undefined;
   const usage = answer && answer.usage && typeof answer.usage === "object" ? answer.usage as { used?: unknown; limit?: unknown } : null;
   const counted = usage && typeof usage.used === "number" && typeof usage.limit === "number"
     ? { used: usage.used, limit: usage.limit } : null;
@@ -197,6 +198,7 @@ export async function liveTurn(history: LiveMessage[], listener: LiveListener | 
     ai: answer && typeof answer.ai === "string" ? answer.ai : "Kestrel AI",
     usage: counted,
     sig: last && typeof last.sig === "string" ? last.sig : undefined,
+    ...(last && typeof last.memo === "string" && typeof last.memoSig === "string" ? { memo: last.memo, memoSig: last.memoSig } : {}),
     ...(actions?.length ? { actions } : {}),
     ...(answer?.more === true ? { more: true } : {}),
   };
