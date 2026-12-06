@@ -16,7 +16,8 @@ The Leads directory stores prospective agency leads, contact discovery, and scor
 
 | Element | Rule & Standard |
 |---|---|
-| **Filter Tabs** | Capsule toggle list: `All leads`, `New, to review`, `Good fit`, `Named contacts`, `Hiring now`, `Kept`, `Removed`. |
+| **Filter Tabs** | Capsule toggle list: `All leads`, `New, to review`, `Good fit`, `To approve`, `Named contacts`, `Hiring now`, `Kept`, `Removed`. |
+| **To approve queue** | Good-fit leads that are not removed and not approved yet (`needsApproval` in `src/lib/leads.ts`). The same rule gives the Lead Brain badge and its "You approve" step, so the counts match. "Review one by one" on this tab opens approve mode: `1` Approve for outreach, `2` Reject (marks the lead No). |
 | **Lead Listing Style** | Separated modern capsule cards (`border-radius: 9999px`) with clean 1px borders. Single-line contact summary. |
 | **Action Bar** | Capsule buttons for `Find emails`, `Score with AI`, `Write emails`, and `Export CSV`. |
 | **Lead Side Panel** | Slides in from the right. Displays company website, verified emails, personalized email drafts, QC status badge, and history log. |
