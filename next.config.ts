@@ -26,7 +26,8 @@ const CSP = [
 const PADDLE = "https://cdn.paddle.com https://buy.paddle.com https://sandbox-buy.paddle.com https://checkout-service.paddle.com https://sandbox-checkout-service.paddle.com";
 const PAY_CSP = CSP
   .replace("script-src 'self'", "script-src 'self' https://cdn.paddle.com")
-  .replace("style-src 'self'", "style-src 'self' https://cdn.paddle.com")
+  // In test mode Paddle.js loads its overlay stylesheet from sandbox-cdn (seen in the 7 Dec 2026 sandbox payment).
+  .replace("style-src 'self'", "style-src 'self' https://cdn.paddle.com https://sandbox-cdn.paddle.com")
   .replace(/connect-src 'self'/, `connect-src 'self' ${PADDLE}`)
   .replace("frame-src 'none'", "frame-src https://buy.paddle.com https://sandbox-buy.paddle.com");
 const SECURITY_HEADERS = [
