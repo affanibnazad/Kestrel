@@ -65,7 +65,9 @@ export default function LoginForm({ ready, linkError }: { ready: boolean; linkEr
     const { error } = await supabaseBrowser().auth.resetPasswordForEmail(to, { redirectTo: `${location.origin}/auth/callback?next=/reset-password` });
     if (!error) { setState("reset-sent"); return; }
     setState("error");
-    setMessage(/rate limit/i.test(error.message) ? "Too many emails were sent just now. Please wait a few minutes and try again." : error.message);
+    setMessage(/rate limit/i.test(error.message) ? "Too many emails were sent just now. Please wait a few minutes and try again."
+      : /invalid/i.test(error.message) ? "We could not send an email to that address. Check it, or sign in with the email link or Google."
+      : "Could not send the reset email just now. Please try again in a few minutes.");
   }
 
   async function sendLink(e: React.FormEvent) {
