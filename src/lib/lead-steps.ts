@@ -1,7 +1,7 @@
 import "server-only";
 import { dncBlocks, type DncIndex } from "./dnc";
 import { modelForTask } from "./ai-models";
-import { DEFAULT_STEPS, checkSequence, cleanSteps, emailStepsProblem, evidenceTokens, followUpCount, type Step } from "./sequence";
+import { DEFAULT_STEPS, checkSequence, cleanSteps, emailStepsProblem, evidenceTokens, followUpCount, usesEvidence, type Step } from "./sequence";
 import { readSite } from "./site-read";
 import { trustedFirstName } from "./email-check";
 import {
@@ -26,6 +26,7 @@ type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 const MONEY = /[$€£¥]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:usd|eur|gbp|dollars?|euros?|pounds?)\b/i;
 
 export const NEEDS_RESEARCH = "Research this lead first: there are no facts from its website to write from";
+export const NO_EVIDENCE = "Your sequence uses {{OBSERVATION}}, but this lead has no short, safe website fact for it. Use a sequence without it, or research the lead again";
 // ---------- AI: score or write
 export type AiPlan = {
   task: "score" | "emails" | "research" | "qc"; provider: Provider; key: string; model: string; effort?: "low" | "medium" | "high";
@@ -101,6 +102,11 @@ export async function aiOne(plan: AiPlan, l: LeadIn, dnc: DncIndex, fix: string[
   const data = l.data ?? {};
   if (p.task === "emails" && !l.email) return { ok: false, why: "no email", cost: 0 };
   if (p.task === "emails" && !hasObservations(data)) return { ok: false, why: NEEDS_RESEARCH, cost: 0 };
+  // Step 7: a sequence that shows {{OBSERVATION}} / {{EVIDENCE_QUOTE}} needs one short, safe verified fact. The AI
+  // cannot fill those fields, so without one it is skipped before any AI call (no cost, no useless rewrites).
+  if (p.task === "emails" && usesEvidence(p.seq?.steps) && !evidenceTokens((data as LeadData).research).evidence_quote) {
+    return { ok: false, why: NO_EVIDENCE, cost: 0 };
+  }
   // Stage C (Opportunity Intelligence): human must approve before lead can be used for outreach
   if (p.task === "emails") {
     const isApproved = (l as { outreach_approved?: boolean }).outreach_approved === true ||
@@ -133,7 +139,7 @@ export async function aiOne(plan: AiPlan, l: LeadIn, dnc: DncIndex, fix: string[
       : p.system;
     const user = p.task === "research"
       ? `<website host="${site!.host}">\n${site!.text.replace(/<\/?website/gi, "")}\n</website>`
-      : `<lead>${JSON.stringify(p.task === "score" ? leadPayload(data) : emailPayload({ ...data, email: l.email ?? (data as { email?: string }).email }))}</lead>`
+      : `<lead>${JSON.stringify(p.task === "score" ? leadPayload(data) : emailPayload({ ...data, email: l.email ?? (data as { email?: string }).email }, p.seq?.steps))}</lead>`
       // Phase 4C: the QC bot's notes on the last draft, for the rewrite.
       + (fix.length ? `\n<qc_notes>\nA checker found these problems in your last version. Write it again and fix every one:\n${fix.map((x) => `- ${x}`).join("\n")}\n</qc_notes>` : "");
     const routerTask: AiTaskName = p.task === "emails" ? "write" : p.task === "score" ? "score" : "research";
@@ -448,7 +454,7 @@ export async function qcOne(p: AiPlan, data: LeadData, draft: Draft): Promise<{ 
         serverTeamAi: p.serverTeamAi,
         providerFn: p.providerFn,
         onCodeChecksOnly: () => {
-          const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], p.voiceNotes, stepBodies, p.offer);
+          const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], p.voiceNotes, stepBodies, p.offer, evidenceTokens(data.research));
           return { ...(codeQc ?? { pass: true, issues: [] }), codeChecksOnly: true } as Record<string, unknown>;
         },
       });
@@ -461,7 +467,7 @@ export async function qcOne(p: AiPlan, data: LeadData, draft: Draft): Promise<{ 
       }
       const parsed = readJson(res.text);
       const codeChecksOnly = Boolean((parsed as { codeChecksOnly?: boolean } | null)?.codeChecksOnly);
-      const q = cleanQc(parsed, stepBodies[0], p.voiceNotes, stepBodies, p.offer);
+      const q = cleanQc(parsed, stepBodies[0], p.voiceNotes, stepBodies, p.offer, evidenceTokens(data.research));
       return q ? { ok: true, ...q, ...(codeChecksOnly ? { codeChecksOnly: true } : {}), cost: res.cost_usd } : { ok: false, cost: res.cost_usd };
     }
     return { ok: false, cost: 0, fatal: "Database connection not provided." };
@@ -509,7 +515,7 @@ export async function writeChecked(writer: AiPlan, qcBatch: AiPlan | null, l: Le
       const curDraft = draftOf(r);
       const emailSteps = (curDraft.steps || []).filter((s) => !("kind" in s) || (s as { kind?: string }).kind === "email").map((s) => s.body);
       const stepBodies = emailSteps.length ? emailSteps : [curDraft.body || ""];
-      const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], w.voiceNotes, stepBodies, w.offer);
+      const codeQc = cleanQc({ pass: true, issues: [] }, stepBodies[0], w.voiceNotes, stepBodies, w.offer, evidenceTokens(leadData.research));
       if (codeQc && !codeQc.pass) {
         pass = false;
         issues = codeQc.issues;

@@ -4,7 +4,7 @@
 // Mail phase 2: with a sequence, the same call also writes one personal text per follow-up (follow_up_1..3).
 import { AUTO, modelForTask } from "./ai-models";
 import { greetName, resolveGreetingTarget } from "./email-check";
-import { variantCount, variantFor, followUpCount, followUpPurposes, followUpSteps, renderAll, type EvidenceParts, type Step } from "./sequence";
+import { variantCount, variantFor, followUpCount, followUpPurposes, followUpSteps, renderAll, evidenceTokens, usesEvidence, type EvidenceParts, type Step } from "./sequence";
 import type { VoiceNotes } from "./about";
 import type { ChosenAngle } from "./angles";
 
@@ -500,6 +500,7 @@ Fail it for any of the following problems (check EVERY email: first email AND ev
 10. Invented proof, metrics, percentages, or numbers not present in the verified proof points.
 11. Pressure or aggressive push for calendar bookings.
 12. Any "I saw / I noticed" statement not backed by an exact quote in the verified observations.
+   kestrel_evidence (when present) is ONE verified fact that Kestrel itself put into the sender's template: "observation" is Kestrel's checked summary of that exact "quote". The sentence built from it (e.g. "I saw that <observation>." or the quote in quotation marks) is supported: do NOT fail it under 1, 4, 12 or 13 (the sender chose that template line, so its length is allowed). The other lines are checked as usual against ALL of evidence.observations: a line about a different observation is supported and is NOT a repeat. Fail a repeat only when another line restates this same fact.
 13. Grammar and readability: each sentence must be grammatical, natural, and strictly under 20 words. Length rules: first email 50 to 90 words; follow-ups 60 words or under with no minimum. Kestrel counts words in code, so QC must never fail an email on word count itself. Fail any disjointed or ungrammatical phrases.
 14. Voice adherence: greeting and sign-off must match the sender's voice profile, and use zero avoided words. Do NOT fail an email for leaving out the sender's usual words. (The sender signature footer like "Best,\nAffan\nLondon, UK" matches "Best,").
 Do not fail it for style you would merely write differently. Each issue says exactly what to change, in one short sentence.
@@ -536,7 +537,7 @@ function isWordCountIssue(issue: string): boolean {
   );
 }
 
-export function cleanQc(d: Record<string, unknown> | null, draftText = "", voiceNotes?: VoiceNotes, stepBodies?: string[], offer?: Pick<Offer, "offer" | "one_line" | "first_step"> | null): { pass: boolean; issues: string[] } | null {
+export function cleanQc(d: Record<string, unknown> | null, draftText = "", voiceNotes?: VoiceNotes, stepBodies?: string[], offer?: Pick<Offer, "offer" | "one_line" | "first_step"> | null, evidence: EvidenceParts = {}): { pass: boolean; issues: string[] } | null {
   if (!d || typeof d !== "object") return null;
   let rawPass = false;
   if (typeof d.pass === "boolean") {
@@ -624,7 +625,10 @@ export function cleanQc(d: Record<string, unknown> | null, draftText = "", voice
         continue;
       }
       const words = sent.split(/\s+/).filter(Boolean);
-      if (words.length >= 20) {
+      // Step 7: a sentence holding the verified fact or quote Kestrel put in is the sender's own template line, so its
+      // length is allowed (QC rule 12 says the same to the AI).
+      const kestrelLine = [evidence.observation, evidence.evidence_quote].some((x) => x && sent.includes(x));
+      if (words.length >= 20 && !kestrelLine) {
         issues.push(`Sentence exceeds 20 words (${words.length} words): "${sent.slice(0, 50)}...". Shorten it to under 20 words.`);
       }
       if (/\b(?:showing your [a-z]+ [a-z]+ great|and performance today\?|great scalable [a-z]+ today)\b/i.test(sent)) {
@@ -684,8 +688,14 @@ export function cleanQc(d: Record<string, unknown> | null, draftText = "", voice
 // What QC reads: the lead (as the Writer saw it) and every email step as it would be sent.
 export function qcPayload(l: LeadData, draft: Draft) {
   const steps = draft.steps?.length ? draft.steps : [{ day: 0, subject: draft.subject, body: draft.body }];
+  // Step 7: the verified fact and quote Kestrel itself put in through {{OBSERVATION}} / {{EVIDENCE_QUOTE}}, only when
+  // they really are in the email. Without this QC held every such email (staging AI test, 7 Dec 2026).
+  const ev = evidenceTokens(l.research);
+  const text = steps.map((x) => `${x.subject}\n${x.body}`).join("\n");
+  const inserted = (ev.observation && text.includes(ev.observation)) || (ev.evidence_quote && text.includes(ev.evidence_quote));
   return {
     lead: emailPayload(l),
+    ...(inserted ? { kestrel_evidence: { observation: ev.observation, quote: ev.evidence_quote } } : {}),
     emails: steps.map((x, i) => ({
       step: i === 0 ? "first email" : `follow-up ${i} (day ${x.day})`,
       subject: x.subject,
@@ -865,7 +875,8 @@ Rules (Strict Stage D Writing Quality):
   * You may use the sender's usual words where they fit, but never to make a claim. A true sentence matters more than using a voice word.
   * NEVER use any words from the sender's avoided words (${voiceNotes?.words_avoided?.join(", ") || "none"}).
 - first_name: the person's real first name ONLY when explicitly provided in contact_name or name_from_email. Otherwise, you MUST set first_name to "" (empty string, so the email opens with "Hi," and no name, never "Hi there"). NEVER invent names, roles, or titles like "Founders", "Team", "Owner", "Friend", or company names.
-- icebreaker: one sentence, 14 to 19 words, quoting ONE specific verified observation quote from the lead's website research. The sentence MUST quote the exact words from evidence.observations (e.g. I saw your site says "<exact quote>"...). Every "I saw / I noticed" line must come directly from one of those quotes. If there are no observations, write a plain, true sentence using only the lead's name, category or location, with no "I saw / I noticed". Never invent, assume, or hallucinate facts (e.g. do not claim they are hiring or migrating unless a verified observation quote explicitly proves it).
+- icebreaker: one sentence, 14 to 19 words, quoting ONE specific verified observation quote from the lead's website research. The sentence MUST quote the exact words from evidence.observations (e.g. I saw your site says "<exact quote>"...). Every "I saw / I noticed" line must come directly from one of those quotes. If there are no observations, write a plain, true sentence using only the lead's name, category or location, with no "I saw / I noticed".
+  * already_in_email (when present): Kestrel's template already shows this fact and quote in the email. Never repeat or reword it; quote a different observation instead. If no other observation is left, write a plain, true sentence about the lead's name, category or location, with no "I saw / I noticed". Never invent, assume, or hallucinate facts (e.g. do not claim they are hiring or migrating unless a verified observation quote explicitly proves it).
 - chosen angle: Frame the message around the chosen angle (${chosenAngle ? chosenAngle.angle : "evidence"}):
   * timing: tie the opener directly to the verified buying trigger event.
   * social proof: naturally mention the "Proof to mention" above, exactly as written (never change its numbers).
@@ -915,17 +926,21 @@ export function leadPayload(l: LeadData) {
 // "I noticed ..." fact every time (staging retest, 26 Nov 2026), so Write asks for Research first instead.
 export const hasObservations = (l: LeadData | null | undefined) =>
   (l?.research?.observations ?? []).some((o) => String(o?.quote || "").trim().length > 0);
-export function emailPayload(l: LeadData) {
+const safeQuote = (q: unknown) => String(q ?? "").replace(/\s+/g, " ").trim();
+export function emailPayload(l: LeadData, seqSteps?: Step[] | null) {
   const email = typeof l.email === "string" ? l.email : "";
   // Research contacts (people named on the lead's own About/Team page) have no email of their own, so they
   // only count when the send-to address matches their name (jane@, jane.doe@, jdoe@). Never team@/hello@.
   const researchContacts = (l.research?.contacts || []).map((c) => ({ name: c.name, position: c.role }));
   const target = resolveGreetingTarget({ name: l.name, email, contacts: [...(l.contacts || []), ...researchContacts] });
   const r = l.research;
+  // Step 7: when the sequence shows {{OBSERVATION}} / {{EVIDENCE_QUOTE}}, that fact is already in the email.
+  const inTemplate: EvidenceParts = usesEvidence(seqSteps) ? evidenceTokens(r) : {};
   return {
     ...leadPayload(l),
     // The writer gets each observation's exact quote only: the "fact" is the AI's own rewording and can add things.
-    ...(r ? { evidence: { observations: (r.observations || []).filter((o) => String(o?.quote || "").trim()).map((o) => ({ quote: o.quote })) } } : {}),
+    ...(r ? { evidence: { observations: (r.observations || []).filter((o) => String(o?.quote || "").trim() && !(inTemplate.evidence_quote && safeQuote(o.quote) === inTemplate.evidence_quote)).map((o) => ({ quote: o.quote })) } } : {}),
+    ...(inTemplate.evidence_quote ? { already_in_email: { fact: inTemplate.observation, quote: inTemplate.evidence_quote } } : {}),
     contact_name: target.contactName, contact_role: target.contactRole, name_from_email: target.nameFromEmail,
     // AI guesses (fit reason, research problem / how / detail): never facts. The writer and QC are told so.
     unverified_notes: { fit_reason: l.ai?.reason || "", ...(r ? { website_detail: r.detail, likely_problem: r.problem, how_they_work: r.how } : {}) },
