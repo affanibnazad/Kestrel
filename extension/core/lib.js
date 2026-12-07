@@ -33,7 +33,7 @@
   const HOST_TO_SOCIAL = {};
   SOCIAL_KEYS.forEach((k) => SOCIALS[k].hosts.forEach((h) => { HOST_TO_SOCIAL[h] = k; }));
   const SOCIAL_SCAN_RE = new RegExp("https?:(?:\\\\?/){2}(?:[a-z0-9-]+\\.)*(?:" +
-    Object.keys(HOST_TO_SOCIAL).map((h) => h.replace(/\./g, "\\.")).join("|") + ")(?:\\\\?/[^\\s\"'<>)\\]]*)?", "gi");
+    Object.keys(HOST_TO_SOCIAL).map((h) => h.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|") + ")(?:\\\\?/[^\\s\"'<>)\\]]*)?", "gi");
 
   const DEFAULTS = {
     version: 2,
@@ -318,7 +318,7 @@
     const raw = run && run.onTap && run.onTap.innertubeCommand && run.onTap.innertubeCommand.urlEndpoint ? run.onTap.innertubeCommand.urlEndpoint.url : "";
     try {
       const u = new URL(raw);
-      if (u.hostname.endsWith("youtube.com") && u.pathname === "/redirect") return u.searchParams.get("q") || "";
+      if ((u.hostname === "youtube.com" || u.hostname.endsWith(".youtube.com")) && u.pathname === "/redirect") return u.searchParams.get("q") || "";
       if (raw) return raw;
     } catch (_) { /* fall back to the visible text */ }
     const text = ytText(link.link);
@@ -416,7 +416,7 @@
   function cleanWebsite(url) {
     try {
       const parsed = new URL(url);
-      if (parsed.hostname.endsWith("google.com") && parsed.pathname === "/url") {
+      if ((parsed.hostname === "google.com" || parsed.hostname.endsWith(".google.com")) && parsed.pathname === "/url") {
         return cleanWebsite(parsed.searchParams.get("q") || parsed.searchParams.get("url") || "");
       }
       [...parsed.searchParams.keys()].filter((k) => /^utm_|^gclid$|^fbclid$|^msclkid$/i.test(k)).forEach((k) => parsed.searchParams.delete(k));
