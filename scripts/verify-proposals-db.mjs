@@ -80,6 +80,8 @@ try {
 
   const b = await me.rpc("save_proposal", fields({ p_price: 500 })); made.push(b.data);
   const t2 = (await me.rpc("send_proposal", { p_id: b.data })).data;
+  const noPriceSent = await me.rpc("save_proposal", fields({ p_id: b.data, p_price: null }));
+  check("a sent proposal cannot lose its price", /price/i.test(errOf(noPriceSent)), errOf(noPriceSent) || "saved with no price");
   check("withdraw a sent proposal", !(await me.rpc("withdraw_proposal", { p_id: b.data })).error);
   const w = (await anon.rpc("proposal_public", { p_token: t2 })).data;
   check("withdrawn link says it is gone", w?.status === "withdrawn" && !w?.title, JSON.stringify(w));

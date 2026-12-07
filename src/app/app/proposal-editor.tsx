@@ -174,7 +174,7 @@ function ProposalEditor({ leadId, matchedService, start, editable, onClose, onSa
 
   async function onSave() {
     setBusy("save");
-    const id = await save(false);
+    const id = await save(Boolean(token)); // once the link exists, the price must stay (database 20261208c)
     setBusy("");
     if (id) say("Proposal saved.");
   }
