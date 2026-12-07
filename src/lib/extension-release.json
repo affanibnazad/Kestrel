@@ -1,7 +1,7 @@
 {
-  "version": "2.9.4",
-  "built": "2026-11-19",
-  "size": 431801,
-  "sha256": null,
-  "source": null
+  "version": "2.10.0",
+  "built": "2026-12-07",
+  "size": 434042,
+  "sha256": "58e7d86d6fb64e927f4863626a3ebb369bbd59793784b60894f028c073a755bd",
+  "source": "affanibnazad/Kestrel@e9b62a764636bf822586b1acf7cefc4065ab8ac9"
 }
