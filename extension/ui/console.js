@@ -333,17 +333,84 @@ function renderSafety() {
 }
 
 // ---- website reading
+// Private network guard. fetch() cannot show where a redirect goes before following it, so a check after the fetch
+// is too late: a public website could already have sent Kestrel to your router or office server. Instead the
+// browser's own request blocker (declarativeNetRequest session rule) stops Kestrel's requests to private addresses
+// at every redirect step, before they are sent. A local website you type in Sites mode is read alone: other website
+// reads wait, that one exact address is allowed only while it loads, then blocked again. If the browser does not
+// allow the rules (Brave in some setups), redirects are not followed.
+const PRIVATE_BLOCK_RULES = L.PRIVATE_URL_RES.map((_, i) => 7002 + i), PRIVATE_ALLOW_RULE = 7020;
+let netGuard = null;
+function privateGuard() {
+  if (!netGuard) netGuard = (async () => {
+    try {
+      if (!(chrome.declarativeNetRequest && chrome.declarativeNetRequest.updateSessionRules)) return false;
+      await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [...PRIVATE_BLOCK_RULES, PRIVATE_ALLOW_RULE],
+        addRules: L.PRIVATE_URL_RES.map((regexFilter, i) => ({ id: PRIVATE_BLOCK_RULES[i], priority: 1, action: { type: "block" },
+          condition: { regexFilter, isUrlFilterCaseSensitive: true, initiatorDomains: [chrome.runtime.id], resourceTypes: ["xmlhttprequest", "other"] } })) });
+      // Chrome skips a rule it cannot use without an error, so check that all of them are really there.
+      const have = new Set((await chrome.declarativeNetRequest.getSessionRules()).map((r) => r.id));
+      return PRIVATE_BLOCK_RULES.every((id) => have.has(id));
+    } catch (_) { return false; }
+  })();
+  return netGuard;
+}
+// Reads of public websites run side by side; a local Sites-mode read waits for them to finish and runs alone.
+let publicReads = 0, localOpen = null, localQueue = Promise.resolve();
+const publicIdle = [];
+async function asPublicRead(run) {
+  while (localOpen) await localOpen;
+  publicReads++;
+  try { return await run(); } finally { if (--publicReads === 0) publicIdle.splice(0).forEach((r) => r()); }
+}
+function asLocalRead(host, run) {
+  const turn = localQueue.then(async () => {
+    let done;
+    localOpen = new Promise((r) => (done = r));
+    try {
+      if (publicReads) await new Promise((r) => publicIdle.push(r));
+      const exact = host.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [PRIVATE_ALLOW_RULE], addRules: [{ id: PRIVATE_ALLOW_RULE, priority: 2,
+        action: { type: "allow" }, condition: { regexFilter: `^https?://${exact}(:[0-9]+)?([/?#]|$)`, isUrlFilterCaseSensitive: true,
+          initiatorDomains: [chrome.runtime.id], resourceTypes: ["xmlhttprequest", "other"] } }] }).catch(() => {});
+      return await run();
+    } finally {
+      await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [PRIVATE_ALLOW_RULE] }).catch(() => {});
+      localOpen = null;
+      done();
+    }
+  });
+  localQueue = turn.catch(() => {});
+  return turn;
+}
+// Follow redirects only when the browser guard is on; without it a redirect is treated as "page not readable".
+async function safeFetch(url, allowPrivate, ms) {
+  let u;
+  try { u = new URL(url); } catch (_) { return null; }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  const isLocal = L.isPrivateHost(u.hostname);
+  if (isLocal && !allowPrivate) return null;
+  const guarded = await privateGuard();
+  const go = () => fetch(u.href, { credentials: "omit", redirect: guarded ? "follow" : "manual", signal: stopSignal(ms) });
+  // The allow window ends when the response headers arrive: redirects are over by then, the body is read afterwards.
+  const res = await (isLocal && guarded ? asLocalRead(u.hostname, go) : asPublicRead(go));
+  if (res.type === "opaqueredirect") return null;
+  // A second check on the final address (also covers browsers where the guard could not be set).
+  if (!allowPrivate && L.isPrivateHost(new URL(res.url || u.href).hostname)) return null;
+  return res;
+}
+
 // robots.txt rules per website, kept for this session. A missing or broken file means "allowed".
 const robotsCache = new Map();
-async function robotsOk(url) {
+async function robotsOk(url, allowPrivate) {
   if (!cfg.safety.respectRobots) return true;
   let u;
   try { u = new URL(url); } catch (_) { return false; }
   if (!robotsCache.has(u.origin)) {
     robotsCache.set(u.origin, (async () => {
       try {
-        const r = await fetch(`${u.origin}/robots.txt`, { credentials: "omit", redirect: "follow", signal: stopSignal(5000) });
-        return r.ok && /text\/plain/i.test(r.headers.get("content-type") || "text/plain") ? L.parseRobots((await r.text()).slice(0, 500000)) : [];
+        const r = await safeFetch(`${u.origin}/robots.txt`, allowPrivate, 5000);
+        return r && r.ok && /text\/plain/i.test(r.headers.get("content-type") || "text/plain") ? L.parseRobots((await r.text()).slice(0, 500000)) : [];
       } catch (_) { return []; }
     })());
   }
@@ -351,13 +418,10 @@ async function robotsOk(url) {
 }
 
 async function fetchPage(url, allowPrivate) {
-  if (!(await robotsOk(url))) { engine.robotsSkipped = (engine.robotsSkipped || 0) + 1; return null; }
-  const res = await fetch(url, { credentials: "omit", redirect: "follow", signal: stopSignal(Number(cfg.limits.siteTimeout) * 1000) });
-  // A public website must not bounce us into your home or office network.
-  const finalUrl = res.url || url;
-  if (!allowPrivate && L.isPrivateHost(L.hostOf(finalUrl))) return null;
-  if (!res.ok || !(res.headers.get("content-type") || "").includes("text/html")) return null;
-  return { html: (await res.text()).slice(0, 2000000), url: finalUrl };
+  if (!(await robotsOk(url, allowPrivate))) { engine.robotsSkipped = (engine.robotsSkipped || 0) + 1; return null; }
+  const res = await safeFetch(url, allowPrivate, Number(cfg.limits.siteTimeout) * 1000);
+  if (!res || !res.ok || !(res.headers.get("content-type") || "").includes("text/html")) return null;
+  return { html: (await res.text()).slice(0, 2000000), url: res.url || url };
 }
 
 async function enrich(lead) {

@@ -96,16 +96,55 @@
     if (cap && (usage[source] || 0) >= cap) return `daily safety limit of ${cap} ${({ youtube: "YouTube", maps: "Maps", mapsPlace: "Maps business page", osm: "OpenStreetMap", jobs: "job board", companies: "Companies House", podcasts: "Listen Notes" })[source] || "Google"} searches reached. Continue tomorrow`;
     return "";
   }
-  // Internal network addresses are never visited from scraped data.
-  function isPrivateHost(host) {
-    const h = String(host || "").toLowerCase().replace(/^\[|\]$/g, "");
-    if (!h || h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".localhost")) return true;
-    if (h === "::1" || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd")) return /:/.test(h);
-    const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-    if (!m) return false;
-    const [a, b] = [Number(m[1]), Number(m[2])];
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  // Internal network addresses are never visited from scraped data. The browser's URL parser already turns
+  // 2130706433, 0x7f.1 and 0177.0.0.1 into 127.0.0.1, so hostnames from new URL() are checked in their plain form.
+  function privateV4(a, b) {
+    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+      || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
   }
+  function isPrivateHost(host) {
+    const h = String(host || "").toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+    if (!h || h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".localhost") || h.endsWith(".home.arpa")) return true;
+    if (h.includes(":")) {
+      // IPv6. Only private ranges and IPv4-mapped addresses (::ffff:7f00:1 is 127.0.0.1) count; a public IPv6 is allowed.
+      if (h === "::" || h === "::1" || /^(fe[89ab]|fc|fd|fec|fed|fee|fef)/.test(h)) return true;
+      const mapped = h.match(/^(?:0*:)*:?(?:0*:)*ffff:(?:([0-9a-f]{1,4}):([0-9a-f]{1,4})|(\d+)\.(\d+)\.\d+\.\d+)$/);
+      if (mapped) {
+        if (mapped[3] !== undefined) return privateV4(Number(mapped[3]), Number(mapped[4]));
+        const hi = parseInt(mapped[1], 16);
+        return privateV4(hi >> 8, hi & 255);
+      }
+      return false;
+    }
+    const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+    if (m) return privateV4(Number(m[1]), Number(m[2]));
+    // Names that point at any address you write into them (127.0.0.1.nip.io, 10-0-0-1.sslip.io, lvh.me), and any
+    // name with a private address written in it, are treated as private too.
+    if (WILDCARD_DNS.some((d) => h === d || h.endsWith(`.${d}`))) return true;
+    for (const e of h.matchAll(/(?:^|[.-])(\d{1,3})[.-](\d{1,3})[.-]\d{1,3}[.-]\d{1,3}(?=[.-]|$)/g)) {
+      if (Number(e[1]) <= 255 && privateV4(Number(e[1]), Number(e[2]))) return true;
+    }
+    return false;
+  }
+  const WILDCARD_DNS = ["nip.io", "sslip.io", "xip.io", "localtest.me", "lvh.me", "vcap.me", "traefik.me", "local.gd", "localhost.direct"];
+  // The same rule for the browser's own request blocker (declarativeNetRequest, RE2 syntax). It blocks Kestrel's own
+  // requests to these addresses even when a public website redirects there, before the request is sent. Several small
+  // patterns, because Chrome refuses one pattern over 2 KB once compiled. Chrome lower-cases hosts and turns
+  // 2130706433 or 0177.0.0.1 into 127.0.0.1 before matching. IPv6 literals are blocked as a whole: business websites
+  // never use them.
+  const END = "(:[0-9]+)?([/?#]|$)";
+  const PRIVATE_URL_RES = [
+    `^https?://(localhost|[a-z0-9.-]*\\.(local|internal|localhost|home\\.arpa))\\.?${END}`,
+    `^https?://(0|10|127)\\.[0-9.]+${END}`,
+    `^https?://(169\\.254|192\\.168|198\\.1[89])\\.[0-9.]+${END}`,
+    `^https?://172\\.(1[6-9]|2[0-9]|3[01])\\.[0-9.]+${END}`,
+    `^https?://100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.[0-9.]+${END}`,
+    `^https?://(22[4-9]|2[3-5][0-9])\\.[0-9.]+${END}`,
+    "^https?://\\[",
+    `^https?://([a-z0-9.-]*\\.)?(${WILDCARD_DNS.map((d) => d.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|")})\\.?${END}`,
+    `^https?://([a-z0-9.-]*[.-])?((0|10|127)[.-][0-9]{1,3}|169[.-]254|192[.-]168|172[.-](1[6-9]|2[0-9]|3[01])|198[.-]1[89])[.-][0-9]{1,3}[.-][0-9]{1,3}[.-][a-z0-9.-]+${END}`,
+    `^https?://([a-z0-9.-]*[.-])?100[.-](6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])[.-][0-9]{1,3}[.-][0-9]{1,3}[.-][a-z0-9.-]+${END}`,
+  ];
 
   // Progress tracking. One key per search: mode, site (search only), keyword and full location.
   const shortPlace = (location) => String(location || "").split(",")[0].trim();
@@ -1054,7 +1093,7 @@
 
   const api = { SOCIALS, SOCIAL_KEYS, DEFAULTS, EMAIL_LABEL, SOURCE_LABEL, parseLines, hostOf, buildMapsUrl, buildSearchUrl, mapsQueue, searchQueue, searchQuery, shortPlace, coverKey, isDone, coverageStats, placeState, migrateCoverage, libCountry, allPlaces, allKeywords, areaOfPlace, parseKeywordImport, parseLocationImport, mergeLibrary, libraryCounts, nameFromFile,
     ANY_COUNTRY, ytSearchUrl, ytInitialData, ytConfig, ytFind, ytText, parseCount, ytChannels, ytAbout, ytLinkUrl, ytQueue, ytCheck, shortCount, parseChannelInput,
-    SAFETY_PRESETS, applySafety, pace, todayKey, usageToday, safetyBlock, isPrivateHost,
+    SAFETY_PRESETS, applySafety, pace, todayKey, usageToday, safetyBlock, isPrivateHost, PRIVATE_URL_RES,
     normalizeSiteInput, findEmails, findPhones, cleanWebsite, socialFromUrl, findSocials, parseSite, siteAddress, applySiteAddress, emailKind, rankEmails, setEmails,
     applyScore, applyRules, mergeContacts, normName, companyKeys, dupIndex, mergeSighting, WINDOW_SOURCES, windowState, windowBlock, pruneSearchLog, mergeSearchLog, parseRobots, robotsAllows, normalizeDnc, dncIndex, dncBlocks, parseDncCsv, featureOn, unescapeHtml, cleanLeadText, mergeLead, mergeCoverage, mergeSafetyState, dataQuality, RULE_FIELDS, RULE_OPS, NO_VALUE, ruleMatches, preFilter, postFilter, needsPlacePage, applyPlacePage, placeKey, newLead, leadsToCsv, exportFolder, mergeDefaults, COLUMNS, COLUMN_NAMES, EXPORT_PRESETS, buildExport, serializeExport, parseCsv, IMPORT_FIELDS, guessMapping, leadFromRow, findDuplicates, absorb };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
