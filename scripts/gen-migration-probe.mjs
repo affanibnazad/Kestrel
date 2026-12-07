@@ -35,9 +35,10 @@ export function parse(sql) {
 export function build() {
   const files = listMigrations().filter((f) => kindOf(f) === "forward");
   const parsed = files.map((f) => ({ f, ...parse(readFileSync(path.join(MIGRATIONS_DIR, f), "utf8")) }));
-  // The newest definition of each function (name + argument text) is the one live should have.
+  // The newest migration that defines a function NAME owns its body. A later file that changes the argument list
+  // (drop + create) supersedes older overloads, so those are only checked by name, never by body.
   const newest = new Map();
-  parsed.forEach((p, i) => p.fns.forEach((fn) => newest.set(`${fn.name}(${fn.args})`, i)));
+  parsed.forEach((p, i) => p.fns.forEach((fn) => newest.set(fn.name, i)));
 
   const rows = [];
   parsed.forEach((p, i) => {
@@ -50,8 +51,8 @@ export function build() {
       if (seen.has(key)) continue;
       seen.add(key);
       const exists = `exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = ${q(fn.name)}`;
-      if (newest.get(key) === i) checks.push([`function ${fn.name} (this version)`, `${exists} and md5(p.prosrc) = ${q(md5(fn.body))})`]);
-      else checks.push([`function ${fn.name}`, `${exists})`]);
+      checks.push([`function ${fn.name}`, `${exists})`]);
+      if (newest.get(fn.name) === i) checks.push([`function ${fn.name} body (this version)`, `${exists} and md5(p.prosrc) = ${q(md5(fn.body))})`]);
     }
     if (!checks.length) checks.push(["(nothing checkable: data, grants or policies only)", "true"]);
     checks.forEach(([what, expr], j) => rows.push(`  (${i + 1}, ${j + 1}, ${q(p.f)}, ${q(what)}, ${expr})`));
