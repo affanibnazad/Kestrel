@@ -70,7 +70,7 @@ Live at 14:16 UTC 7 Dec: `main` at `ad0d31a` (PRs up to 87), deployed by Affan. 
 3. Upload it to the private bucket `downloads`: `node scripts/release-extension.mjs [--staging] <zip> --source affanibnazad/Kestrel@<commit>` (needs `.supabase-token`; on live it also writes `src/lib/extension-release.json`). On 7 Dec there was no token, so **Affan uploaded the zip by hand** in the Supabase dashboard and Claude wrote `extension-release.json` in a PR.
 4. Merge the release PR, deploy, then check the signed-in download at `/app/download/extension` matches the SHA-256 (the site refuses a zip whose SHA-256 doesn't match).
 
-Current: 2.10.1 (`10276d49…a6b7f`, 435,188 bytes). Not yet run end to end on real Google Maps by a user.
+Current: 2.10.2 (`a3bddf70…138976`, 437,481 bytes; safer website reading). 2.10.1 was `10276d49…a6b7f`. Not yet run end to end on real Google Maps by a user.
 
 ## What is built
 
