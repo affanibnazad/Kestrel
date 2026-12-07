@@ -33,5 +33,5 @@ Dates are merge dates (2026). `git log --merges origin/main` has the full list.
 | Area | Note |
 |---|---|
 | Lead discovery in the app | CSV and Chrome extension only |
-| After a reply | Reply → pipeline routing, proposals, onboarding, project tracking |
+| After a reply | Reply → pipeline routing, onboarding, project tracking. Proposals step 1 is built on `claude/proposals` (8 Dec), not merged yet |
 | Autopilot | Parked, not removed |
