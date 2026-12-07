@@ -40,7 +40,7 @@
   const ROLE = /(editor|videographer|animator|producer|designer|creator|artist|specialist|executive|manager|assistant|intern|lead|director|operator|shooter|cinematographer)\b/i;
   function careersJobs(html, url, words) {
     const re = jobWords(words), seen = new Set(), out = [];
-    const strip = (x) => String(x).replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;|&#160;/g, " ").replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, " ").trim();
+    const strip = (x) => String(x).replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&#39;|&rsquo;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
     for (const m of String(html || "").matchAll(/<(h[1-5]|a|li|strong|dt)\b[^>]*>([\s\S]{2,300}?)<\/\1>/gi)) {
       const title = strip(m[2]);
       if (title.length < 5 || title.length > 80 || !re.test(title) || !ROLE.test(title) || seen.has(title.toLowerCase())) continue;

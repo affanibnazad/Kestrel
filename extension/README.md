@@ -10,7 +10,7 @@ the file the site serves at `/app/download/extension`. Before this, the source l
 | 2.9.5 changes (`writer.js` `trustedFirst`, per old progress notes) | Same folder; never shipped to the site |
 | "store" / "safe" editions | Built from the same source by the old build script with different `core/license-config.js` |
 
-**Changed since the import (same version 2.9.4, not yet shipped):** `core/lib.js` host checks for google.com / youtube.com redirect links now require the real domain or a subdomain (CodeQL: `evilgoogle.com/url?q=…` was unwrapped), and the social-host regex escapes every special character. Raise the manifest version before releasing.
+**Changed since the import (same version 2.9.4, not yet shipped):** `core/sources.js` careers-page titles decode `&amp;` last (no double unescaping), and `core/lib.js` host checks for google.com / youtube.com redirect links now require the real domain or a subdomain (CodeQL: `evilgoogle.com/url?q=…` was unwrapped), and the social-host regex escapes every special character. Raise the manifest version before releasing.
 
 If the original folder turns up, commit its newer files on top of this import so the history shows what changed since 2.9.4.
 
