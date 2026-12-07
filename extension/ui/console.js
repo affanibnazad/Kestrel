@@ -37,7 +37,12 @@ async function loadCoverage() {
 }
 async function record(item, status, numbers) {
   if (!item || !item.key) return;
-  engine.coverage[item.key] = { status, at: Date.now(), ...numbers };
+  // Leads with a website and with an email saved since the last record: searches run one after another, so these
+  // belong to this keyword and place (2.10.1, shown in the App's Search progress).
+  const r = engine.run || {}, mark = engine.mark || { emails: 0, sites: 0 };
+  const quality = { withWebsite: Math.max(0, (r.sites || 0) - mark.sites), withEmail: Math.max(0, (r.emails || 0) - mark.emails) };
+  engine.mark = { emails: r.emails || 0, sites: r.sites || 0 };
+  engine.coverage[item.key] = { status, at: Date.now(), ...quality, ...numbers };
   await DB.set("coverage", engine.coverage);
   if (globalThis.QuarryCloud) QuarryCloud.pushProgress(item.key, engine.coverage[item.key]);
   const what = item.query || [item.keyword, item.location].filter(Boolean).join(" in ");
@@ -178,7 +183,8 @@ async function beginRun(total) {
   engine.dup = L.dupIndex(await DB.all());   // every business already in this workspace, from any source
   engine.queued = new Set();                 // leads of this run still being read (not saved yet)
   engine.robotsSkipped = 0;
-  engine.run = { found: 0, saved: 0, emails: 0, a: 0, rejected: {}, step: 0, total, startedAt: Date.now(), searches: 0 };
+  engine.run = { found: 0, saved: 0, emails: 0, sites: 0, a: 0, rejected: {}, step: 0, total, startedAt: Date.now(), searches: 0 };
+  engine.mark = { emails: 0, sites: 0 };     // counts at the last progress record (see record)
   renderDials();
   setState("running");
 }
@@ -432,6 +438,7 @@ async function finishLead(lead) {
   const r = engine.run;
   r.saved += 1;
   if (lead.email) r.emails += 1;
+  if (lead.website) r.sites += 1;
   if (lead.ruleMark === "Good") r.a += 1;   // "Marked Good" by a team rule (points and tiers removed in 2.9.4)
   renderDials();
   return true;
@@ -962,8 +969,8 @@ async function getJson(url, headers) {
   return { status: res.status, data };
 }
 
-// Hiring signals: which companies are hiring video people right now.
-// Job boards linked from the lead's website, plus video jobs listed on its own careers page.
+// Hiring signals: which companies are hiring for the roles in your job words right now.
+// Job boards linked from the lead's website, plus matching jobs listed on its own careers page.
 async function findBoards(lead) {
   const none = { boards: [], pageJobs: [], careers: "" };
   const home = await fetchPage(lead.website).catch(() => null);
@@ -995,7 +1002,7 @@ async function runJobs() {
   const todo = (await DB.all()).filter((l) => l.website && l.status !== "removed" && scope(l) && !(l.hiring && l.hiring.checkedAt > week)).slice(0, Math.max(1, Number(j.max) || 100));
   if (!todo.length) return log("No leads to check. Every matching lead was checked in the last 7 days, or none has a website.");
   await beginRun(todo.length);
-  log(`Checking ${todo.length} leads for open video jobs.`);
+  log(`Checking ${todo.length} leads for open jobs that match your job words.`);
   let hits = 0;
   const seen = { board: 0, careers: 0, nothing: 0, down: 0 };
   await pool(todo, 3, async (lead) => {
@@ -1005,16 +1012,16 @@ async function runJobs() {
     for (const b of boards) { if (engine.stop) break; jobs.push(...(await jobsFor(b))); await pause(1000); }
     if (found.unreachable) seen.down += 1; else if (boards.length) seen.board += 1; else if (found.careers) seen.careers += 1; else seen.nothing += 1;
     lead.hiring = { checkedAt: Date.now(), boards: boards.map((b) => `${b.ats}:${b.token}`), careers: found.careers || "", jobs: jobs.slice(0, 20) };
-    if (jobs.length) { hits += 1; lead.lists = [...new Set([...(lead.lists || []), "Hiring video"])]; log(`${lead.name}: hiring ${jobs.slice(0, 3).map((x) => x.title).join(", ")}`); }
+    if (jobs.length) { hits += 1; lead.lists = [...new Set([...(lead.lists || []), "Hiring"])]; log(`${lead.name}: hiring ${jobs.slice(0, 3).map((x) => x.title).join(", ")}`); }
     await DB.putMany([lead]);
     engine.run.found += 1; engine.run.step += 1;
     if (jobs.length) engine.run.saved += 1;
     renderDials();
   });
-  if (hits) DB.log("jobs", `${hits} of ${todo.length} leads are hiring video people`);
+  if (hits) DB.log("jobs", `${hits} of ${todo.length} leads are hiring`);
   log(`Checked ${todo.length}: ${seen.board} job boards, ${seen.careers} careers pages, ${seen.nothing} no jobs page, ${seen.down} offline.`);
-  log(hits ? `${hits} are hiring video people. See them in the Kestrel App.` : "No one is hiring video people right now. Kestrel checks again in 7 days.");
-  status(engine.stop ? "Stopped." : `Done. ${hits} of ${todo.length} leads are hiring video people.`);
+  log(hits ? `${hits} are hiring. See them in the Kestrel App.` : "No one is hiring for your job words right now. Kestrel checks again in 7 days.");
+  status(engine.stop ? "Stopped." : `Done. ${hits} of ${todo.length} leads are hiring.`);
   engine.run.safety = true;
   endRun();
 }
@@ -1030,8 +1037,8 @@ async function runJobBoards() {
     if (!jobs.length) { reject("no matching jobs"); renderDials(); continue; }
     let name = S.titleCase(b.token);
     if (b.ats === "greenhouse") { const meta = await getJson(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(b.token)}`); if (meta.data && meta.data.name) name = meta.data.name; }
-    const lead = L.newLead("jobs", { id: `jobs:${b.ats}:${b.token}`, name, category: "Hiring video people", keyword: cfg.jobs.words || "video jobs", url: jobs[0].url,
-      description: `Hiring: ${jobs.map((x) => x.title).join("; ")}`, hiring: { checkedAt: Date.now(), boards: [`${b.ats}:${b.token}`], jobs }, lists: ["Hiring video"] });
+    const lead = L.newLead("jobs", { id: `jobs:${b.ats}:${b.token}`, name, category: "Hiring", keyword: cfg.jobs.words || "jobs", url: jobs[0].url,
+      description: `Hiring: ${jobs.map((x) => x.title).join("; ")}`, hiring: { checkedAt: Date.now(), boards: [`${b.ats}:${b.token}`], jobs }, lists: ["Hiring"] });
     if (engine.known.has(lead.id) || await sameBusiness(lead)) { renderDials(); continue; }
     engine.known.add(lead.id);
     await finishLead(lead);
@@ -1039,7 +1046,7 @@ async function runJobBoards() {
     await pause(1000);
   }
   await flush();
-  status(engine.stop ? "Stopped." : `Done. ${engine.run.saved} companies hiring video people.`);
+  status(engine.stop ? "Stopped." : `Done. ${engine.run.saved} companies hiring.`);
   engine.run.safety = true;
   endRun();
 }
@@ -1353,6 +1360,12 @@ async function init() {
   setInterval(() => { engine.searchLog = L.pruneSearchLog(engine.searchLog); renderSafety(); }, 60000);
   // First start with this version: switch older, faster settings to the Safe preset once.
   if (stored && !stored.safety) { L.applySafety(cfg, "safe"); saveCfg(); }
+  // 2.10.1: the default job words are no longer video-only. A workspace from before 2.10.1 with an empty box was
+  // using the video words, so it keeps them, written into the box where you can see and change them.
+  if (!(await DB.get("jobWordsChecked", false))) {
+    if (stored && !String((stored.jobs || {}).words || "").trim()) { cfg.jobs.words = S.VIDEO_JOB_WORDS; saveCfg(); }
+    await DB.set("jobWordsChecked", true);
+  }
   await UI.loadLibrary();
   const pickerCtx = (mode) => ({ cfg: () => cfg, save: saveCfg, coverage: () => engine.coverage, site: () => (mode === "search" ? currentSite() : ""), onChange: () => {}, log: (t, bad) => { log(t, bad); status(t); } });
   pickers.maps = QuarryPicker($("pickMaps"), "maps", pickerCtx("maps"));

@@ -4,7 +4,10 @@
   const L = root.QuarryLib;
 
   // ---------- hiring signals: public job boards ----------
-  const DEFAULT_JOB_WORDS = "video|editor|motion|post[- ]?production|videographer|animator|content (creator|producer)|youtube|reels|tiktok";
+  // Default job words: roles that agencies and B2B service sellers usually sell to (2.10.1). Before 2.10.1 the
+  // default was video-only (VIDEO_JOB_WORDS); installs that relied on it keep it (see console.js start-up).
+  const DEFAULT_JOB_WORDS = "marketing|social media|content|video|editor|designer|developer|seo|copywriter|brand|growth|paid media|ppc|sales|recruit";
+  const VIDEO_JOB_WORDS = "video|editor|motion|post[- ]?production|videographer|animator|content (creator|producer)|youtube|reels|tiktok";
   // Finds the company's job board from its website HTML.
   function detectBoards(html) {
     const s = String(html || ""), out = [], seen = new Set();
@@ -37,7 +40,7 @@
   function jobWords(text) { try { return new RegExp(String(text || "").trim() || DEFAULT_JOB_WORDS, "i"); } catch (_) { return new RegExp(DEFAULT_JOB_WORDS, "i"); } }
   // Job titles on an agency's own careers page (no job board). Short headings, links or list items that name a role
   // and match the job words, for example "Video Editor (Freelance)".
-  const ROLE = /(editor|videographer|animator|producer|designer|creator|artist|specialist|executive|manager|assistant|intern|lead|director|operator|shooter|cinematographer)\b/i;
+  const ROLE = /(editor|videographer|animator|producer|designer|creator|artist|specialist|executive|manager|assistant|intern|lead|director|operator|shooter|cinematographer|developer|engineer|marketer|strategist|coordinator|consultant|writer|copywriter|recruiter|representative|analyst|officer)\b/i;
   function careersJobs(html, url, words) {
     const re = jobWords(words), seen = new Set(), out = [];
     const strip = (x) => String(x).replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&#39;|&rsquo;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -76,6 +79,18 @@
     ["Web and digital agencies (noisy: many software firms)", "62012,62020,62090"],
     ["Online shops (e-commerce brands)", "47910"],
     ["Artists and content creators", "90030"],
+    // General B2B prospects (2.10.1). Append only: saved choices are positions in this list.
+    ["Accountants and bookkeepers", "69201,69202,69203"],
+    ["Solicitors and law firms", "69102,69109"],
+    ["Estate agents", "68310"],
+    ["Architects", "71111"],
+    ["Building and construction firms", "41201,41202,43999"],
+    ["IT consultancy and software", "62020,62012"],
+    ["Dentists", "86230"],
+    ["Restaurants and cafes", "56101,56102"],
+    ["Gyms and fitness", "93130"],
+    ["Hairdressers and beauty salons", "96020"],
+    ["Recruitment agencies", "78109,78200"],
   ];
   const chAuth = (key) => `Basic ${btoa(`${String(key || "").trim()}:`)}`;
   function chSearchUrl({ sic, location, start = 0, size = 100 }) {
@@ -157,7 +172,7 @@
   }
 
   const api = {
-    DEFAULT_JOB_WORDS, detectBoards, parseBoardLine, boardUrl, parseJobs, jobWords, matchingJobs, careersJobs, titleCase,
+    DEFAULT_JOB_WORDS, VIDEO_JOB_WORDS, detectBoards, parseBoardLine, boardUrl, parseJobs, jobWords, matchingJobs, careersJobs, titleCase,
     CH_BASE, CH_PRESETS, chAuth, chSearchUrl, chOfficersUrl, chOfficers, chToLead, personName,
     LN_BASE, LN_GENRES, lnBestUrl, lnSearchUrl, lnToLead, showWebsite,
     hunterUrl, hunterAccountUrl, hunterPick, hunterCredits,

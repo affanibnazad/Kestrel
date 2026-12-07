@@ -1,7 +1,7 @@
 {
-  "version": "2.10.0",
+  "version": "2.10.1",
   "built": "2026-12-07",
-  "size": 434042,
-  "sha256": "58e7d86d6fb64e927f4863626a3ebb369bbd59793784b60894f028c073a755bd",
-  "source": "affanibnazad/Kestrel@e9b62a764636bf822586b1acf7cefc4065ab8ac9"
+  "size": 435188,
+  "sha256": "10276d4976bc203326be0b496ed0b0db535221fe4aaf47f87c5c79abba3a6b7f",
+  "source": "affanibnazad/Kestrel@5263cda30b81ea4b122df826912a66ae6e43694b"
 }

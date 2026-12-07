@@ -41,9 +41,7 @@ from (values
   (4, 8, '004_extension_sync.sql', 'function ext_whoami', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_whoami')),
   (4, 9, '004_extension_sync.sql', 'function ext_push_leads', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_push_leads')),
   (4, 10, '004_extension_sync.sql', 'function ext_push_progress', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_push_progress')),
-  (4, 11, '004_extension_sync.sql', 'function ext_push_progress body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_push_progress' and md5(p.prosrc) = '0c27268d20f069eda6f2d67811bf17e5')),
-  (4, 12, '004_extension_sync.sql', 'function ext_pull_progress', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_pull_progress')),
-  (4, 13, '004_extension_sync.sql', 'function ext_pull_progress body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_pull_progress' and md5(p.prosrc) = 'd0b5d8733d050527ce7c31f47c683023')),
+  (4, 11, '004_extension_sync.sql', 'function ext_pull_progress', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_pull_progress')),
   (5, 1, '005_profile_keys_lists.sql', 'table team_keys', to_regclass('public.team_keys') is not null),
   (5, 2, '005_profile_keys_lists.sql', 'table lists', to_regclass('public.lists') is not null),
   (5, 3, '005_profile_keys_lists.sql', 'table list_leads', to_regclass('public.list_leads') is not null),
@@ -803,7 +801,18 @@ from (values
   (97, 4, '20261130a_assistant_threads.sql', 'function assistant_threads_cap', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'assistant_threads_cap')),
   (97, 5, '20261130a_assistant_threads.sql', 'function assistant_threads_cap body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'assistant_threads_cap' and md5(p.prosrc) = 'f58ecb339fdd6353746dfd8c66538f0d')),
   (98, 1, '20261204a_ai_job_context_services.sql', 'function ai_job_context', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ai_job_context')),
-  (98, 2, '20261204a_ai_job_context_services.sql', 'function ai_job_context body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ai_job_context' and md5(p.prosrc) = '7607dbe47e0c55548251992440e7ed5d'))
+  (98, 2, '20261204a_ai_job_context_services.sql', 'function ai_job_context body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ai_job_context' and md5(p.prosrc) = '7607dbe47e0c55548251992440e7ed5d')),
+  (99, 1, '20261207b_progress_quality.sql', 'column progress.with_website', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'progress' and column_name = 'with_website')),
+  (99, 2, '20261207b_progress_quality.sql', 'column progress.with_email', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'progress' and column_name = 'with_email')),
+  (99, 3, '20261207b_progress_quality.sql', 'function ext_push_progress', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_push_progress')),
+  (99, 4, '20261207b_progress_quality.sql', 'function ext_push_progress body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_push_progress' and md5(p.prosrc) = 'e45cfd1706212101307e799d9bb5fef8')),
+  (99, 5, '20261207b_progress_quality.sql', 'function ext_pull_progress', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_pull_progress')),
+  (99, 6, '20261207b_progress_quality.sql', 'function ext_pull_progress body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_pull_progress' and md5(p.prosrc) = '4f929c0fec30f421272099f6cf7917bd')),
+  (100, 1, '20261207c_usernames.sql', 'table usernames', to_regclass('public.usernames') is not null),
+  (100, 2, '20261207c_usernames.sql', 'function set_my_username', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'set_my_username')),
+  (100, 3, '20261207c_usernames.sql', 'function set_my_username body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'set_my_username' and md5(p.prosrc) = '1803d3093de5b61f6d86ed97576fd337')),
+  (100, 4, '20261207c_usernames.sql', 'function login_email_for', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'login_email_for')),
+  (100, 5, '20261207c_usernames.sql', 'function login_email_for body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'login_email_for' and md5(p.prosrc) = '455411ba25ecf2a347173abff0a7965b'))
 ) as c(ord, n, file, what, ok)
 group by ord, file
 order by bool_and(ok), ord;
