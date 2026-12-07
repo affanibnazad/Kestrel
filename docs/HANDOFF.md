@@ -34,7 +34,7 @@ A web app by Norven Studio. It researches business leads, matches each lead to a
 | 8 | Merge, then deploy `main` | Claude | Vercel CLI from a clean clone of `main` (see below). There is no automatic deploy on merge. |
 | 9 | Live check | Claude | `npm run check:live -- --css <new classes>` and the Vercel runtime-error list. |
 
-**Deploy. Never run `scripts/deploy-vercel.sh`.** It copies the Supabase URL and key from `.env.local` into Vercel production, and the Mac's `.env.local` points to **staging**. Safe deploy: clone `main` into a temp folder, copy in only `.vercel/project.json`, set `VERCEL_TOKEN` from `.vercel-token`, run `npx vercel@65.4.0 deploy --prod --yes --archive=tgz`, then `npm run check:live`.
+**Deploy: `bash scripts/deploy-vercel.sh`** (rewritten 7 Dec). It clones `main` into a temp folder, stops if a migration is not recorded as run on live, deploys with `npx vercel@65.4.0 deploy --prod`, and runs the live check. It never changes Vercel's environment variables. The old version copied Supabase settings from `.env.local` into production, and the Mac's `.env.local` points to **staging**.
 
 New migration files are named `YYYYMMDDx_name.sql`. A migration that has run is never edited (CI checks its SHA-256). Write a new one.
 
