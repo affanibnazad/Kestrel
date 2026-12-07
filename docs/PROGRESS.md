@@ -1,60 +1,37 @@
-# Kestrel — Project Progress & Verified Test Baseline
+# Kestrel progress
 
-> **Status:** Authoritative Progress Tracker & Verified Baseline  
-> **Last Updated:** 30 November 2026 (Docs Truth Sync)  
-> **Environment:** Staging Verified (`.env.staging.local` → Supabase `xjqtgvhnbyepfinqonzm`)  
-> **Database:** `94` Forward Migrations (`85` numbered + `9` dated), `9` Rollback Scripts, `1` Pre-Flight SQL File (`104` total SQL files)  
+What shipped, by pull request. Current state, open items and the ship flow are in `docs/HANDOFF.md`. Older history: `docs/archive/PROGRESS_LEGACY.md` and `git log`.
 
----
+This file holds no test counts or file counts. They went stale every week. Run `npm run test:unit` for the real number.
 
-## 1. Current Verified Test Suites
+## Shipped (newest first)
 
-All end-to-end tests run against real staging data with zero mocks or route intercepts; pure-function unit tests run offline via `node --test`.
-
-| Test Suite | Command | What It Verifies | Verified Scope | Status |
-|---|---|---|---|---|
-| **All Unit Tests** | `npm run test:unit` | `tests/*.test.mjs` (`6` files: AI router, admin audit, admin MFA, mail scan, preflight probes, team export). | **130 / 130 Passed** (`19` suites) | **PASS** |
-| **AI Router & Jobs** | `npm run test:ai` | `tests/ai-router.test.mjs` — slot resolution, fallback rules, worker retries, QC word counts, greeting rules. | **98 / 98 Passed** (`13` suites) | **PASS** |
-| **Staging & Playwright Verification** | `npm run test:full`, `npm run test:design-lock`, `node scripts/verify-qc-review.mjs` | `11` verification scripts under `scripts/verify-*.mjs` covering auth/demo, multi-tenant RLS, error boundaries, UI layout, navigation, readiness, and visual design lock. | **11 scripts** | **Staging suite** |
-| **TypeScript Typecheck** | `npx next typegen && npx tsc --noEmit` | Strict TypeScript types across all source files. | **0 Errors** | **PASS** |
-| **Production Build** | `npm run build` | Next.js Turbopack optimized production build (`101 / 101` statically generated paths; `40` API + `6` app/auth `route.ts` handlers; `26` `page.tsx` routes). | **Compiled cleanly** | **PASS** |
-
----
-
-## 2. Infrastructure & Database Status
-
-| Component | Status | Details |
+| PR | What | Date |
 |---|---|---|
-| **Migrations** | **94 Forward / 9 Rollback** | `104` SQL files in `supabase/migrations/` (`85` numbered `001_accounts.sql`..`088_admin_mfa.sql` + `9` dated `2026*.sql`, `9` rollback scripts, `1` pre-flight check `079_lead_brain_BEFORE.sql`). `080` is used twice; `083` and `085` live on other branches; migrations `076` and `086` do not exist (reason unknown). |
-| **Remote Staging Project** | **Active** | Remote Supabase staging instance `xjqtgvhnbyepfinqonzm` with verified test users and admin role. |
-| **Multi-Tenant RLS** | **100% Enforced** | `69` tables defined across forward migrations (`65` application tables + `4` internal backup/metadata tables), all `69` with `ENABLE ROW LEVEL SECURITY` (`46` with explicit policies, `23` default-deny). |
-| **Admin Role Isolation** | **Verified (A1)** | Platform admin (`staging-admin@kestrelleads.com`) accesses Owner portal; regular users are redirected to Home. |
+| 73 | Release guards: migration guard (`supabase/applied-migrations.json` + `scripts/check-migrations.mjs`), staging e2e workflow (skips until secrets are set), versioned extension release (`src/lib/extension-release.json`, `scripts/release-extension.mjs`) | 7 Dec |
+| 72 | Fix: QC no longer holds every email that uses the evidence fields | 7 Dec |
+| 71 | Inbox read timeouts logged as warnings, errors only after 3 in a row | 7 Dec |
+| 70 | Page-rules for Email Accounts match the code | 7 Dec |
+| 69 | Service Matching step 7: `{{OBSERVATION}}` and `{{EVIDENCE_QUOTE}}` merge fields | 7 Dec |
+| 68 | Service Matching step 6: approval queue (To approve tab, approve mode in Review) | 7 Dec |
+| 67 | Kestrel AI fix: carried-over lookup data keeps its untrusted-text mark | 7 Dec |
+| 66 | Service Matching step 5: Opportunity report card | 4 Dec |
+| 65 | Service Matching step 4: each email written for the lead's matched service | 4 Dec |
+| 64 | Service Matching step 3: ranked matches per service, rule check before the AI | 4 Dec |
+| 63 | Service Matching step 2: background scoring uses every active service | 4 Dec |
+| 62 | Service Matching step 1: no service guessed from its name | 4 Dec |
+| 61, 59 | UI redesign U5: Lead Brain | 4 Dec |
+| 60 | Release process + `checks.yml` (CI on every PR) + `check:live` | 4 Dec |
+| 56 to 58 | UI redesign U4: Owner pages | 3 Dec |
+| 53 to 55 | UI redesign U3: Replies, Campaigns, Home | 3 Dec |
+| 51, 52 | Dark theme is neutral charcoal; spacing pass | 3 Dec |
 
----
+Dates are merge dates (2026). `git log --merges origin/main` has the full list.
 
-## 3. Parked Features (r9 Complete)
+## Not built
 
-In accordance with r9, parked features have been moved out of the active user interface:
-- **Standalone AI Chat**: Moved from `src/app/kestrel-ai-chat/` to `parked/kestrel-ai-chat/` (kept in git). Route redirects to `/`.
-- **Direct Send**: "Write Email" button and unprompted direct composition pane hidden from Replies (`inbox-view.tsx`).
-- **Desktop Connect App**: `.dmg`/`.exe` download card hidden in Integrations (`mcp-view.tsx`). Direct terminal MCP instructions kept.
-- **Autopilot (Automations)**: Sidebar nav hidden; `/app?view=autopilot` redirects to Home; `/api/autopilot/tick` returns 404.
-- **Database Tables**: All related database tables stay intact. Zero tables dropped.
-
----
-
-## 4. Documentation Reorganization (r8 Complete)
-
-- Single source of truth per topic: `docs/DESIGN.md`, `docs/PROGRESS.md`, `docs/BLUEPRINT.md`.
-- Legacy and duplicate audit files preserved in `docs/archive/`.
-- Universal developer rules and boundaries maintained in `AGENTS.md`.
-
----
-
-## 5. UI Polish List
-
-Pending visual polish items approved for future iteration:
-- **Service Catalog Group Spacing**: 16px gap between field groups in Service Catalog (`about-view.tsx`).
-- **Service Catalog Section Titles**: Bigger, more distinct section title typography.
-- **Proof Row Inputs**: Wider proof row inputs (text is currently cut off in client/result inputs).
-
+| Area | Note |
+|---|---|
+| Lead discovery in the app | CSV and Chrome extension only |
+| After a reply | Reply → pipeline routing, proposals, onboarding, project tracking |
+| Autopilot | Parked, not removed |

@@ -49,7 +49,8 @@ Before changing any page, read its file in `page-rules/`.
 | Topic | Primary Document | Description |
 |---|---|---|
 | **Design System** | `docs/DESIGN.md` | Master design specification, CSS tokens, themes, and screen inventory. |
-| **Project Progress** | `docs/PROGRESS.md` | Authoritative progress status, active test suites, and verified milestones. |
+| **Handoff** | `docs/HANDOFF.md` | Read first: current state, open items, and how a change ships. |
+| **Project Progress** | `docs/PROGRESS.md` | What shipped, by pull request. |
 | **System Blueprint** | `docs/BLUEPRINT.md` | Architecture, data model, security boundaries, and infrastructure. |
 | **Admin Portal** | `docs/ADMIN_PORTAL_PLAN.md` | Platform admin requirements, role isolation, and billing ops. |
 | **Page Rules** | `page-rules/*.md` | Detailed UX rules for specific screens (Campaigns, Leads, Inbox, etc.). |
