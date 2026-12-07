@@ -1893,6 +1893,11 @@ function PlanView({ account }: { account: Account | null }) {
       "unknown-plan": "That plan was not found.",
       changed: "Your plan is changing now. Paddle charges or credits the difference, and the new plan shows here within a minute.",
       failed: "The payment page could not be opened. Nothing was charged. Please try again, or contact us.",
+      "bkash-cancelled": "You cancelled the bKash payment. Nothing was charged.",
+      "bkash-failed": "bKash did not complete the payment. If money left your wallet, contact us with the bKash transaction number.",
+      "bkash-check": "bKash took the payment, but Kestrel could not record it yet. We will fix it by hand; contact us with the bKash transaction number.",
+      "card-active": "Your team pays by card now. Cancel it in Manage billing first, then pay with bKash when it ends.",
+      "bkash-active": "Your team has paid with bKash. Switch to card payments after that time ends.",
       "too-many": "Too many tries just now. Please wait a few minutes and try again."
     } as Record<string, string>)[b] ?? "";
   });
@@ -1902,13 +1907,30 @@ function PlanView({ account }: { account: Account | null }) {
   const free = hasFree ? `Free access until ${freeDate}` : "";
   const status = !account ? "Sign in to see your plan"
     : hasFree ? `Free access until ${freeDate}`
-    : paid && account.active !== false ? `${planName(account.plan)} plan · ${account.billing_status === "cancelled" ? "ends" : "renews"} ${new Date(account.paid_until!).toLocaleDateString()}`
+    : paid && account.active !== false ? `${planName(account.plan)} plan · ${account.billing_status === "cancelled" || account.billing_status === "prepaid" ? "ends" : "renews"} ${new Date(account.paid_until!).toLocaleDateString()}`
       : account.active === false ? "Trial ended · choose a plan to carry on"
         : `Free trial, ${daysLeft(account.trial_ends_at)} days left (${TRIAL_DAYS}-day trial)`;
   const current = paid && account?.active !== false ? account?.plan : null;
   const [code, setCode] = useState("");
   const [codeMsg, setCodeMsg] = useState("");
   const [codeOpen, setCodeOpen] = useState(false);
+  // How to pay (database 20261207b/c): card in US dollars through Paddle, or bKash in taka, prepaid for 1, 3 or 12 months.
+  const prepaid = account?.billing_status === "prepaid";
+  const [method, setMethod] = useState<"card" | "bkash">(prepaid ? "bkash" : "card");
+  const [months, setMonths] = useState<1 | 3 | 12>(1);
+  const [prices, setPrices] = useState<{ bkash: boolean; bdt: Record<string, number> } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    supabaseBrowser().rpc("billing_prices").then(({ data, error }) => {
+      if (!alive || error || !data) return;
+      const d = data as { bkash_ready: boolean; prices: { plan: string; provider: string; months: number; amount_minor: number }[] };
+      setPrices({ bkash: d.bkash_ready, bdt: Object.fromEntries(d.prices.filter((x) => x.provider === "bkash").map((x) => [`${x.plan}:${x.months}`, x.amount_minor])) });
+    });
+    return () => { alive = false; };
+  }, []);
+  const bkash = method === "bkash" && Boolean(prices?.bkash);
+  const taka = (plan: string) => prices?.bdt[`${plan}:${months}`];
+  const endsSoon = prepaid && account?.paid_until ? daysLeft(account.paid_until) : null;
   const [aiUsed, setAiUsed] = useState<number | null>(null);
   useEffect(() => {
     if (!account?.team_id) return;
@@ -1931,7 +1953,7 @@ function PlanView({ account }: { account: Account | null }) {
   }
   return (
     <div className="app-page">
-      <header className="head"><div><h1>Plan and billing <Tip text="Your free trial includes everything. After it ends, choose a plan to keep collecting leads and using AI. Card payments are handled by Paddle: cards, VAT or sales tax, and receipts. Cancel any time." /></h1><span className="sub">{free || status}</span></div>
+      <header className="head"><div><h1>Plan and billing <Tip text="Your free trial includes everything. After it ends, choose a plan to keep collecting leads and using AI. Card payments are handled by Paddle: cards, VAT or sales tax, and receipts. Cancel any time. In Bangladesh you can also pay with bKash, 1, 3 or 12 months at a time." /></h1><span className="sub">{free || status}</span></div>
         <div className="head-actions">
           {owner && account?.billing_portal ? <a className="btn glass small" href={account.billing_portal} target="_blank" rel="noreferrer">Manage billing</a> : null}
           {owner ? <button type="button" className="btn glass small" onClick={() => { setCodeMsg(""); setCodeOpen(true); }}>Have an access code?</button> : null}
@@ -1939,7 +1961,7 @@ function PlanView({ account }: { account: Account | null }) {
       {account ? (
         <div className="kpis plan-kpis">
           <div><small>Plan</small><b>{planNow}</b></div>
-          <div><small>Status</small><b>{hasFree ? "Free access" : account.active === false ? "Read-only" : paid ? (account.billing_status === "cancelled" ? "Ends" : "Active") : "Trial"}</b>
+          <div><small>Status</small><b>{hasFree ? "Free access" : account.active === false ? "Read-only" : paid ? (account.billing_status === "cancelled" || account.billing_status === "prepaid" ? "Ends" : "Active") : "Trial"}</b>
             <i className="kpi-note">{hasFree ? `Until ${freeDate}` : paid ? new Date(account.paid_until!).toLocaleDateString() : account.active === false ? "Choose a plan" : `${daysLeft(account.trial_ends_at)} days left`}</i></div>
           <div><small>Team</small><b>{(account.members?.length ?? 1).toLocaleString()} {account.members?.length === 1 ? "person" : "people"}</b><i className="kpi-note">{seats}</i></div>
           {hasFree ? <div><small>Free access</small><b>Until</b><i className="kpi-note">{freeDate}</i></div> : null}
@@ -1956,6 +1978,17 @@ function PlanView({ account }: { account: Account | null }) {
         </p>
       ) : null}
       {account?.active === false && !hasFree ? <p className="plan-msg lock-msg">Your trial has ended, so Kestrel is read-only. Your leads are safe and you can still export them. Pick a plan below to unlock adding leads, the extension and AI again.</p> : null}
+      {endsSoon !== null && endsSoon <= 7 && account?.active !== false ? <p className="plan-msg lock-msg">Your bKash plan ends {endsSoon <= 0 ? "today" : `in ${endsSoon} day${endsSoon === 1 ? "" : "s"}`}. {owner ? "Pay again below to keep going: the new months start when the current ones end." : "Ask your team owner to pay again."}</p> : null}
+      {owner && prices?.bkash ? (
+        <div className="in"><span>Pay with <Tip text="Card: Paddle charges US dollars every month until you cancel. bKash: pay in taka for 1, 3 or 12 months at a time; Kestrel reminds you before it ends. bKash cannot renew by itself." /></span>
+          <div className="seg">{(["card", "bkash"] as const).map((v) => (
+            <button key={v} type="button" className={method === v ? "on" : ""} onClick={() => setMethod(v)}>{v === "card" ? "Card (USD)" : "bKash (taka)"}</button>
+          ))}</div>
+          {bkash ? <div className="seg">{([1, 3, 12] as const).map((m) => (
+            <button key={m} type="button" className={months === m ? "on" : ""} onClick={() => setMonths(m)}>{m === 1 ? "1 month" : m === 12 ? "12 months" : "3 months"}</button>
+          ))}</div> : null}
+        </div>
+      ) : null}
       <OfferBanner />
       {account?.role === "owner" ? <OfferCode demo={false} /> : null}
       <div className="plan-grid">
@@ -1964,7 +1997,9 @@ function PlanView({ account }: { account: Account | null }) {
             {current === p.id ? <span className="price-tag">Your plan</span> : !current && p.id === "pro" ? <span className="price-tag">Most popular</span> : null}
             <h3>{p.name}</h3>
             <p className="price-line">{p.tagline}</p>
-            {INTRO.percent ? (
+            {bkash && taka(p.id) ? (
+              <p className="price-amount"><b>৳{(taka(p.id)! / 100).toLocaleString()}</b><span>{months === 1 ? "for 1 month" : `for ${months} months`}</span></p>
+            ) : INTRO.percent ? (
               <>
                 <p className="price-amount"><b>{money(introPrice(p.price, INTRO))}</b><s>{money(p.price)}</s><span>per month</span></p>
                 <p className="price-offer">{INTRO.percent}% off for {INTRO.months} months, then {money(p.price)}</p>
@@ -1972,7 +2007,8 @@ function PlanView({ account }: { account: Account | null }) {
             ) : <p className="price-amount"><b>{money(p.price)}</b><span>per month</span></p>}
             <p className="price-seats">{p.seats}</p>
             <ul className="checks">{p.points.map((x) => <li key={x}>{x}</li>)}</ul>
-            {current === p.id ? <button className="btn glass" type="button" disabled>Current plan</button>
+            {bkash && owner && taka(p.id) ? <a className={`btn ${current === p.id || (!current && p.id === "pro") ? "go" : "glass"}`} href={`/api/billing/checkout?plan=${p.id}&provider=bkash&months=${months}`}>{current === p.id ? "Pay again with bKash" : `Pay with bKash`}</a>
+              : current === p.id ? <button className="btn glass" type="button" disabled>Current plan</button>
               : !owner ? <button className="btn glass" type="button" disabled>Owner chooses the plan</button>
                 : current && account?.billing_portal ? <a className="btn glass" href={`/api/billing/checkout?plan=${p.id}`}>Switch to {p.name}</a>
                   : <a className={`btn ${p.id === "pro" ? "go" : "glass"}`} href={`/api/billing/checkout?plan=${p.id}`}>Choose {p.name}</a>}
