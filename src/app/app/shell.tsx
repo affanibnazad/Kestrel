@@ -1651,7 +1651,8 @@ function ExtensionConnect({ account, email }: { account: Account | null; email: 
 }
 
 // The team's search progress (shared by every connected extension): mode | site | keyword | place.
-type ProgressRow = { key: string; status: string; found: number | null; saved: number | null; at: string };
+// with_website / with_email: saved leads with a website and with an email (extension 2.10.1, migration 20261207b); null before that.
+type ProgressRow = { key: string; status: string; found: number | null; saved: number | null; with_website?: number | null; with_email?: number | null; at: string };
 const MODE_NAMES: Record<string, string> = { maps: "Google Maps", search: "Google Search", osm: "OpenStreetMap", companies: "Companies House", youtube: "YouTube" };
 function ProgressView({ account, go }: { account: Account | null; go: (v: string) => void }) {
   const [rows, setRows] = useState<ProgressRow[] | null>(null);
@@ -1659,7 +1660,8 @@ function ProgressView({ account, go }: { account: Account | null; go: (v: string
   const [show, setShow] = useState<"all" | "done" | "partial">("all");
   useEffect(() => {
     if (!account || account.team_id === "demo") { Promise.resolve().then(() => setRows([])); return; }
-    supabaseBrowser().from("progress").select("key,status,found,saved,at").eq("team_id", account.team_id).order("at", { ascending: false }).limit(1000)
+    // "*" so the page still loads where 20261207b has not run yet.
+    supabaseBrowser().from("progress").select("*").eq("team_id", account.team_id).order("at", { ascending: false }).limit(1000)
       .then(({ data }) => setRows((data as ProgressRow[] | null) ?? []));
   }, [account]);
   const list = rows ?? [];
@@ -1680,11 +1682,11 @@ function ProgressView({ account, go }: { account: Account | null; go: (v: string
       </div>
       <div className="table-card members acct-table">
         <table className="leads">
-          <thead><tr><th>Keyword</th><th>Place</th><th>Source</th><th>Status</th><th>Saved</th><th>When</th></tr></thead>
+          <thead><tr><th>Keyword</th><th>Place</th><th>Source</th><th>Status</th><th>Saved</th><th>With website</th><th>With email</th><th>When</th></tr></thead>
           <tbody>{shown.map((r) => {
             const [mode, site, keyword, place] = r.key.split("|");
             return <tr key={r.key}><td className="cap"><b>{keyword}</b></td><td className="cap">{place}</td><td>{MODE_NAMES[mode] ?? mode}{site ? ` · ${site}` : ""}</td>
-              <td><em className={`pill ${r.status === "done" ? "good" : "maybe"}`}>{r.status === "done" ? "Done" : "Part done"}</em></td><td>{(r.saved ?? 0).toLocaleString()}</td><td>{new Date(r.at).toLocaleDateString()}</td></tr>;
+              <td><em className={`pill ${r.status === "done" ? "good" : "maybe"}`}>{r.status === "done" ? "Done" : "Part done"}</em></td><td>{(r.saved ?? 0).toLocaleString()}</td><td>{r.with_website == null ? "—" : r.with_website.toLocaleString()}</td><td>{r.with_email == null ? "—" : r.with_email.toLocaleString()}</td><td>{new Date(r.at).toLocaleDateString()}</td></tr>;
           })}</tbody>
         </table>
         {rows && !list.length ? <div className="empty"><div><b>No searches yet</b><Tip text="Connect the extension (Settings → Integrations), then run a search. Each finished keyword and place shows here." /><button type="button" className="btn go small" onClick={() => go("get")}>Get the extension</button></div></div>

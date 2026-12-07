@@ -1,6 +1,17 @@
 // What's New. Add the newest version at the top. Short, plain lines.
 globalThis.QuarryChangelog = [
   {
+    version: "2.10.1",
+    date: "2026-12-07",
+    title: "For every kind of business",
+    items: [
+      "Hiring check: the default job words now cover marketing, design, development, sales and video roles, not only video. If you used the old default, your box now shows those video words, so nothing changes for you.",
+      "Found companies go to the list \"Hiring\" (before: \"Hiring video\").",
+      "Companies House: 11 more business types, such as accountants, law firms, estate agents and dentists.",
+      "Search progress in the Kestrel App now shows how many saved leads had a website and how many had an email.",
+    ],
+  },
+  {
     version: "2.10.0",
     date: "2026-12-07",
     title: "More Maps leads with a website",
