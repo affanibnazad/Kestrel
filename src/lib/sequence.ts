@@ -12,7 +12,9 @@ export const isTaskStep = (s: { kind?: string } | null | undefined) => Boolean(s
 export type Step = { day: number; subject: string; body: string; variants?: string[]; kind?: StepKind };
 export type Sequence = { id?: string; name: string; offer_id: string | null; steps: Step[]; stop_on_reply: boolean; weekdays_only: boolean };
 // What the AI wrote for one lead: the first email's parts and one personal text per follow-up.
-export type SequenceParts = { first_name: string; subject: string; icebreaker: string; question: string; follow_ups: string[]; one_line?: string };
+export type SequenceParts = { first_name: string; subject: string; icebreaker: string; question: string; follow_ups: string[]; one_line?: string } & EvidenceParts;
+// Service Matching Step 7: a verified fact from the lead's own website and its exact words (evidenceTokens below).
+export type EvidenceParts = { observation?: string; evidence_quote?: string };
 export type SenderBits = { sender_name: string; business: string; address: string; signature: string; booking_link?: string };
 export type Rendered = { step: number; day: number; subject: string; body: string; missing: string[]; variant?: string; kind?: StepKind };
 export const VARIANT_LETTERS = ["A", "B", "C"] as const;
@@ -50,7 +52,34 @@ export const MERGE_FIELDS: Record<string, string> = {
   SENDER_NAME: "Your sender name",
   BUSINESS: "Your business name",
   BOOKING_LINK: "Your booking link (Calendly, Cal.com…), from AI → Emails come from",
+  OBSERVATION: "A fact Kestrel verified on the lead's website (Research), never a guess. Leads without one are held, not sent",
+  EVIDENCE_QUOTE: "The exact words from the lead's website that prove that fact. Leads without one are held, not sent",
 };
+
+// Step 7: the evidence merge fields come ONLY from the lead's verified research observations (each one's quote was
+// found in the page text when it was saved), never from hypotheses, unknowns or the AI's own words. Website text is
+// other people's text, so a value is used only when it is short, plain and carries no link, email, @ or merge field;
+// otherwise the field stays empty and the email is held ([OBSERVATION] is blocked by emailStepsProblem).
+// The name has no digit on purpose: the database's start-campaign guard (054) spots [LETTERS_ONLY] placeholders.
+const EVIDENCE_MAX = 200;
+export function safeEvidence(text: unknown): string {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (!t || t.length > EVIDENCE_MAX) return "";
+  if (/https?:|www\.|@|\{\{|\}\}|\[[A-Z][A-Z_]{2,}\]|<|>/i.test(t)) return "";
+  // A dot joining two words like a web address ("site.com", "x . io").
+  if (/[\p{L}\d]\.[\p{L}]{2,}\b|\s\.\s*\p{Ll}{2,}|\bdot\s+(com|net|org|io|co)\b/iu.test(t)) return "";
+  return t;
+}
+export function evidenceTokens(research: unknown): EvidenceParts {
+  const obs = (research as { observations?: unknown } | null | undefined)?.observations;
+  if (!Array.isArray(obs)) return {};
+  for (const o of obs as { fact?: unknown; quote?: unknown }[]) {
+    // The fact goes mid-sentence in a step ("I saw that {{OBSERVATION}}."), so its own end punctuation is dropped.
+    const fact = safeEvidence(o?.fact).replace(/[\s.!?;:,]+$/, ""), quote = safeEvidence(o?.quote);
+    if (fact && quote) return { observation: fact, evidence_quote: quote };
+  }
+  return {};
+}
 const FIELD_RE = /\{\{\s*([A-Za-z_]+)\s*\}\}/g;
 export const fieldsIn = (text: string) => [...String(text || "").matchAll(FIELD_RE)].map((m) => m[1].toUpperCase());
 export const unknownFields = (text: string) => [...new Set(fieldsIn(text).filter((f) => !(f in MERGE_FIELDS)))];
@@ -103,6 +132,7 @@ export function renderStep(step: Step, index: number, parts: Partial<SequencePar
     ONE_LINE: String(parts.one_line || oneLine || "").trim(),
     FOLLOW_UP: index > 0 ? (parts.follow_ups?.[index - 1] || "") : "",
     SENDER_NAME: String(s.sender_name || "").trim(), BUSINESS: String(s.business || "").trim(), BOOKING_LINK: String(s.booking_link || "").trim(),
+    OBSERVATION: safeEvidence(parts.observation), EVIDENCE_QUOTE: safeEvidence(parts.evidence_quote),
   };
   const missing = new Set<string>();
   const fill = (text: string) => String(text || "").replace(FIELD_RE, (_m, f: string) => {

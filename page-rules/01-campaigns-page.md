@@ -29,3 +29,4 @@ The Campaigns page manages cold outreach email campaigns, statuses, lead sequenc
 - Follow-up delays default to 3–5 business days.
 - Bounces exceeding 1% display a verification recommendation alert.
 - Email merge variables (`{{FIRST_NAME}}`, `{{ICEBREAKER}}`, `{{ONE_LINE}}`, `{{QUESTION}}`) are sanitized and validated.
+- Evidence fields (Service Matching Step 7): `{{OBSERVATION}}` and `{{EVIDENCE_QUOTE}}` come only from the lead's verified research observations (`evidenceTokens()` in `src/lib/sequence.ts`), never from hypotheses or the AI's answer. Text with a link, email, `@`, merge field or over 200 characters is not used. A lead without one keeps `[OBSERVATION]` visible and is held by `emailStepsProblem` and the start-campaign guard (054). The names have no digit on purpose, so the 054 guard pattern catches them.

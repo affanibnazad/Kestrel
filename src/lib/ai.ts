@@ -4,7 +4,7 @@
 // Mail phase 2: with a sequence, the same call also writes one personal text per follow-up (follow_up_1..3).
 import { AUTO, modelForTask } from "./ai-models";
 import { greetName, resolveGreetingTarget } from "./email-check";
-import { variantCount, variantFor, followUpCount, followUpPurposes, followUpSteps, renderAll, type Step } from "./sequence";
+import { variantCount, variantFor, followUpCount, followUpPurposes, followUpSteps, renderAll, type EvidenceParts, type Step } from "./sequence";
 import type { VoiceNotes } from "./about";
 import type { ChosenAngle } from "./angles";
 
@@ -1104,15 +1104,17 @@ export function safeOneLine(rewrite: string | undefined, original: string): stri
   if (nums.some((n) => !allowed.has(n))) return undefined;
   return r;
 }
-export function makeDraft(p: Parts, o: Offer, s: Sender, by: string, seq?: { steps: Step[]; id?: string } | null, followUps: string[] = [], leadId = "", voiceNotes?: VoiceNotes): Draft {
-  p = { ...p, one_line: safeOneLine(p.one_line, o.one_line) };
+// evidence (Step 7): {{OBSERVATION}} / {{EVIDENCE_QUOTE}}, only from evidenceTokens(lead.data.research). It is a separate
+// input on purpose: the AI's answer or a results file can never fill these fields with its own words.
+export function makeDraft(p: Parts, o: Offer, s: Sender, by: string, seq?: { steps: Step[]; id?: string } | null, followUps: string[] = [], leadId = "", voiceNotes?: VoiceNotes, evidence: EvidenceParts = {}): Draft {
+  p = { first_name: p.first_name, subject: p.subject, icebreaker: p.icebreaker, question: p.question, one_line: safeOneLine(p.one_line, o.one_line) };
   const base: Draft = {
     firstName: p.first_name, subject: p.subject, icebreaker: p.icebreaker, question: p.question, body: assemble(p, o, s, voiceNotes), by, at: Date.now(),
     flags: bannedIn(`${p.subject} ${p.icebreaker} ${p.question} ${followUps.join(" ")}`)
   };
   if (!seq) return base;
   const v = variantFor(leadId, variantCount(seq.steps));
-  const rendered = renderAll(seq.steps, { ...p, follow_ups: followUps }, o.one_line, s, v);
+  const rendered = renderAll(seq.steps, { ...p, follow_ups: followUps, observation: evidence.observation, evidence_quote: evidence.evidence_quote }, o.one_line, s, v);
   const steps = rendered.map((r) => ({ day: r.day, subject: r.subject, body: r.body, ...(r.variant ? { variant: r.variant } : {}), ...(r.kind ? { kind: r.kind } : {}) }));
   const letter = rendered.find((r) => r.variant)?.variant;
   return {

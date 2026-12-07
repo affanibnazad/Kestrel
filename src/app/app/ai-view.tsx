@@ -11,7 +11,7 @@ import {
 } from "@/lib/ai";
 import { AUTO } from "@/lib/ai-models";
 import AiKit from "./ai-kit";
-import { DEFAULT_STEPS, cleanSteps, followUpCount, stepsForFollowUps, type Step } from "@/lib/sequence"; import { logAiActivity } from "@/lib/ai-activity";
+import { DEFAULT_STEPS, cleanSteps, evidenceTokens, followUpCount, stepsForFollowUps, type Step } from "@/lib/sequence"; import { logAiActivity } from "@/lib/ai-activity";
 import {
   cleanJobError,
   countJobs24h,
@@ -418,7 +418,7 @@ export default function AiView({ account, leads, demo, editable, onLeads, toast,
           // Only as many follow-ups as the file has, so no step is saved with an empty [FOLLOW_UP] (older files have none).
           const fu = e.follow_ups ?? [], useSteps = stepsForFollowUps(steps ?? DEFAULT_STEPS, fu.length);
           const seq = { steps: useSteps, ...(choice !== "default" && choice !== "none" ? { id: choice } : {}) };
-          const outreach = makeDraft(e, offer, settings, "agent", seq, fu.slice(0, followUpCount(useSteps)), x.id);
+          const outreach = makeDraft(e, offer, settings, "agent", seq, fu.slice(0, followUpCount(useSteps)), x.id, undefined, evidenceTokens((data as { research?: unknown }).research));
           const { error } = await sb().from("leads").update({ data: { ...data, outreach } }).eq("id", x.id);
           if (!error) { saved++; next[x.id] = { ...(next[x.id] ?? { id: x.id, ai: null }), drafted: String(outreach.at), fu: outreach.followUps?.[0] ?? null }; }
         }
