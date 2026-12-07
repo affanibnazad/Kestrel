@@ -336,10 +336,10 @@ function renderSafety() {
 // Private network guard. fetch() cannot show where a redirect goes before following it, so a check after the fetch
 // is too late: a public website could already have sent Kestrel to your router or office server. Instead the
 // browser's own request blocker (declarativeNetRequest session rule) stops Kestrel's requests to private addresses
-// at every redirect step, before they are sent. Websites you type in Sites mode may be local: only those exact hosts
-// get an allow rule. If the browser does not allow the rule (Brave in some setups), redirects are not followed.
+// at every redirect step, before they are sent. A local website you type in Sites mode is read alone: other website
+// reads wait, that one exact address is allowed only while it loads, then blocked again. If the browser does not
+// allow the rules (Brave in some setups), redirects are not followed.
 const PRIVATE_BLOCK_RULES = L.PRIVATE_URL_RES.map((_, i) => 7002 + i), PRIVATE_ALLOW_RULE = 7020;
-const allowedPrivate = new Set();
 let netGuard = null;
 function privateGuard() {
   if (!netGuard) netGuard = (async () => {
@@ -355,14 +355,33 @@ function privateGuard() {
   })();
   return netGuard;
 }
-async function allowPrivateHost(host) {
-  if (!host || allowedPrivate.has(host)) return;
-  allowedPrivate.add(host);
-  try {
-    await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [PRIVATE_ALLOW_RULE], addRules: [{ id: PRIVATE_ALLOW_RULE, priority: 2,
-      action: { type: "allow" },
-      condition: { requestDomains: [...allowedPrivate].map((h) => h.replace(/^\[|\]$/g, "")), initiatorDomains: [chrome.runtime.id], resourceTypes: ["xmlhttprequest", "other"] } }] });
-  } catch (_) { /* the block rule stays; that local site just cannot be read */ }
+// Reads of public websites run side by side; a local Sites-mode read waits for them to finish and runs alone.
+let publicReads = 0, localOpen = null, localQueue = Promise.resolve();
+const publicIdle = [];
+async function asPublicRead(run) {
+  while (localOpen) await localOpen;
+  publicReads++;
+  try { return await run(); } finally { if (--publicReads === 0) publicIdle.splice(0).forEach((r) => r()); }
+}
+function asLocalRead(host, run) {
+  const turn = localQueue.then(async () => {
+    let done;
+    localOpen = new Promise((r) => (done = r));
+    try {
+      if (publicReads) await new Promise((r) => publicIdle.push(r));
+      const exact = host.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [PRIVATE_ALLOW_RULE], addRules: [{ id: PRIVATE_ALLOW_RULE, priority: 2,
+        action: { type: "allow" }, condition: { regexFilter: `^https?://${exact}(:[0-9]+)?([/?#]|$)`, isUrlFilterCaseSensitive: true,
+          initiatorDomains: [chrome.runtime.id], resourceTypes: ["xmlhttprequest", "other"] } }] }).catch(() => {});
+      return await run();
+    } finally {
+      await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [PRIVATE_ALLOW_RULE] }).catch(() => {});
+      localOpen = null;
+      done();
+    }
+  });
+  localQueue = turn.catch(() => {});
+  return turn;
 }
 // Follow redirects only when the browser guard is on; without it a redirect is treated as "page not readable".
 async function safeFetch(url, allowPrivate, ms) {
@@ -372,8 +391,9 @@ async function safeFetch(url, allowPrivate, ms) {
   const isLocal = L.isPrivateHost(u.hostname);
   if (isLocal && !allowPrivate) return null;
   const guarded = await privateGuard();
-  if (isLocal && guarded) await allowPrivateHost(u.hostname);
-  const res = await fetch(u.href, { credentials: "omit", redirect: guarded ? "follow" : "manual", signal: stopSignal(ms) });
+  const go = () => fetch(u.href, { credentials: "omit", redirect: guarded ? "follow" : "manual", signal: stopSignal(ms) });
+  // The allow window ends when the response headers arrive: redirects are over by then, the body is read afterwards.
+  const res = await (isLocal && guarded ? asLocalRead(u.hostname, go) : asPublicRead(go));
   if (res.type === "opaqueredirect") return null;
   // A second check on the final address (also covers browsers where the guard could not be set).
   if (!allowPrivate && L.isPrivateHost(new URL(res.url || u.href).hostname)) return null;

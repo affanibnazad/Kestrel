@@ -117,9 +117,16 @@
       return false;
     }
     const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-    if (!m) return false;
-    return privateV4(Number(m[1]), Number(m[2]));
+    if (m) return privateV4(Number(m[1]), Number(m[2]));
+    // Names that point at any address you write into them (127.0.0.1.nip.io, 10-0-0-1.sslip.io, lvh.me), and any
+    // name with a private address written in it, are treated as private too.
+    if (WILDCARD_DNS.some((d) => h === d || h.endsWith(`.${d}`))) return true;
+    for (const e of h.matchAll(/(?:^|[.-])(\d{1,3})[.-](\d{1,3})[.-]\d{1,3}[.-]\d{1,3}(?=[.-]|$)/g)) {
+      if (Number(e[1]) <= 255 && privateV4(Number(e[1]), Number(e[2]))) return true;
+    }
+    return false;
   }
+  const WILDCARD_DNS = ["nip.io", "sslip.io", "xip.io", "localtest.me", "lvh.me", "vcap.me", "traefik.me", "local.gd", "localhost.direct"];
   // The same rule for the browser's own request blocker (declarativeNetRequest, RE2 syntax). It blocks Kestrel's own
   // requests to these addresses even when a public website redirects there, before the request is sent. Several small
   // patterns, because Chrome refuses one pattern over 2 KB once compiled. Chrome lower-cases hosts and turns
@@ -134,6 +141,9 @@
     `^https?://100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.[0-9.]+${END}`,
     `^https?://(22[4-9]|2[3-5][0-9])\\.[0-9.]+${END}`,
     "^https?://\\[",
+    `^https?://([a-z0-9.-]*\\.)?(${WILDCARD_DNS.map((d) => d.replace(/\./g, "\\.")).join("|")})\\.?${END}`,
+    `^https?://([a-z0-9.-]*[.-])?((0|10|127)[.-][0-9]{1,3}|169[.-]254|192[.-]168|172[.-](1[6-9]|2[0-9]|3[01])|198[.-]1[89])[.-][0-9]{1,3}[.-][0-9]{1,3}[.-][a-z0-9.-]+${END}`,
+    `^https?://([a-z0-9.-]*[.-])?100[.-](6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])[.-][0-9]{1,3}[.-][0-9]{1,3}[.-][a-z0-9.-]+${END}`,
   ];
 
   // Progress tracking. One key per search: mode, site (search only), keyword and full location.
