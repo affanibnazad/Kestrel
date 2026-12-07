@@ -1,5 +1,5 @@
--- Rollback for 20261207b_billing_core.sql: removes the new payment tables and functions.
--- Lemon Squeezy (008, 039, 040, 046) is untouched by 20261207b, so nothing needs restoring.
+-- Rollback for 20261207d_billing_core.sql: removes the new payment tables and functions.
+-- Lemon Squeezy (008, 039, 040, 046) is untouched by 20261207d, so nothing needs restoring.
 -- Teams keep whatever plan / paid_until the new system last wrote.
 drop function if exists public.set_plan_price(text, text, integer, integer, integer, text, boolean);
 drop function if exists public.set_billing_key(text, text);

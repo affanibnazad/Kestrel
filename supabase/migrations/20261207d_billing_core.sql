@@ -1,4 +1,4 @@
--- 20261207b_billing_core.sql
+-- 20261207d_billing_core.sql
 -- New payment system (Affan chose "Paddle + bKash", 7 Dec 2026). Lemon Squeezy stops taking payments on 31 Mar 2027.
 --
 -- Kestrel now keeps its own record of prices, subscriptions and payments. Paddle (cards, USD) and bKash (BDT) only move

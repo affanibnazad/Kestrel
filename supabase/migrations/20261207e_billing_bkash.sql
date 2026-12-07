@@ -1,5 +1,5 @@
--- 20261207c_billing_bkash.sql
--- bKash (Bangladesh mobile money) on Kestrel's billing layer (20261207b). Needs 20261207b first.
+-- 20261207e_billing_bkash.sql
+-- bKash (Bangladesh mobile money) on Kestrel's billing layer (20261207d). Needs 20261207d first.
 --
 -- bKash Tokenized Checkout cannot charge a wallet by itself: the customer enters their PIN for every payment. So a bKash
 -- plan is prepaid: the owner pays for 1, 3 or 12 months, Kestrel shows a reminder before it ends, and the owner pays

@@ -5,7 +5,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { Tip } from "@/components/ui";
 import { askConfirm } from "@/components/dialog";
 
-// Owner → Payments (database 20261207b): Paddle keys, prices, and the latest payments. Keys go to Supabase Vault and are
+// Owner → Payments (database 20261207d): Paddle keys, prices, and the latest payments. Keys go to Supabase Vault and are
 // never shown again; only their last 4 characters are.
 type Price = { plan: string; provider: "paddle" | "bkash"; months: number; currency: "USD" | "BDT"; amount_minor: number; usd_cents: number; paddle_price_id: string | null; active: boolean };
 type Recent = { id: string; receipt: string | null; created_at: string; provider: string; plan: string; months: number; currency: string; amount_minor: number; status: string; test_mode: boolean; team: string };
@@ -47,7 +47,7 @@ export default function OwnerPayments({ toast }: { toast: (t: string) => void })
 
   const load = useCallback(async () => {
     const { data, error } = await supabaseBrowser().rpc("billing_admin");
-    if (error) { setErr(/billing_admin|schema cache|does not exist/i.test(error.message) ? "Payments need database update 20261207b_billing_core.sql." : error.message); return; }
+    if (error) { setErr(/billing_admin|schema cache|does not exist/i.test(error.message) ? "Payments need database update 20261207d_billing_core.sql." : error.message); return; }
     setData(data as Admin); setErr("");
   }, []);
   useEffect(() => { Promise.resolve().then(load); }, [load]);

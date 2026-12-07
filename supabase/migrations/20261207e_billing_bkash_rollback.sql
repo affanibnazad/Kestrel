@@ -1,4 +1,4 @@
--- Rollback for 20261207c_billing_bkash.sql: removes the bKash functions and puts back the 20261207b versions of
+-- Rollback for 20261207e_billing_bkash.sql: removes the bKash functions and puts back the 20261207d versions of
 -- billing_begin, sync_team_billing and billing_admin. Payments and subscriptions already recorded stay.
 drop function if exists public.bkash_refunded(text, uuid, text, jsonb);
 drop function if exists public.bkash_refund_info(uuid);

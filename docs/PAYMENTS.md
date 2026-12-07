@@ -1,6 +1,6 @@
 # Payments
 
-Kestrel's own billing layer (database `20261207b_billing_core.sql`, 7 Dec 2026). Affan chose **Paddle + bKash**.
+Kestrel's own billing layer (database `20261207d_billing_core.sql`, 7 Dec 2026). Affan chose **Paddle + bKash**.
 Lemon Squeezy stops taking payments on 31 March 2027 and is removed in a later pull request.
 
 | Part | Where |
@@ -8,7 +8,7 @@ Lemon Squeezy stops taking payments on 31 March 2027 and is removed in a later p
 | Prices, subscriptions, payments, provider events | tables `plan_prices`, `subscriptions`, `payments`, `billing_events` |
 | What a team may do | unchanged: `teams.plan` / `paid_until` → `team_active()`. `sync_team_billing()` writes them from `subscriptions` |
 | Card payments (USD) | Paddle. `src/lib/billing/paddle.ts`, `/api/billing/checkout`, `/pay`, `/api/billing/paddle` (webhook), `/api/billing/portal` |
-| bKash (BDT, prepaid 1, 3 or 12 months) | database `20261207c_billing_bkash.sql`. `src/lib/billing/bkash.ts`, `/api/billing/checkout?provider=bkash`, `/api/billing/bkash` (callback: executes on bKash's server, database checks id and amount), `/api/billing/bkash/refund` (Owner → Payments) |
+| bKash (BDT, prepaid 1, 3 or 12 months) | database `20261207e_billing_bkash.sql`. `src/lib/billing/bkash.ts`, `/api/billing/checkout?provider=bkash`, `/api/billing/bkash` (callback: executes on bKash's server, database checks id and amount), `/api/billing/bkash/refund` (Owner → Payments) |
 | Keys and prices | Owner → Payments. Keys go to Supabase Vault; the server reads them with `billing_config(MAIL_SERVER_SECRET)` |
 | Creator commission | `billing_commission()` on each paid payment, in US cents before tax; reversed on refund |
 
