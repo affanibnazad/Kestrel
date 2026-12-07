@@ -152,6 +152,7 @@
         <label class="cell"><span>Vary the wait</span><input class="sw" type="checkbox" data-set="safety.jitter"></label>
         <label class="cell"><span>Pause after a check, hours</span><input type="number" min="1" max="72" data-set="safety.cooldownHours"></label>
         <label class="cell"><span>Maps searches per day</span><input type="number" min="0" data-set="safety.daily.maps"></label>
+        <label class="cell"><span>Maps business pages per day</span><input type="number" min="0" data-set="safety.daily.mapsPlace"></label>
         <label class="cell"><span>Google searches per day</span><input type="number" min="0" data-set="safety.daily.search"></label>
         <label class="cell"><span>YouTube searches per day</span><input type="number" min="0" data-set="safety.daily.youtube"></label>
         <label class="cell"><span>YouTube channels per day</span><input type="number" min="0" data-set="safety.daily.ytChannels"></label>
@@ -172,6 +173,7 @@
         <label class="cell"><span>Break length, minutes</span><input type="number" min="1" data-set="limits.breakMin"></label>
         <label class="cell"><span>Scroll depth</span><input type="number" min="1" max="100" data-set="limits.scrollRounds"></label>
         <label class="cell"><span>Stop after failures</span><input type="number" min="1" data-set="limits.failStop"></label>
+        <label class="cell"><span>Business pages per Maps search <em>0 = off</em></span><input type="number" min="0" max="60" data-set="limits.placeLookups"></label>
         <label class="cell"><span>Pages per website</span><input type="number" min="1" max="5" data-set="limits.sitePages"></label>
         <label class="cell"><span>Websites at once</span><input type="number" min="1" max="12" data-set="limits.siteWorkers"></label>
         <label class="cell"><span>Website timeout, seconds</span><input type="number" min="3" max="40" data-set="limits.siteTimeout"></label>

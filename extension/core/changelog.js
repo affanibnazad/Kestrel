@@ -1,6 +1,16 @@
 // What's New. Add the newest version at the top. Short, plain lines.
 globalThis.QuarryChangelog = [
   {
+    version: "2.10.0",
+    date: "2026-12-07",
+    title: "More Maps leads with a website",
+    items: [
+      "When a Maps result shows no website, Kestrel opens that business's own Maps page and reads its website, phone and address there. More leads now get an email.",
+      "Up to 15 business pages per search (Limits → Business pages per Maps search; 0 turns it off), with a short pause before each one and a daily limit of its own.",
+      "Businesses that serve an area and show no address are now read too.",
+    ],
+  },
+  {
     version: "2.9.4",
     date: "2026-11-18",
     title: "Simpler rules, no points",
