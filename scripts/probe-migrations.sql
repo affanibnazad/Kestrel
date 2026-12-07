@@ -807,7 +807,12 @@ from (values
   (99, 3, '20261207b_progress_quality.sql', 'function ext_push_progress', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_push_progress')),
   (99, 4, '20261207b_progress_quality.sql', 'function ext_push_progress body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_push_progress' and md5(p.prosrc) = 'e45cfd1706212101307e799d9bb5fef8')),
   (99, 5, '20261207b_progress_quality.sql', 'function ext_pull_progress', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_pull_progress')),
-  (99, 6, '20261207b_progress_quality.sql', 'function ext_pull_progress body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_pull_progress' and md5(p.prosrc) = '4f929c0fec30f421272099f6cf7917bd'))
+  (99, 6, '20261207b_progress_quality.sql', 'function ext_pull_progress body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'ext_pull_progress' and md5(p.prosrc) = '4f929c0fec30f421272099f6cf7917bd')),
+  (100, 1, '20261207c_usernames.sql', 'table usernames', to_regclass('public.usernames') is not null),
+  (100, 2, '20261207c_usernames.sql', 'function set_my_username', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'set_my_username')),
+  (100, 3, '20261207c_usernames.sql', 'function set_my_username body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'set_my_username' and md5(p.prosrc) = '1803d3093de5b61f6d86ed97576fd337')),
+  (100, 4, '20261207c_usernames.sql', 'function login_email_for', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'login_email_for')),
+  (100, 5, '20261207c_usernames.sql', 'function login_email_for body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'login_email_for' and md5(p.prosrc) = '455411ba25ecf2a347173abff0a7965b'))
 ) as c(ord, n, file, what, ok)
 group by ord, file
 order by bool_and(ok), ord;

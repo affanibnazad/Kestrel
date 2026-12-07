@@ -6,7 +6,7 @@ import LoginForm, { type LoginError } from "./form";
 
 export const metadata: Metadata = {
   title: "Log in",
-  description: "Sign in to your Kestrel account with your work email or Google.",
+  description: "Sign in to your Kestrel account with your email and password, an email link, or Google.",
   robots: { index: false, follow: false },
 };
 
@@ -18,7 +18,7 @@ export default function LoginPage({
   return (
     <AuthLayout
       title="Log in to Kestrel"
-      sub="Enter your work email to receive a sign-in link, or continue with Google."
+      sub="Log in with your email and password, an email link, or Google."
     >
       <Suspense fallback={<LoginForm ready={supabaseReady} linkError={null} />}>
         <LoginContent searchParams={searchParams} />
