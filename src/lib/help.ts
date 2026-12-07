@@ -66,7 +66,7 @@ export const ARTICLES: Article[] = [
   { slug: "openstreetmap", group: "sources", title: "OpenStreetMap", desc: "The free world map, no Google.",
     text: ["Finds businesses in OpenStreetMap, the free world map, with no Google limits. Each search takes 30 to 60 seconds because the free map server is shared by everyone.",
       "Start with one keyword and one place. Stop works at once, even while the server is answering. Map data © OpenStreetMap contributors."] },
-  { slug: "hiring", group: "sources", title: "Hiring", desc: "Companies hiring video people now.",
+  { slug: "hiring", group: "sources", title: "Hiring", desc: "Leads with open jobs right now.",
     text: ["Checks your leads' websites for open jobs on their job boards (Greenhouse, Lever, Ashby) and their own careers pages. Leads that are hiring are marked in the App.",
       "No key is needed. Each lead is checked again after 7 days."] },
   { slug: "companies", group: "sources", title: "Companies House", desc: "UK companies from Companies House.",
