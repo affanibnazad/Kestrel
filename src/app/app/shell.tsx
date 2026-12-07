@@ -136,7 +136,7 @@ import HomeView from "./home-view";
 import AutopilotView from "./autopilot-view";
 import { dncBlocks, dncIndex, normalizeDnc, type DncRow } from "@/lib/dnc";
 import { PENDING, claim } from "../redeem/redeem";
-import { EXAMPLE_LEADS, LEAD_COLUMNS, LEAD_COLUMNS_STATUS, LEAD_COLUMNS_VERIFY, LEAD_COLUMNS_STAGE_C, leadsCsv, placeOf, searchGroups, searchKey, leadsFromBackup, toRow, type LeadRow } from "@/lib/leads";
+import { EXAMPLE_LEADS, LEAD_COLUMNS, LEAD_COLUMNS_STATUS, LEAD_COLUMNS_VERIFY, LEAD_COLUMNS_STAGE_C, leadsCsv, placeOf, searchGroups, searchKey, leadsFromBackup, needsApproval, toRow, type LeadRow } from "@/lib/leads";
 import downloads from "@/lib/downloads";
 import { EXTENSION, storeUrl } from "@/lib/site";
 import { LAUNCH as INTRO, PLANS, TRIAL_DAYS, aiAllowance, introPrice, money, nextMonthResetLabel, planName, type PlanId } from "@/lib/plans";
@@ -166,7 +166,7 @@ const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime()
 
 // Left bar: the same lists as the extension's Workspace, with Apple-style line icons in one colour.
 const SMART = [
-  ["all", "All leads", "grid"], ["new", "New, to review", "eye"], ["good", "Good fit", "okcircle"],
+  ["all", "All leads", "grid"], ["new", "New, to review", "eye"], ["good", "Good fit", "okcircle"], ["approve", "To approve", "okcircle"],
   ["named", "Named contacts", "idcard"], ["hiring", "Hiring now", "briefcase"],
   ["kept", "Kept", "bookmark"], ["removed", "Removed", "trash"],
 ];
@@ -174,7 +174,7 @@ const SMART = [
 const live = (l: LeadRow) => l.status !== "removed";
 const MATCH: Record<string, (l: LeadRow) => boolean> = {
   all: live, good: (l) => live(l) && l.verdict === "Good", named: (l) => live(l) && l.named,
-  hiring: (l) => live(l) && l.hiring, new: (l) => live(l) && !l.verdict, kept: (l) => l.status === "kept", removed: (l) => l.status === "removed",
+  hiring: (l) => live(l) && l.hiring, new: (l) => live(l) && !l.verdict, approve: needsApproval, kept: (l) => l.status === "kept", removed: (l) => l.status === "removed",
 };
 // Quick filters above the table (like the extension's Filters).
 const FILTERS: [string, string, (l: LeadRow) => boolean][] = [
@@ -1120,7 +1120,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
                 id: "lead-brain",
                 label: "Lead Brain",
                 icon: <BrainCircuit size={18} strokeWidth={1.6} aria-hidden="true" />,
-                count: leads.filter((l) => l.status !== "removed" && l.verdict === "Good" && !l.outreach_approved).length || undefined,
+                count: leads.filter(needsApproval).length || undefined,
                 onClick: () => pick("lead-brain"),
                 ariaCurrent: view === "lead-brain",
               },
@@ -1365,6 +1365,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
               leads={leads}
               demo={Boolean(demo)}
               onApproveLead={(leadId) => approveForOutreach([leadId])}
+              onOpenApprove={() => pick("approve")}
               onAsk={(q, at) => {
                 const context = { view: "lead-brain", brain_node: at.node, open_lead: at.lead };
                 setBrainAt(at);
@@ -1460,7 +1461,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
       )}
       {askPlace ? <AskPanel place={askPlace} question={placeAsk} onAsked={() => setPlaceAsk(null)} onClose={closeAsk} /> : null}
       {review?.length ? (
-        <Review list={review} editable={editable} demo={Boolean(demo)}
+        <Review list={review} editable={editable} demo={Boolean(demo)} mode={view === "approve" ? "approve" : "fit"}
           onChange={(id, patch) => setLeads((all) => all.map((l) => (l.id === id ? { ...l, ...patch } : l)))}
           onClose={(n) => { setReview(null); if (n) setToast(`Reviewed ${n} ${n === 1 ? "lead" : "leads"}.`); }} />
       ) : null}

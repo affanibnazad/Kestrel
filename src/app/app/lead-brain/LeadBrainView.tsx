@@ -51,7 +51,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { LeadRow } from "@/lib/leads";
+import { needsApproval, type LeadRow } from "@/lib/leads";
 import { PROVIDERS, type Provider } from "@/lib/ai";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import {
@@ -81,6 +81,8 @@ type Props = {
   leads: LeadRow[];
   demo: boolean;
   onApproveLead: (leadId: string) => Promise<boolean>;
+  /** Opens the Leads "To approve" tab (Step 6 review queue). */
+  onOpenApprove?: () => void;
   /** Sends a question to Kestrel AI (opens the chat with it), with the step clicked and the lead traced, if any. */
   onAsk?: (question: string, where: { node: string | null; lead: string | null }) => void;
 };
@@ -285,7 +287,7 @@ function formatTime(iso: string): string {
   return d.toTimeString().slice(0, 8);
 }
 
-function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onApproveLead, onAsk }: Props) {
+function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onApproveLead, onOpenApprove, onAsk }: Props) {
   const { zoomIn, zoomOut, setViewport } = useReactFlow();
   const [ownerView, setOwnerView] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -505,10 +507,18 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
     const leadById = new Map(leads.map((l) => [l.id, l]));
     const out: BrainLead[] = Array.from(latestByLead.entries()).map(([key, ev]) => {
       const lead = ev.lead_id ? leadById.get(ev.lead_id) : undefined;
+      // Step 6: "You approve" holds exactly the leads the Leads "To approve" tab shows (needsApproval), so both
+      // counts match. A lead that is not working right now moves there when it waits for approval, and leaves it
+      // once it is approved (Ready) or no longer a Good fit (back to the score step).
+      let at = ev.agent;
+      if (ev.status !== "started") {
+        if (lead && needsApproval(lead)) at = "approve";
+        else if (at === "approve") at = lead?.outreach_approved ? "ready" : "score";
+      }
       return {
         id: key,
         name: lead?.name || lead?.email || ev.lead_name,
-        at: ev.agent,
+        at,
         phase: ev.status === "started" ? "work" : "idle",
         summary: ev.summary,
         outreach_approved: Boolean(lead?.outreach_approved),
@@ -1097,6 +1107,13 @@ function LeadBrainInner({ teamId, userId, isAdmin, editable, leads, demo, onAppr
                     {selectedLeads.length > PANEL_ROWS ? (
                       <p className={styles.more}>
                         Showing {PANEL_ROWS} of {selectedLeads.length.toLocaleString()}. Open Leads to see them all.
+                      </p>
+                    ) : null}
+                    {selectedDef.id === "approve" && onOpenApprove && selectedLeads.length ? (
+                      <p className={styles.more}>
+                        <button type="button" className="link-btn" onClick={onOpenApprove}>
+                          Open the approval queue in Leads
+                        </button>
                       </p>
                     ) : null}
                   </>
