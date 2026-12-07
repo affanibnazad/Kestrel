@@ -1,6 +1,14 @@
 // What's New. Add the newest version at the top. Short, plain lines.
 globalThis.QuarryChangelog = [
   {
+    version: "2.10.2",
+    date: "2026-12-08",
+    title: "Safer website reading",
+    items: [
+      "When Kestrel reads a lead's website, it no longer follows a redirect to an address inside your own network (such as your router or 192.168.x.x). Normal websites and their redirects work as before.",
+    ],
+  },
+  {
     version: "2.10.1",
     date: "2026-12-07",
     title: "For every kind of business",
