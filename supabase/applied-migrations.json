@@ -1,689 +1,689 @@
 {
-  "about": "Which migrations ran on staging and live, and the SHA-256 of the exact file that ran. scripts/run-sql.mjs adds entries by itself after Supabase answers OK; commit the change in the same pull request. CI (scripts/check-migrations.mjs) fails a pull request whose migration has no live entry, or whose migration changed after it ran. baseline entries were in main when the guard was added and were NOT checked against the live database: confirm them once with the read-only probe in docs/STAGING_MIGRATIONS.md run on live.",
+  "about": "Which migrations ran on staging and live, and the SHA-256 of the exact file that ran. scripts/run-sql.mjs adds entries by itself after Supabase answers OK; commit the change in the same pull request. CI (scripts/check-migrations.mjs) fails a pull request whose migration has no live entry, or whose migration changed after it ran. baseline entries were in main when the guard was added. On 7 Dec 2026 the read-only probe (scripts/probe-migrations.sql) confirmed all of them on live; 084 was run on live that day.",
   "applied": {
     "001_accounts.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "659d4902dda63df07072e6d5df7d2d0bd1d16300f0d553dd4c8df3a17d70ae57"
       }
     },
     "002_leads.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "f46229ea805ef2de9849652155469e4430e1c1c784df20c2e71e3592f7e053e6"
       }
     },
     "003_signup_details.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "4206651c8ae1f959ec05c1b4142b719f2279b6ad7b5b877e2060272b1714d177"
       }
     },
     "004_extension_sync.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "ba2701a48148c97503c1042603d8d36b460ef2adfd3630b2f8c97bf6b3ab2405"
       }
     },
     "005_profile_keys_lists.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "bf86c0b805f42178831747dac39b219b8e2bf6ca50eee8430965b307d241888d"
       }
     },
     "006_lead_status.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "f4d47e1b9323d4182744e7470463794a4ce4546702af8ec3491f0f59ac9a02f6"
       }
     },
     "007_ai.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "8c52951ac0bac6f130798a425c84b26d370e0be28df41d4868f25379b8a6d02a"
       }
     },
     "008_billing.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "e55abf12b7fa46be63cc3beb3c846236587a83fb62e4a0a8806a4a4e298c8db9"
       }
     },
     "009_access.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "08b5943a0bb255b954cae5224e6dea7fd5d8cf33ed290e35e2b30acc43d0a5b6"
       }
     },
     "010_owner.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "602e9e6c480f89c54b8c3b2ab6e2ad1f659bfe57866196a51de16cd586957df2"
       }
     },
     "011_do_not_contact.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "b638759bce15a742ca581350f0d91d02ab92e94d4fa043b1a66713b644bf0aca"
       }
     },
     "012_rules_scoring.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "598b92ce16677c16ba4cf28db7cfbb3c84e07fe9e1628ff4029cf47b83f2b7f4"
       }
     },
     "013_find_emails.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "be917370143f3e38e45ddf157c52eb0783de7932d0f604d003c3d9a6465f4d78"
       }
     },
     "014_mailboxes.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "1267eba4bd5cd60fb8ab391b24dd066f7184cf47d263d8161c93ff255c8c5da5"
       }
     },
     "015_sequences.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "f1f9c71ac38a8ca1689c3a141d112ea209e6edeb3dfd5d269c1cf939715b95a3"
       }
     },
     "016_campaigns.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "d4694d4f83115675078803b40f71f56933a58d4e426f7c0337b12cb6aeb88e18"
       }
     },
     "017_inbox.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "239a8042efe859b272598771cdddc04b99c65c69bfad86554746c64eb9291179"
       }
     },
     "018_tracking.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "48ddac16fd383844c06c45a08d06fe1c36dfb8890516ff9ed13498747d822159"
       }
     },
     "019_deliverability.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "dcc0bbb51bb8e74a84026dd64250c506fbf7f51496a1425281adf5456239230d"
       }
     },
     "020_unibox.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "9f0a1e9132282ea6dab262341f8a4cc562895ecfefcb3bb4cf61ddec10231935"
       }
     },
     "021_assistant.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "eab5c7624e3a8b209535e632043e7f62e9df06149318db2030e56935e699fb12"
       }
     },
     "022_connections.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "c35891360bb9403270f7c071ba657c653c177e988c2abb47a403bb316e561c73"
       }
     },
     "023_assistant_settings.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "d7a8191d55e16c302aff4c335f0c96a37ec67d7478d4ee08d78b4422db6dd18b"
       }
     },
     "024_assistant_auto_model.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "b53dc6a037ac4f2ec549637973a4898f66dabc058a66c6bda380fdcdea4fe804"
       }
     },
     "025_inbox_pro.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "60bf5e2a481a7bd406c9bd6de4f03d9242c26c39733c0759d908f7f10d734266"
       }
     },
     "026_sending_engine.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "76ad8d0f39d0d4e0094cbe6ff8f7514ac938ee109c7af929cea989706ff1666d"
       }
     },
     "027_assistant_any_ai.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "9336c2efbd62ec7f4721cf76801c90191fccdd7a24a67f231cd0820d897bc271"
       }
     },
     "028_ab_variants.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "86263a205d572e1e7d5482ed9f570a1ab2c30db35d0ae6a60aaf5810ea1f9a77"
       }
     },
     "029_warmup_service.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "4ae6ae419bf64bb639023327682b35e09011f48bac4c44e5a3d8124258f656f6"
       }
     },
     "030_sending_guard.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "4851a9bff42500a338287ee987435d1d243749ed10056f4e9ba99b7a6b0b3dc2"
       }
     },
     "031_domain_monitor.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "c9dcb07afb634f67f1636b4908e01791eea19b8d122ed9f79e4c2935bd952ed4"
       }
     },
     "032_placement.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "a6a61721ec7e3d07cbb552ad879f9be9edefc08749a333a72e44d0d04b25d522"
       }
     },
     "033_credential_guard.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "4066f1fecf83e99fd65abf8a7092ecf61035fb13da502eb327ffad1cb512cf6b"
       }
     },
     "034_member_photo.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "b6cdb48e083c3131b06f3ef985b17cc6a960daa16debe48d59d944c17d1e8f8a"
       }
     },
     "035_campaign_add_leads.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "49511b1d11684c8e8009333c124907d4d38f444306ae1cfa900d15d827eadb5a"
       }
     },
     "036_team_seats.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "47537322513aad021ccb47b7103e5e3f28663d27469d8efcc847af7801e133b8"
       }
     },
     "037_integrations.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "6143f4450cd1cddfa1c90f25bc45e806a75e7e12582f4a1fa3428d18da3061b8"
       }
     },
     "038_task_steps.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "c4746705c3be91866baf3a58127bd2b7afb0144b8c77811f53813a252f2f471f"
       }
     },
     "039_audit_fixes.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "b8e0af821d0b0e264214ce78e912273814c0e397086b3fcb987fff4a4e5f8b9e"
       }
     },
     "040_creators.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "0e3f04af7638c1858d56080fb605ed7af6c42b26d2204ae1e42b85bfc7670e0c"
       }
     },
     "041_creator_guards.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "560a4361ca626610945fd7be3b3ee882bb785537c2024287012748931655a799"
       }
     },
     "042_autopilot.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "48219d77a4aab4844e8aab2a8d8eb0bbd4bf67903a509883830e08999cdad0a3"
       }
     },
     "043_no_warmup_lock.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "52e2661b5b0a21833e865caf637cc43e088465e8694411e2d2fb0eb4652ae4e8"
       }
     },
     "044_email_verify.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "27972691f430a5eb2973653662075f11bf0c3b3600e09b82817a73141a10b7ba"
       }
     },
     "045_verifier_settings.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "4cab73f9dfda806ea0c8efd973e6ed310c1f3a8f94ce2afdaf5eefa54960ecaf"
       }
     },
     "046_offers.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "a6655b42ae6c5c2cf1c12196f7bcec01f678b5a7aa04a0261cd03cf61760b1a3"
       }
     },
     "047_groq.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "82b9248fa1ea44332eddbb15c90f866128f67d4ca4d13cc0b6c50cb62eb57ccc"
       }
     },
     "048_google_mail.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "031ad696d9436f9b9332f0bfa65f61a113c79b92a8c7fd3de0a2ec831f8f4931"
       }
     },
     "049_owner_team_plan.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "e9cbc0315cbc42d5e9ba8134cc8978f96108d25f720bd2259b621e5eec3e197f"
       }
     },
     "050_usage_monitor.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "0fd024020b7eb03262e3e8d7ae3e4dedd715a55f09c6578a0a5f4dab5f16775e"
       }
     },
     "051_campaign_fixes.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "d7c1e7c723ea05ba98eab0f0f5a96a8bd6eb38700725cc3f9b2eb016108d7690"
       }
     },
     "052_delete_leads.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "a754a1fc92c05d6d210704b97a3ecaf002ed11493903cc5801f70e42840a2211"
       }
     },
     "053_send_order.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "7cf120f57fc063fe309faa02018145b2465fc97d487458c589c7eabaa45aa3f3"
       }
     },
     "054_campaign_safety.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "d37f44cc8aca1883108bbc0d4497ceed73acabed3defe33557bc2c785dd5febc"
       }
     },
     "055_scheduled_answers.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "3538d8060a14c442a553a82b37389ed2be663320b65570984ad92e2df3060405"
       }
     },
     "056_nvidia.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "a58a27490ea4735e2d66e891671c0f13d748446d749698ce65022b01750c61bf"
       }
     },
     "057_model_names.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "217552e36440617627ce43e443682eca931d169d6f25288ebdbf78a412f8b0b7"
       }
     },
     "058_lead_results.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "43c10e1173aab00524cf6ffd2a06f200da017e88c604ea15c1163383265cd579"
       }
     },
     "059_team_about.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "f6fbf920bed4d3947f4a5459948f424462acf2f0e3b02e36c078e3a5c37882c7"
       }
     },
     "060_model_choices.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "40d5806a717b5f51ac13dd27544bd2b10e36d3a111711cb2b65b2b9b7a369b68"
       }
     },
     "061_ai_activity.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "1b5f3a0645d2611a1671cbb66b8838ea26785e5c58fcebe92d1ac40d4059d91a"
       }
     },
     "062_ai_activity_harden.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "9b0d2bd721ee67fb53c1b8cbef784a057198da5c9806a4e86bf957d4b15a7d8e"
       }
     },
     "063_bot_room.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "dc243306023ca22850c84de010802e8310ee96e619b392865d88123c0b24c990"
       }
     },
     "064_greeting_hi.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "9a8f5deaac0cb27610d192cbaced293609236c941931f0b721d83c03510ca387"
       }
     },
     "065_leads_speed.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "bcfaeb2c8268eca50f26499026057353151273b7e6d6c21bf14cc7fee1dae56d"
       }
     },
     "066_cron_history_trim.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "10986b48d5cb8b48800cc2ca010a5d322fc23247e9fad15458d978c2c32e8e7c"
       }
     },
     "067_greeting_not_company.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "93c4e687f1e16d133bd6c1aee1d17da2013bd8e524b0ca7e7ff399f09b1d0cde"
       }
     },
     "068_qc_hold.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "695c31882c4eb240b9afefd54e42a21d081d02b541fbb94a4abf632cca6cc673"
       }
     },
     "069_funnel_summary.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "8462c8b4e1520840f52d93f64a56eef3076fe4ef0531506e045622c61cb97b13"
       }
     },
     "070_direct_send.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "3922574a73bca0a81c350634a09c69fd5e5194350bc3916ce1d01f6888f2176e"
       }
     },
     "071_team_credits.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "0b45be942158ff4dc4e5d1046a7a183e810e771a03427cc9a7f8d5dd42d7c08b"
       }
     },
     "072_team_files.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "324376654c866ef87dff69b1f8358962682dc3e0ba47300b8fa7b2bf33fe965f"
       }
     },
     "073_automations_and_outside_bots.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "6528129fc086128a77e4ad07649047f8baedc16155257fb674eccd8058a681cd"
       }
     },
     "074_mail_scan_failure.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "080944a5ed9cffbbb4fbe3d594408798437db8cd2a32bbc258604deded474c14"
       }
     },
     "075_ai_runs.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "77741d8f9b750002316429ead4083f467fb7b45a0a1b8188db4eb22595435f9c"
       }
     },
     "077_ai_slots.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "0b0482c8897f1fb188812d856b7f2506a2f2856f181d414999217b10361d3c2d"
       }
     },
     "078_ai_allowance.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "fbfa5506dd0b70754a9987fcceae69ab50f04ac3271767ca704920f7017df806"
       }
     },
     "079_lead_brain.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "16c931f3095c4de5c9705e1f87bba24e0e7180300df72a59fc146c21a17a7ee1"
       }
     },
     "080_ai_jobs_rate_limit_retries.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "aff1853cc148f8d2d5678297142587565e858619ee4f51935a0a5960dccff611"
       }
     },
     "080_ai_worker_rpc.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "0baedd1eece4645c586ed0a77cd014fd265d79936e479a9578eb900ee6d93573"
       }
     },
     "081_admin_health_summary.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "8f6e4bbfca8ddf784b77e2ab882c969a308693f996af07f72dd9b5032477e9da"
       }
     },
     "082_enqueue_ai_jobs_payload.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "c7991e58baccff8e3f33f9e7f58ea7098dbb02d828018dd2ce28f2ac0bf095c3"
       }
     },
     "083_platform_keys.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "61b0b8ba4e95944b610fd82e56d7e5d7dc2cfa4ee69e5651caefac8c3c43fa7a"
       }
     },
     "084_cron_app_url.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "2026-12-07",
         "sha256": "7d335b6a7f00921bd5018fa8e26d568e4e1ade4686111ce5316e9063af2af2f6"
       }
     },
     "085_cancel_ai_jobs.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "8e8ade4e4076223717149c2637ab0de63c375f8115a3be4319b4c1484a3e22d9"
       }
     },
     "087_admin_audit.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "0c7168d978ca0a72497a3fc5ec38b48e6163ce071e3df401483ca57f5769762d"
       }
     },
     "088_admin_mfa.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "a7050e4431f8ab483c855ac110268ce53c9abd5541c282eced7b0dc0e10d949a"
       }
     },
     "089_security_hardening.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "073425121370ec353c0b547f3f22695aa18fbcb7cda1a7d8bb684b4609c73ac1"
       }
     },
     "20261123a_campaign_deletions_integrity.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "3fd2120bd30ff1a59797838ea4529b12da3eb2163e487136f274ad33db3e5d89"
       }
     },
     "20261123b_vault_cleanup_triggers.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "c00d5e837fb2b4a85b87dbd50d4eaab86b6319202bcc1a43d4a4633783c222bb"
       }
     },
     "20261123c_downloads_storage_policy.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "4b3a2b0b4945dfba2a6bea645b3343f8cd34864dbc77eadbbe5496043f839de2"
       }
     },
     "20261123d_live_lockdown.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "654dd0c258a00712c2fa48e6365c857e11cb823be97eaccc4604431d878f613a"
       }
     },
     "20261123e_grant_my_team_id.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "99ab4d6ef1e718e4019b0b31b67cbbf926eedd69e5fd815220585d3d021e6163"
       }
     },
     "20261123f_service_catalog.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "5c357d4db7c4c97458fee84d1d37da6de849d5f1096ee83db2171d1d3c8a26d6"
       }
     },
     "20261123g_opportunity_intelligence.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "7c35a881f7e0261526b684763a7d6c1483e6a9f824fc1c41e080eda546f53447"
       }
     },
     "20261124a_voice.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "1dc09c15d97c6e25d4244bf848d946260b14823bf1e4568fd6dba6a6a6d34d94"
       }
     },
     "20261130a_assistant_threads.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "8bc490cfbbad0bb5a317d65d4ed2eb888b5a0feb175ac447e1234df248cd66cf"
       }
     },
     "20261204a_ai_job_context_services.sql": {
       "baseline": true,
       "live": {
-        "at": "unverified: in main before the guard (7 Dec 2026)",
+        "at": "probe: present on live 7 Dec 2026",
         "sha256": "c219d21c36160c1046dbbe4ef592ebe247425b2212416dc61eaf85a05bbad841"
       }
     }
