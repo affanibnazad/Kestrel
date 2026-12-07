@@ -141,7 +141,7 @@
   // ---- search progress
   async function pushProgress(key, rec) {
     if (!(await connected()) || !key || !rec) return;
-    try { await rpc("ext_push_progress", { rows: [{ key, status: rec.status === "done" ? "done" : "partial", found: Number(rec.found) || 0, saved: Number(rec.saved) || 0, at: new Date(rec.at || Date.now()).toISOString() }] }); }
+    try { await rpc("ext_push_progress", { rows: [{ key, status: rec.status === "done" ? "done" : "partial", found: Number(rec.found) || 0, saved: Number(rec.saved) || 0, with_website: Number(rec.withWebsite) || 0, with_email: Number(rec.withEmail) || 0, at: new Date(rec.at || Date.now()).toISOString() }] }); }
     catch (_) { /* progress is a convenience; the next search sends it again */ }
   }
   async function pullProgress() {
