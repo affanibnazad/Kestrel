@@ -58,6 +58,7 @@ export async function POST(request: Request) {
   const r = await createCheckout(cfg.paddle_env, cfg.paddle_api_key, { priceId: b.paddle_price_id, teamId: b.team_id, paymentId: b.payment_id, customerId: b.paddle_customer });
   if ("error" in r) { console.error("billing: checkout failed", r.error); return back("failed"); }
   const err = await attachProviderRef(b.payment_id, r.id);
-  if (err) console.error("billing: could not save Paddle transaction id", err);
+  // The webhook matches a payment only by this saved id, so without it a card payment could never be recorded: stop here.
+  if (err) { console.error("billing: could not save Paddle transaction id", err); return back("failed"); }
   return NextResponse.redirect(r.url, 303);
 }

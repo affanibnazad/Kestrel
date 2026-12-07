@@ -724,6 +724,12 @@
         "at": "2026-12-07",
         "sha256": "15f085b04e5e2d8c2d26ed52ec79fb925ec5e014c91a7fb311907f3dbbfebacf"
       }
+    },
+    "20261207g_billing_integrity.sql": {
+      "staging": {
+        "at": "2026-12-07",
+        "sha256": "d3887f855d241e8e559d0c04f125abdaaeec440c7b9ea83e5007f9c793108b4d"
+      }
     }
   }
 }
