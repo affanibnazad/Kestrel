@@ -9,7 +9,7 @@ import { EMPTY_OFFER, EMPTY_SENDER, type Draft, type Offer, type Sender } from "
 import { scoreEmail } from "@/lib/spamguard";
 import { IssueList, ScoreBadge, SCORE_HELP } from "./spam-check";
 import { STEP_KINDS, isTaskStep, type StepKind } from "@/lib/sequence";
-import { DEFAULT_STEPS, EMPTY_SEQUENCE, MAX_STEPS, MAX_VARIANTS, VARIANT_LETTERS, variantCount, MERGE_FIELDS, checkSequence, cleanSteps, footer, renderAll, type Sequence, type SequenceParts, type Step } from "@/lib/sequence";
+import { DEFAULT_STEPS, EMPTY_SEQUENCE, MAX_STEPS, MAX_VARIANTS, VARIANT_LETTERS, variantCount, MERGE_FIELDS, checkSequence, cleanSteps, evidenceTokens, footer, renderAll, type EvidenceParts, type Sequence, type SequenceParts, type Step } from "@/lib/sequence";
 import { TEMPLATES, TEMPLATE_CATEGORIES, type Template } from "@/lib/templates";
 
 // Kestrel Mail, phase 2: sequences. The first email and up to 3 follow-ups (day 5, 10, 15 by default, only if no reply),
@@ -25,13 +25,15 @@ const TASK_TEXT: Record<Exclude<StepKind, "email">, string> = {
 const HELP = {
   kind: "Email is sent by Kestrel. A LinkedIn, call or other task is never sent: on its day it appears on Mail → Tasks for your team to do by hand, and the sequence goes on to the next step. Tasks stop when the lead replies. Kestrel never logs in to LinkedIn for you (that breaks LinkedIn's rules).",
   page: "A sequence is the first email and the follow-ups for one offer. The AI writes the personal parts for each lead in one go (AI → Write emails). Follow-ups go only to people who did not reply. Nothing is sent yet.",
-  fields: "Merge fields are filled in for each lead. FIRST_NAME, SUBJECT, ICEBREAKER, QUESTION and FOLLOW_UP come from the AI; ONE_LINE comes from your offer.",
+  fields: "Merge fields are filled in for each lead. FIRST_NAME, SUBJECT, ICEBREAKER, QUESTION and FOLLOW_UP come from the AI; ONE_LINE comes from your offer. OBSERVATION and EVIDENCE_QUOTE come only from facts Kestrel verified on the lead's website; a lead without one is held, never sent with an empty field.",
   footer: "Every step ends with your sender name (or signature), postal address and an easy way to say no, as the email law asks. Change them in AI → Emails come from.",
   spam: "Red words must change: prices, payment, trials or phishing-like words. Orange words often trip spam filters or sound like AI. Best practice: click Check Spam and replace flagged words before every campaign.",
   day: "Days after the first email. Best practice: 5, 10 and 15.",
   subject: "Leave empty to stay in the same thread (Re: the first subject). Usually best.",
   ab: "Test up to 3 subject lines. Kestrel gives each lead one of them (an even split) and the campaign's Analytics shows which gets more replies. Follow-ups keep the same thread. Write the emails again after adding a subject so leads get their variant.",
 };
+// Step 7: the evidence fields come from Research, not the AI writer, so the preview explains them on their own line.
+const EVIDENCE_FIELDS = ["OBSERVATION", "EVIDENCE_QUOTE"];
 const DEMO_PARTS: SequenceParts = { first_name: "", subject: "", icebreaker: "", question: "", follow_ups: [] };
 
 export default function SequencesView({ account, leads, demo, editable, toast, blocked, go }: {
@@ -47,6 +49,8 @@ export default function SequencesView({ account, leads, demo, editable, toast, b
   const [dirty, setDirty] = useState(false);
   const [leadId, setLeadId] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Step 7: the preview lead's verified website fact for {{OBSERVATION}} / {{EVIDENCE_QUOTE}} (empty when it has none).
+  const [evidence, setEvidence] = useState<EvidenceParts>({});
   const [editing, setEditing] = useState(false); // false = the list of sequences; true = one sequence open
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<"list" | "templates">("list");
@@ -100,24 +104,29 @@ export default function SequencesView({ account, leads, demo, editable, toast, b
   const lead = choices.find((l) => l.id === leadId) ?? choices[0] ?? null;
   useEffect(() => {
     let live = true;
-    if (!lead) { Promise.resolve().then(() => { if (live) setDraft(null); }); return () => { live = false; }; }
+    if (!lead) { Promise.resolve().then(() => { if (live) { setDraft(null); setEvidence({}); } }); return () => { live = false; }; }
     if (demo) {
       const name = String(lead.name || "there").replace(/\s+(ltd|limited|llc|inc)\.?$/i, "");
       const d = { firstName: name, subject: `video edits at ${name.toLowerCase()}`, icebreaker: `Saw ${name} films client stories for ${lead.category?.toLowerCase() || "local brands"} in ${lead.location || "your city"}.`,
         question: "Who edits those videos when the team gets busy?", body: "", by: "demo", at: 0, flags: [],
         followUps: [`Quick one: is all the editing at ${name} done in-house right now?`, "If client edits stack up this month, we can take the cutting off your team. Worth a short talk?",
           "I'll stop here so I'm not filling your inbox. If editing help is ever useful, just reply."] } as Draft;
-      Promise.resolve().then(() => { if (live) setDraft(d); });
+      Promise.resolve().then(() => { if (live) { setDraft(d); setEvidence({}); } });
       return () => { live = false; };
     }
     sb().from("leads").select("data").eq("id", lead.id).single()
-      .then(({ data }) => { if (live) setDraft(((data as { data?: { outreach?: Draft } } | null)?.data?.outreach) ?? null); });
+      .then(({ data }) => {
+        if (!live) return;
+        const d = (data as { data?: { outreach?: Draft; research?: unknown } } | null)?.data;
+        setDraft(d?.outreach ?? null);
+        setEvidence(evidenceTokens(d?.research));
+      });
     return () => { live = false; };
   }, [lead, demo, sb]);
 
   const offer = offers.find((o) => o.id === seq.offer_id) ?? offers[0] ?? EMPTY_OFFER;
   const check = useMemo(() => checkSequence(seq.steps), [seq.steps]);
-  const parts: SequenceParts = draft ? { first_name: draft.firstName, subject: draft.subject, icebreaker: draft.icebreaker, question: draft.question, follow_ups: draft.followUps ?? [] } : DEMO_PARTS;
+  const parts: SequenceParts = draft ? { first_name: draft.firstName, subject: draft.subject, icebreaker: draft.icebreaker, question: draft.question, follow_ups: draft.followUps ?? [], ...evidence } : { ...DEMO_PARTS, ...evidence };
   const [pv, setPv] = useState(0);   // which A/B/C variant the preview shows
   const nVariants = variantCount(seq.steps);
   const preview = renderAll(seq.steps, parts, offer.one_line, sender, Math.min(pv, nVariants - 1));
@@ -450,7 +459,8 @@ export default function SequencesView({ account, leads, demo, editable, toast, b
               <header><b>{r.step === 0 ? "First email" : `Follow-up ${r.step}`}</b><span>{r.step === 0 ? "Day 0" : `Day ${r.day}, if no reply${seq.weekdays_only ? ", weekdays" : ""}`}</span></header>
               <div className="seq-subj"><span>Subject</span> {r.subject || "—"}</div>
               <pre>{r.body}</pre>
-              {r.missing.length ? <p className="seq-miss">Not written yet: {r.missing.join(", ")}</p> : null}
+              {r.missing.some((f) => !EVIDENCE_FIELDS.includes(f)) ? <p className="seq-miss">Not written yet: {r.missing.filter((f) => !EVIDENCE_FIELDS.includes(f)).join(", ")}</p> : null}
+              {r.missing.some((f) => EVIDENCE_FIELDS.includes(f)) ? <p className="seq-miss">No verified website fact for this lead yet (Research), so this email would be held, not sent: {r.missing.filter((f) => EVIDENCE_FIELDS.includes(f)).join(", ")}</p> : null}
             </article>
           )) : null}
         </aside>

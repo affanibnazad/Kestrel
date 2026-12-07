@@ -9,7 +9,7 @@ import { SAFE_DAILY, type Mailbox } from "@/lib/mail";
 import { BizAvatar, siteOfEmail } from "./biz";
 import { scoreEmail } from "@/lib/spamguard";
 import { AI_FIELDS, LEAD_STATUS, STATUS_NAMES, STATUS_TONE, TIME_ZONES, dayOfLead, firstEmailDays, firstEmailPlan, isHeld, isReady, plainName, rate, stageName, stepsOf, type BoxToday, type Campaign, type CampaignLeadStatus, type ReadyLead, type StepStat } from "@/lib/campaign";
-import { emailStepsProblem, fieldsIn, isTaskStep, type Step } from "@/lib/sequence";
+import { emailStepsProblem, evidenceTokens, fieldsIn, isTaskStep, type Step } from "@/lib/sequence";
 import { emailIssue } from "@/lib/email-check";
 import { EMPTY_OFFER, EMPTY_SENDER, makeDraft, type Offer, type Sender } from "@/lib/ai";
 
@@ -213,7 +213,7 @@ export default function CampaignDetail({ campaign, count, sequences, boxes, toda
       const { data } = await sb().from("leads").select("id,name,data").in("id", part.map((d) => d.id));
       for (const l of (data ?? []) as { id: string; name: string | null; data: Record<string, unknown> | null }[]) {
         const first = plainName(l.name) || "there";
-        const outreach = { ...makeDraft({ first_name: first, subject: "", icebreaker: "", question: "" }, offer, sender, "sequence", { steps: seq.steps, id: seq.id }, [], l.id), by: "sequence" };
+        const outreach = { ...makeDraft({ first_name: first, subject: "", icebreaker: "", question: "" }, offer, sender, "sequence", { steps: seq.steps, id: seq.id }, [], l.id, undefined, evidenceTokens(l.data?.research)), by: "sequence" };
         if (outreach.steps?.some((s) => /\[[A-Z_]{3,}\]/.test(`${s.subject} ${s.body}`))) { missing++; continue; }
         const { error } = await sb().from("leads").update({ data: { ...(l.data ?? {}), outreach } }).eq("id", l.id);
         if (!error) done++;

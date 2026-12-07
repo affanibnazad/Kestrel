@@ -1,7 +1,7 @@
 import "server-only";
 import { dncBlocks, type DncIndex } from "./dnc";
 import { modelForTask } from "./ai-models";
-import { DEFAULT_STEPS, checkSequence, cleanSteps, emailStepsProblem, followUpCount, type Step } from "./sequence";
+import { DEFAULT_STEPS, checkSequence, cleanSteps, emailStepsProblem, evidenceTokens, followUpCount, type Step } from "./sequence";
 import { readSite } from "./site-read";
 import { trustedFirstName } from "./email-check";
 import {
@@ -357,7 +357,7 @@ export function aiAnswer(plan: AiPlan, l: LeadIn, raw: unknown, cost: number | n
     ],
   });
   let outreach = {
-    ...makeDraft(parts, p.offer, p.sender, p.provider, p.seq, fu, l.id, p.voiceNotes), ...(p.by ? { by: p.by } : {}),
+    ...makeDraft(parts, p.offer, p.sender, p.provider, p.seq, fu, l.id, p.voiceNotes, evidenceTokens((data as LeadData).research)), ...(p.by ? { by: p.by } : {}),
     // Which service the email was written for (Service Matching step 4), so the Opportunity report can show it.
     ...(p.offer.id ? { service: { id: p.offer.id, name: p.offer.name } } : {}),
   };
