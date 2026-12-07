@@ -718,6 +718,12 @@
         "at": "2026-12-07",
         "sha256": "9b149485ff00c1d9bd2a7cc5126feac9f9c87e90d7e5494267d0cf01ac87e83e"
       }
+    },
+    "20261207f_paddle_webhook_lock.sql": {
+      "staging": {
+        "at": "2026-12-07",
+        "sha256": "15f085b04e5e2d8c2d26ed52ec79fb925ec5e014c91a7fb311907f3dbbfebacf"
+      }
     }
   }
 }
