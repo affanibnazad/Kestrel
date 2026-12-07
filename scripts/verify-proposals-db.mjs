@@ -58,14 +58,21 @@ try {
   const pub = await anon.rpc("proposal_public", { p_token: token });
   check("signed-out client sees the proposal", pub.data?.title === "Website refresh" && Number(pub.data?.price) === 1200 && pub.data?.status === "sent", errOf(pub));
   check("public view has no lead email or ids", pub.data && !("email" in pub.data) && !("lead_id" in pub.data) && !("team_id" in pub.data));
+  const seen = pub.data?.version;
+  check("public view has a version", /^[0-9a-f]{32}$/.test(String(seen)));
+  await me.rpc("save_proposal", fields({ p_id: id, p_title: "Website refresh v2", p_price: 1300 }));
+  const pub2 = await anon.rpc("proposal_public", { p_token: token });
+  check("edit after sending shows on the link", pub2.data?.title === "Website refresh v2" && pub2.data?.version !== seen);
+  const stale = await anon.rpc("accept_proposal", { p_token: token, p_name: "Test Client", p_version: seen });
+  check("accepting an older version is refused as changed", stale.data?.ok === false && stale.data?.status === "changed", errOf(stale) || JSON.stringify(stale.data));
   await me.rpc("save_proposal", fields({ p_id: id, p_title: "Website refresh v2", p_price: 1200 }));
-  check("edit after sending shows on the link", (await anon.rpc("proposal_public", { p_token: token })).data?.title === "Website refresh v2");
-  check("a too-short name is refused", /name/i.test(errOf(await anon.rpc("accept_proposal", { p_token: token, p_name: "A" }))));
-  const acc = await anon.rpc("accept_proposal", { p_token: token, p_name: "Test Client" });
+  const now = (await anon.rpc("proposal_public", { p_token: token })).data?.version;
+  check("a too-short name is refused", /name/i.test(errOf(await anon.rpc("accept_proposal", { p_token: token, p_name: "A", p_version: now }))));
+  const acc = await anon.rpc("accept_proposal", { p_token: token, p_name: "Test Client", p_version: now });
   check("client accepts", acc.data?.ok === true, errOf(acc) || JSON.stringify(acc.data));
   const res = (await db.query("select data->'result' as r from leads where id = $1", [lead.id])).rows[0]?.r;
   check("lead is Won with the price", res?.stage === "won" && Number(res?.value) === 1200 && res?.currency === "USD", JSON.stringify(res));
-  const again = await anon.rpc("accept_proposal", { p_token: token, p_name: "Someone Else" });
+  const again = await anon.rpc("accept_proposal", { p_token: token, p_name: "Someone Else", p_version: now });
   check("second accept does not count", again.data?.ok === false && again.data?.status === "accepted", JSON.stringify(again.data));
   check("accepted shows who accepted", (await anon.rpc("proposal_public", { p_token: token })).data?.accepted_name === "Test Client");
   check("accepted proposal is locked", /accepted/i.test(errOf(await me.rpc("save_proposal", fields({ p_id: id, p_price: 1 })))));
@@ -76,7 +83,7 @@ try {
   check("withdraw a sent proposal", !(await me.rpc("withdraw_proposal", { p_id: b.data })).error);
   const w = (await anon.rpc("proposal_public", { p_token: t2 })).data;
   check("withdrawn link says it is gone", w?.status === "withdrawn" && !w?.title, JSON.stringify(w));
-  check("withdrawn cannot be accepted", (await anon.rpc("accept_proposal", { p_token: t2, p_name: "Test Client" })).data?.ok === false);
+  check("withdrawn cannot be accepted", (await anon.rpc("accept_proposal", { p_token: t2, p_name: "Test Client", p_version: "x" })).data?.ok === false);
 
   if (other) check("another team's lead is refused", !!(await me.rpc("save_proposal", fields({ p_lead: other.id }))).error);
   else console.log("skip another team's lead (no other team on staging)");
