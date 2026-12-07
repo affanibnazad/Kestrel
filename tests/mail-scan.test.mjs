@@ -170,3 +170,42 @@ describe("IMAP scan isolation and timeout handling", () => {
     assert.equal(closed, true);
   });
 });
+
+// 7 Dec 2026: one slow Gmail read is a warning; 3 in a row (the "Can't read inbox" count) is an error.
+import { scanFailureLevel, SCAN_FAILURES_ERROR } from "@/lib/mail-scan";
+
+describe("scan failure log level", () => {
+  it("1 or 2 failures in a row are warnings, 3 or more are errors", () => {
+    assert.equal(SCAN_FAILURES_ERROR, 3);
+    assert.equal(scanFailureLevel(1), "warn");
+    assert.equal(scanFailureLevel(2), "warn");
+    assert.equal(scanFailureLevel(3), "error");
+    assert.equal(scanFailureLevel(9), "error");
+  });
+  it("an unknown count is an error, so nothing real is hidden", () => {
+    assert.equal(scanFailureLevel(null), "error");
+    assert.equal(scanFailureLevel(undefined), "error");
+  });
+
+  for (const [count, level] of [[1, "warn"], [3, "error"]]) {
+    it(`scanMailboxes logs a ${level} when the database says ${count} in a row`, async () => {
+      const logged = { warn: [], error: [] };
+      const orig = { warn: console.warn, error: console.error };
+      console.warn = (...a) => logged.warn.push(a.join(" "));
+      console.error = (...a) => logged.error.push(a.join(" "));
+      try {
+        await scanMailboxes([{ id: "box-x", email: "a@gmail.com", imap_host: "imap.gmail.com", imap_port: 993, username: "a@gmail.com", password: "p", scan_uid: 1, scan_validity: "1", since: null }], {
+          sb: { rpc: async () => ({ data: { ok: true, scan_failures: count }, error: null }) },
+          secret: "x".repeat(32),
+          timeoutMs: 40,
+          createClient: async () => { throw new Error("Socket timeout"); },
+          readMessages: async () => [],
+        });
+      } finally { console.warn = orig.warn; console.error = orig.error; }
+      const mine = (l) => l.filter((x) => x.includes("inbox read failed for mailbox box-x"));
+      assert.equal(mine(logged[level]).length, 1, JSON.stringify(logged));
+      assert.equal(mine(logged[level === "warn" ? "error" : "warn"]).length, 0);
+      assert.match(mine(logged[level])[0], new RegExp(`\\[${count} in a row\\]`));
+    });
+  }
+});

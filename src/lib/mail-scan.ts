@@ -135,6 +135,13 @@ export async function scanOneMailbox(
   );
 }
 
+// Gmail sometimes holds a connection for a minute (about 3 of 60 reads an hour, 7 Dec 2026). The next tick reads
+// from the same UID, so one failed read loses nothing. It is logged as a warning; an error is logged only when the
+// inbox failed this many times in a row (the same count that shows "Can't read inbox" on Email accounts).
+export const SCAN_FAILURES_ERROR = 3;
+export const scanFailureLevel = (failuresInARow: number | null | undefined): "warn" | "error" =>
+  typeof failuresInARow === "number" && failuresInARow < SCAN_FAILURES_ERROR ? "warn" : "error";
+
 /**
  * Scans all due mailboxes concurrently in isolation.
  * One slow or failing mailbox never crashes the tick or blocks other mailboxes;
@@ -176,16 +183,23 @@ export async function scanMailboxes(
       } catch (err) {
         failed++;
         const msg = plainMailError(err);
-        console.error(`inbox read failed for mailbox ${b.id} (${domain}):`, msg);
+        // How many times in a row this inbox has failed now (074). Unknown (the call failed) is logged as an error.
+        let inARow: number | null = null;
         try {
-          await opts.sb.rpc("mail_scan_failure", {
+          const r = await opts.sb.rpc("mail_scan_failure", {
             server_secret: opts.secret,
             box_id: b.id,
             err: msg,
           });
+          const n = Number((r.data as { scan_failures?: unknown } | null | undefined)?.scan_failures);
+          if (!r.error && Number.isFinite(n)) inARow = n;
+          else if (r.error) console.error("mail_scan_failure rpc error:", plainMailError(r.error));
         } catch (e) {
           console.error("mail_scan_failure rpc error:", plainMailError(e));
         }
+        const line = `inbox read failed for mailbox ${b.id} (${domain})${inARow ? ` [${inARow} in a row]` : ""}:`;
+        if (scanFailureLevel(inARow) === "warn") console.warn(line, msg);
+        else console.error(line, msg);
       }
     })
   );
