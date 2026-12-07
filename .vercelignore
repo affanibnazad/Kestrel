@@ -30,3 +30,6 @@ scripts/*.png
 # Database backups & dumps
 backups/
 *.dump
+
+# Chrome extension source (shipped as a zip via scripts/release-extension.mjs, not part of the website)
+extension/

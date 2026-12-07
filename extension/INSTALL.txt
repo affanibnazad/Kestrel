@@ -1,0 +1,14 @@
+Install Kestrel (Brave or Chrome), about one minute
+
+1. Unzip this file. You get a folder named "Kestrel". Keep it somewhere safe (for example Documents).
+2. Open brave://extensions in Brave, or chrome://extensions in Chrome.
+3. Turn on "Developer mode" (top right).
+4. Click "Load unpacked" and choose the "Kestrel" folder.
+5. Pin Kestrel to the toolbar and click its icon: the side panel opens.
+6. Connect it to your account: open kestrelleads.com in the same browser, sign in, App -> Connections -> Connect the extension.
+   Kestrel unlocks by itself. It works during your 7-day free trial and with any paid plan.
+
+Updates: download the new version from the App, replace the folder, then click Update Now in the side panel
+(or the reload arrow in brave://extensions). Your leads and settings stay.
+
+Tip: use a browser profile that is not signed in to Google. Kestrel stops by itself if it sees you are signed in.

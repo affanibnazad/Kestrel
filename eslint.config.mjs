@@ -20,6 +20,8 @@ const eslintConfig = defineConfig([
     "downloads-private/**",
     // Kestrel Connect (desktop app, connect/): a separate Electron program (CommonJS require is right there), not the web App.
     "connect/**",
+    // Chrome extension (extension/): plain browser JS with chrome.* globals, not the web App. Imported 7 Dec 2026.
+    "extension/**",
   ]),
 ]);
 

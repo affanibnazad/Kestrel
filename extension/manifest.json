@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "Kestrel",
+  "version": "2.9.4",
+  "description": "Kestrel collector: finds business leads on maps, search, job boards, company registers, podcasts and websites, and sends them to your Kestrel App.",
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "scripting",
+    "sidePanel",
+    "tabs",
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open Kestrel",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "32": "assets/icon32.png",
+      "48": "assets/icon48.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "32": "assets/icon32.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "side_panel": {
+    "default_path": "ui/console.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx3Xi4oW6Byhxt8H5gpeV94x7xuGlZZ/4EAmdQ5dC7R6Q00niuZRE2XGdNlmKt5LROU77oY/iI5bgH3Fn/ULGWMQhfjIe6qKdpuR3md3MqbTOFSLH34YOr86PrcEhdsjAcA3Qtr0KlRbplJuUTut4+GK7OIthvBH1H96+gKlJ8W9HL6guCSH2tu4balzWfe/u+yNc/eHiKUW2Lk0yOzwTKSJsP7VJtLAwrbnl2FGpStfLc7fuHJkHLIpT4SiL67F3H7mag8pLKtMm+gT3kAt3hbxKigAnF+tC6RZBIMOMdTu2yFgrOX7zaDoQqfqav3mynyWPf1FhqMxgaHj/aFbVrQIDAQAB",
+  "externally_connectable": {
+    "matches": [
+      "https://kestrelleads.com/*",
+      "https://www.kestrelleads.com/*",
+      "http://localhost:3100/*",
+      "http://localhost:3200/*"
+    ]
+  }
+}
