@@ -70,16 +70,27 @@ export function safeEvidence(text: unknown): string {
   if (/[\p{L}\d]\.[\p{L}]{2,}\b|\s\.\s*\p{Ll}{2,}|\bdot\s+(com|net|org|io|co)\b/iu.test(t)) return "";
   return t;
 }
+// Each part goes inside a sentence of the step ("I saw that {{OBSERVATION}}."). A fact or quote over 20 words is
+// skipped and the next observation is tried (staging AI test, 7 Dec 2026). QC does not count the sentence Kestrel
+// builds from it against the 20-word rule: the sender chose that template line.
+export const EVIDENCE_MAX_WORDS = 20;
+const words = (t: string) => (t ? t.split(" ").length : 0);
 export function evidenceTokens(research: unknown): EvidenceParts {
   const obs = (research as { observations?: unknown } | null | undefined)?.observations;
   if (!Array.isArray(obs)) return {};
   for (const o of obs as { fact?: unknown; quote?: unknown }[]) {
     // The fact goes mid-sentence in a step ("I saw that {{OBSERVATION}}."), so its own end punctuation is dropped.
-    const fact = safeEvidence(o?.fact).replace(/[\s.!?;:,]+$/, ""), quote = safeEvidence(o?.quote);
-    if (fact && quote) return { observation: fact, evidence_quote: quote };
+    // A leading plain word ("The company's goal...") is lower-cased for the same reason; names ("Loom is...") keep theirs.
+    const fact = safeEvidence(o?.fact).replace(/[\s.!?;:,]+$/, "").replace(/^(The|A|An|This|That|These|Those|Their|They|It|Its|Our|We)\b/, (w) => w.toLowerCase()), quote = safeEvidence(o?.quote);
+    if (fact && quote && words(fact) <= EVIDENCE_MAX_WORDS && words(quote) <= EVIDENCE_MAX_WORDS) return { observation: fact, evidence_quote: quote };
   }
   return {};
 }
+// True when any step of the sequence shows {{OBSERVATION}} or {{EVIDENCE_QUOTE}}. The writer is then told which fact
+// the template already shows, so its own first line uses a different one.
+export const usesEvidence = (steps: Step[] | null | undefined) =>
+  (steps ?? []).some((s) => [s.subject, s.body, ...(s.variants ?? [])]
+    .some((t) => fieldsIn(String(t ?? "")).some((f) => f === "OBSERVATION" || f === "EVIDENCE_QUOTE")));
 const FIELD_RE = /\{\{\s*([A-Za-z_]+)\s*\}\}/g;
 export const fieldsIn = (text: string) => [...String(text || "").matchAll(FIELD_RE)].map((m) => m[1].toUpperCase());
 export const unknownFields = (text: string) => [...new Set(fieldsIn(text).filter((f) => !(f in MERGE_FIELDS)))];

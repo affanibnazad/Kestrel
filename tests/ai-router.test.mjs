@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import http from "node:http";
 
 // Import REAL source modules using tsx TypeScript & @/ alias support
-import { aiLeadError, aiAnswer, aiOne, writeChecked, NEEDS_RESEARCH } from "@/lib/lead-steps";
+import { aiLeadError, aiAnswer, aiOne, writeChecked, NEEDS_RESEARCH, NO_EVIDENCE } from "@/lib/lead-steps";
 import { runAiTask, AI_TASKS, checkKestrelAllowance } from "@/lib/ai-router";
-import { runDueAiJobs, executeClaimedJob } from "@/lib/ai-jobs";
+import { runDueAiJobs, executeClaimedJob, isPermanentJobError } from "@/lib/ai-jobs";
 import { callProvider, ProviderCallError, costOf, jsonOnlyNote } from "@/lib/ai-router/providers";
 import { emailJob, sequenceSchema, readJson, EMPTY_SENDER, assemble, emailSystem, emailPayload, qcSystem, qcPayload, countWords, cleanParts, cleanQc, hasObservations, cleanResearch, numbersNotInQuote } from "@/lib/ai";
 import { countJobs24h, shouldPollAiJobs, cleanJobError, jobKindLabel, enqueueTaskForKind, isAiJobsSchemaMissing } from "@/lib/ai-queue";
@@ -1118,6 +1118,17 @@ describe("Email writer: facts only, no invented claims", () => {
     const r = await aiOne({ task: "emails" }, { id: "l1", email: "hello@linear.app", data: { name: "Linear", outreach_approved: true } }, { emails: new Set(), domains: new Set() });
     assert.equal(r.ok, false);
     assert.equal(r.why, NEEDS_RESEARCH);
+  });
+
+  it("Write skips a lead before any AI call when the sequence needs {{OBSERVATION}} and no safe fact fits (7 Dec 2026)", async () => {
+    // The only fact names a web address, so safeEvidence refuses it: the AI could never fill the field.
+    const seq = { steps: [{ day: 0, subject: "{{SUBJECT}}", body: "Hi {{FIRST_NAME}},\n\nI saw that {{OBSERVATION}}.\n\n{{QUESTION}}" }] };
+    const lead = { id: "l1", email: "hello@cal.com", data: { name: "Cal", outreach_approved: true, research: { observations: [{ fact: "Cal.com is backed by investors", quote: "Backed by investors" }] } } };
+    const r = await aiOne({ task: "emails", seq }, lead, { emails: new Set(), domains: new Set() });
+    assert.equal(r.ok, false);
+    assert.equal(r.why, NO_EVIDENCE);
+    assert.equal(r.cost, 0);
+    assert.equal(isPermanentJobError(NO_EVIDENCE), true);
   });
 
   it("QC no longer demands the sender's usual words", () => {
