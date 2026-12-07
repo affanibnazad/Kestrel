@@ -90,6 +90,17 @@ export async function testKey(service: ServiceId, key: string): Promise<KeyTestR
       const n = (x: { used?: number; available?: number } | undefined) => (x && typeof x.available === "number" ? `${Math.max(0, x.available - (x.used ?? 0)).toLocaleString()} left` : "");
       return { ok: true, note: `Working. Searches: ${n(s) || "unknown"}. Verifications: ${n(v) || "unknown"}.` };
     }
+    case "googlePlaces": {
+      // Asks only for place IDs: Google's free "IDs only" Text Search, so testing costs nothing.
+      const res = await fetch("https://places.googleapis.com/v1/places:searchText", { method: "POST", signal: AbortSignal.timeout(12_000), redirect: "error",
+        headers: { "content-type": "application/json", "x-goog-api-key": key, "x-goog-fieldmask": "places.id" },
+        body: JSON.stringify({ textQuery: "coffee in London", pageSize: 1 }) });
+      if (res.ok) return { ok: true, note: "Working. Places API (New) is on for this key." };
+      const b = await res.json().catch(() => ({}));
+      const m = String(b?.error?.message ?? "");
+      if (res.status === 403 && /not been used|disabled|SERVICE_DISABLED/i.test(m)) return { ok: false, note: "The key works, but the Places API (New) is not turned on in its Google Cloud project." };
+      return { ok: false, note: failNote(res.status === 400 && /api key/i.test(m) ? 401 : res.status, name) };
+    }
     case "companiesHouse": {
       const r = await get("https://api.company-information.service.gov.uk/search/companies?q=kestrel&items_per_page=1", { authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}` });
       return r.status === 200 ? { ok: true, note: "Working." } : { ok: false, note: failNote(r.status, name) };

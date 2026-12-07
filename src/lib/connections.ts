@@ -1,5 +1,5 @@
 // The services a team can connect with its own key (Connections page). Shared by the page and the test route.
-export type ServiceId = "anthropic" | "openai" | "gemini" | "openrouter" | "groq" | "nvidia" | "hunter" | "companiesHouse" | "listenNotes" | "apollo" | "findymail" | "hubspot" | "pipedrive";
+export type ServiceId = "anthropic" | "openai" | "gemini" | "openrouter" | "groq" | "nvidia" | "hunter" | "companiesHouse" | "listenNotes" | "apollo" | "findymail" | "googlePlaces" | "hubspot" | "pipedrive";
 export type Service = { logo: string; name: string; maker: string; kind: "ai" | "data" | "crm"; use: string; keyUrl: string; mark: string; tone: string; how: string; looks: string };
 
 export const SERVICES: Record<ServiceId, Service> = {
@@ -25,13 +25,15 @@ export const SERVICES: Record<ServiceId, Service> = {
     how: "Apollo → Settings → Integrations → API → create a key with People Enrichment. Each found email uses 1 Apollo credit.", looks: "letters and numbers" },
   findymail: { logo: "", name: "Findymail", maker: "Findymail", kind: "data", use: "Finds verified emails when Hunter and Apollo find none", keyUrl: "https://app.findymail.com/api-keys", mark: "F", tone: "#6c4cf5",
     how: "Findymail → API → create a key. A credit is used only when an email is found.", looks: "letters and numbers" },
+  googlePlaces: { logo: "", name: "Google Maps", maker: "Google Places API", kind: "data", use: "Finds businesses for Find leads → Search Google Maps", keyUrl: "https://console.cloud.google.com/google/maps-apis/credentials", mark: "GM", tone: "#34a853",
+    how: "Google Cloud → create a project with billing → APIs & Services → turn on \"Places API (New)\" → Credentials → Create API key, and restrict it to the Places API (New). 1,000 searches a month are free, then Google charges about $35 per 1,000.", looks: "AIza…" },
   hubspot: { logo: "/logos/hubspot.svg", name: "HubSpot", maker: "CRM", kind: "crm", use: "Interested leads become contacts and deals", keyUrl: "https://app.hubspot.com/private-apps/", mark: "HS", tone: "#ff7a59",
     how: "HubSpot → Settings → Integrations → Private apps → Create. Scopes: crm.objects.contacts read and write, crm.objects.deals read and write. Copy the access token.", looks: "pat-…" },
   pipedrive: { logo: "", name: "Pipedrive", maker: "CRM", kind: "crm", use: "Interested leads become people, organisations and deals", keyUrl: "https://app.pipedrive.com/settings/api", mark: "P", tone: "#017737",
     how: "Pipedrive → your name → Personal preferences → API → copy your personal API token.", looks: "40 letters and numbers" },
 };
 export const AI_SERVICES: ServiceId[] = ["anthropic", "openai", "gemini", "openrouter", "groq", "nvidia"];
-export const DATA_SERVICES: ServiceId[] = ["hunter", "apollo", "findymail", "companiesHouse", "listenNotes"];
+export const DATA_SERVICES: ServiceId[] = ["googlePlaces", "hunter", "apollo", "findymail", "companiesHouse", "listenNotes"];
 export const CRM_SERVICES: ServiceId[] = ["hubspot", "pipedrive"];
 
 export type TeamKey = { service: ServiceId; last4: string; updated_at: string; checked_at?: string | null; check_ok?: boolean | null; check_note?: string | null };

@@ -130,6 +130,7 @@ import { noteRecent, readRecent, type RecentItem } from "@/lib/recent";
 import PhotoCrop from "./photo-crop";
 import AnalyticsView from "./analytics-view";
 import CsvImport from "./csv-import";
+import PlacesSearch from "./places-search";
 import { useReplyAlerts } from "./reply-alerts";
 import { useKitResults } from "./kit-watch";
 import HomeView from "./home-view";
@@ -1400,7 +1401,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
                                         : view === "import" ? <ImportView account={account} onDone={reload} dnc={dnc} demo={Boolean(demo)} />
                                           : view === "profile" ? <ProfileView account={account} email={email} />
                                             : INTEGRATION_TABS.some((t) => t[0] === view) ? <IntegrationsView tab={view} go={pick} account={account} email={email} demo={Boolean(demo)} toast={setToast} />
-                                              : view === "progress" ? <ProgressView account={account} go={pick} />
+                                              : view === "progress" ? <ProgressView account={account} go={pick} dnc={dnc} demo={Boolean(demo)} onSaved={reload} />
                                                 : view === "activity" ? <ActivityView leads={leads} />
                                                   : view === "autopilot" ? <AutopilotView account={account} leads={leads} demo={Boolean(demo)} editable={editable} toast={setToast} go={pick} blocked={blocked} lists={lists} inList={inList} onChanged={reload} /> : (
                                                     <LeadsView
@@ -1653,7 +1654,7 @@ function ExtensionConnect({ account, email }: { account: Account | null; email: 
 // The team's search progress (shared by every connected extension): mode | site | keyword | place.
 type ProgressRow = { key: string; status: string; found: number | null; saved: number | null; at: string };
 const MODE_NAMES: Record<string, string> = { maps: "Google Maps", search: "Google Search", osm: "OpenStreetMap", companies: "Companies House", youtube: "YouTube" };
-function ProgressView({ account, go }: { account: Account | null; go: (v: string) => void }) {
+function ProgressView({ account, go, dnc, demo, onSaved }: { account: Account | null; go: (v: string) => void; dnc: DncRow[]; demo: boolean; onSaved: () => void }) {
   const [rows, setRows] = useState<ProgressRow[] | null>(null);
   const [q, setQ] = useState("");
   const [show, setShow] = useState<"all" | "done" | "partial">("all");
@@ -1670,6 +1671,7 @@ function ProgressView({ account, go }: { account: Account | null; go: (v: string
     <div className="app-page">
       <header className="head"><div><h1>Search progress <Tip text="Every keyword and place your team has searched with the extension. A search marked Done is skipped by everyone's extension, so nobody searches it twice." /></h1>
         <span className="sub">{done.toLocaleString()} done · {(list.length - done).toLocaleString()} part done · {saved.toLocaleString()} leads saved</span></div></header>
+      <PlacesSearch account={account} dnc={dnc} demo={demo} onSaved={onSaved} go={go} />
       <div className="acct-bar">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search keywords and places" aria-label="Search keywords and places" />
         <div className="seg" role="group" aria-label="Show">
