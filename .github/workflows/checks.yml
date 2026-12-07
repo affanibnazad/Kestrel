@@ -1,5 +1,6 @@
 # Kestrel release process, step 3 (Affan, 4 Dec): every pull request and every push to main runs the same checks
 # Claude runs by hand: route types + type check, lint, UI design rules, unit tests. No secrets, no database, no deploy.
+# 7 Dec 2026: + migration guard (supabase/applied-migrations.json) and extension release data. Staging e2e is e2e-staging.yml.
 name: checks
 
 on:
@@ -24,6 +25,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # Before npm ci: needs no packages, and a PR whose migration has not run on live should fail fast (7 Dec 2026).
+      - name: Migration guard (every migration recorded as run on live, none edited after running)
+        run: node scripts/check-migrations.mjs
+      - name: Extension release data
+        run: node scripts/check-release.mjs
       - run: npm ci
       - name: Route types
         run: npx next typegen
