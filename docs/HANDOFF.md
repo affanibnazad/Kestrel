@@ -31,8 +31,10 @@ A web app by Norven Studio. It researches business leads, matches each lead to a
 | 5 | Commit `supabase/applied-migrations.json` | Claude or Affan | `run-sql.mjs` writes it. CI fails the PR until it has a `live` entry for every migration. |
 | 6 | CI green | GitHub | `checks.yml`: migration guard, extension release data, route types, type check, lint, `check:ui`, unit tests. `e2e-staging.yml`: see "Open items". |
 | 7 | OK to merge and deploy | Affan | One OK covers both. |
-| 8 | Merge, then deploy `main` | Claude | Vercel CLI from a clean clone of `main`. There is no automatic deploy on merge. |
+| 8 | Merge, then deploy `main` | Claude | Vercel CLI from a clean clone of `main` (see below). There is no automatic deploy on merge. |
 | 9 | Live check | Claude | `npm run check:live -- --css <new classes>` and the Vercel runtime-error list. |
+
+**Deploy. Never run `scripts/deploy-vercel.sh`.** It copies the Supabase URL and key from `.env.local` into Vercel production, and the Mac's `.env.local` points to **staging**. Safe deploy: clone `main` into a temp folder, copy in only `.vercel/project.json`, set `VERCEL_TOKEN` from `.vercel-token`, run `npx vercel@65.4.0 deploy --prod --yes --archive=tgz`, then `npm run check:live`.
 
 New migration files are named `YYYYMMDDx_name.sql`. A migration that has run is never edited (CI checks its SHA-256). Write a new one.
 
