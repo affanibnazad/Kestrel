@@ -1,61 +1,79 @@
-# Kestrel handoff (30 Nov 2026)
+# Kestrel handoff
 
-Read this first if you are a new Claude session with no history. Then read `AGENTS.md`.
+Read this first if you are a new session. Then read `AGENTS.md` (it wins over this file) and `docs/RELEASE_PROCESS.md`.
+
+Last checked against the code: 7 Dec 2026. Anything marked *as of 7 Dec* goes stale. Check it with the command next to it before you act on it.
 
 ## What Kestrel is
 
-Kestrel is a web app by Norven Studio for finding business leads, researching them, and sending personal outreach emails. It runs at https://kestrelleads.com. It is built with Next.js and Supabase.
+A web app by Norven Studio. It researches business leads, matches each lead to a service the user sells, writes personal outreach emails, sends them, and shows replies. Next.js + Supabase. Live at https://kestrelleads.com.
 
 ## Where things live
 
 | What | Where |
 |---|---|
 | Code | GitHub `affanibnazad/Kestrel`, branch `main` |
-| Mac folders | `/Users/affanibnazad/Documents/Antigravity/Kestrel` and `/Volumes/aryanrawat/Documents/Antigravity/Kestrel` |
-| Live database | Supabase project `psocpxaphnfgbxpnkonk` |
-| Staging database | Supabase project `xjqtgvhnbyepfinqonzm` |
-| Deploys | Vercel, run by hand from the Mac mini (`scripts/deploy-vercel.sh`) |
-| Database changes | `supabase/migrations/`, each with a `_rollback.sql` file |
+| Affan's Mac folder | `/Users/affanibnazad/Documents/Antigravity/Kestrel` |
+| Live database | Supabase `psocpxaphnfgbxpnkonk`. Never touched by an AI (AGENTS.md). |
+| Staging database | Supabase `xjqtgvhnbyepfinqonzm` |
+| Hosting | Vercel project `kestrel`, team `norven-studio`, region `dub1` |
+| Migrations | `supabase/migrations/`. Which ran where: `supabase/applied-migrations.json` |
+| Extension zip | Not in this repo. Release data: `src/lib/extension-release.json` |
 
-## The rules
+## How a change ships
 
-1. Follow `AGENTS.md`. It wins over anything else.
-2. Never touch the live database without the owner's clear OK. Test on staging first.
-3. Every database change is a migration file in the repo. No one-off SQL on live.
-4. Antigravity is used to do jobs. Its work must be reviewed before it is merged or run.
-5. No deploy, push to `main`, or live SQL without the owner's OK.
+| # | Step | Who | Notes |
+|---|---|---|---|
+| 1 | Build on a `claude/*` branch | Claude | Never on `main`. |
+| 2 | Test on staging | Claude | Real staging data. Dark, light, phone width. `npm run dev:staging`. |
+| 3 | Run the migration on **staging** | Affan | `node scripts/run-sql.mjs --staging supabase/migrations/<file>.sql`. Only if the PR has a migration. |
+| 4 | Run the migration on **live** | Affan | `node scripts/run-sql.mjs supabase/migrations/<file>.sql`. Before the merge, because the code deploys right after it. So migrations must be additive. |
+| 5 | Commit `supabase/applied-migrations.json` | Claude or Affan | `run-sql.mjs` writes it. CI fails the PR until it has a `live` entry for every migration. |
+| 6 | CI green | GitHub | `checks.yml`: migration guard, extension release data, route types, type check, lint, `check:ui`, unit tests. `e2e-staging.yml`: see "Open items". |
+| 7 | OK to merge and deploy | Affan | One OK covers both. |
+| 8 | Merge, then deploy `main` | Claude | Vercel CLI from a clean clone of `main` (see below). There is no automatic deploy on merge. |
+| 9 | Live check | Claude | `npm run check:live -- --css <new classes>` and the Vercel runtime-error list. |
 
-## Where things stand
+**Deploy. Never run `scripts/deploy-vercel.sh`.** It copies the Supabase URL and key from `.env.local` into Vercel production, and the Mac's `.env.local` points to **staging**. Safe deploy: clone `main` into a temp folder, copy in only `.vercel/project.json`, set `VERCEL_TOKEN` from `.vercel-token`, run `npx vercel@65.4.0 deploy --prod --yes --archive=tgz`, then `npm run check:live`.
+
+New migration files are named `YYYYMMDDx_name.sql`. A migration that has run is never edited (CI checks its SHA-256). Write a new one.
+
+## What is built
 
 | Area | State |
 |---|---|
-| Live app | Runs `main` at `38509b1` (PR 36). PRs 37, 38, 39, 41, 42 and 43 are merged but **not deployed**. 38 removes the gradient theme. |
-| Live database | Has 079 to 082. |
-| 084 (cron app URL) | Held on live. First add the Vault secret `kestrel:app-url` = `https://kestrelleads.com`. |
-| 087 and 20261130a_assistant_threads | In `main`, **not on live**. PRs 42 and 43 need `20261130a`. |
-| Staging | Has all `main` migrations. Its Groq keys are rejected, so AI does not work there. |
-| Live AI | The Nest moved to Groq on 30 Nov. |
+| Service catalog, research, evidence | Built. |
+| Service Matching steps 1 to 7 | Built (PRs 62 to 66, 68, 69; fix in 72). Rule check before AI, ranked matches per service, emails written for the matched service, Opportunity report card, approval queue, `{{OBSERVATION}}` and `{{EVIDENCE_QUOTE}}` merge fields. |
+| UI redesign U0 to U5 | Done (U5 last, PR 61). Plan: `docs/UI_REDESIGN_PLAN.md`. |
+| Campaigns, sending, Replies, Pipeline | Built. |
+| Release guards (PR 73) | Migration guard, staging e2e workflow, versioned extension release. |
 
-The live app and database rows come from the owner's own reports. GitHub cannot confirm them. Check with the owner before you act on them.
+## What is not built
 
-## Open work
-
-| Item | Notes |
+| Area | State |
 |---|---|
-| PR 40, admin two-step sign-in | Open. Needs migration 088 (in the PR). |
-| Branch `ag/ai-queue-ui` | Antigravity job. Adds migration 085. Not reviewed. No PR. |
-| Branch `ag/owner-keys` | Antigravity job. Adds migration 083. Not reviewed. No PR. |
-| Design-lock re-baseline | Light and dark only. Do it after staging AI works. `npm run test:design-lock`. |
-| Chat model | Maybe move the Kestrel AI chat to a stronger model. Not decided. |
+| Lead discovery in the app | Not built. Leads come in by CSV or the Chrome extension. |
+| Anything after a reply | Not built: reply to pipeline routing, proposals, onboarding, project tracking. |
+| Autopilot | Parked. Code stays; the nav is hidden and `/app?view=autopilot` goes to Home. |
+| Standalone Kestrel AI chat | Parked in `parked/kestrel-ai-chat/`. |
 
-## Next steps, in order
+## Open items (as of 7 Dec)
 
-1. **Owner:** download the project files folder from the old Claude project (screenshots, Antigravity prompts, build tracker). It does not move to the new account.
-2. **Owner:** paste the new Groq key into staging, in Owner → AI slots and in Settings → AI.
-3. On staging, test PRs 41 to 43 and the gradient removal (38).
-4. With the owner's OK: run 087 and `20261130a_assistant_threads` on live. Then deploy `main` from the Mac mini.
-5. With the owner's OK: add the `kestrel:app-url` Vault secret on live, then run 084.
-6. Review PR 40, test 088 on staging, then merge and run it on live.
-7. Review `ag/ai-queue-ui` (085) and `ag/owner-keys` (083). Open PRs for them.
-8. Re-baseline design-lock screenshots (light and dark).
-9. Decide on the chat model.
+| Item | What to do |
+|---|---|
+| Live runs PR 72 (`3595f76`). PR 73 is merged, deploy in progress. | Check: Vercel deployments for project `kestrel`, target production. Compare the commit to `main`. |
+| Staging e2e skips | `e2e-staging.yml` passes with a warning until its secrets are set (list in the workflow file). Until then nothing tests sign-in → send → reply automatically. |
+| 98 old migrations are a `baseline` | Marked as run on live without proof. `scripts/check-migrations.sql` only probes 075 to 088. 001 to 074 and the dated files are unchecked. |
+| Extension source | Not in this repo. `extension-release.json` has no `sha256` or `source`, so the download has no hash check yet. Site serves 2.9.4. Where the source lives: ask Affan. |
+| Merged branches | About 100 merged remote branches were never deleted. Deleting them needs Affan's OK. |
+
+## Commands
+
+| What | Command |
+|---|---|
+| Unit tests | `npm run test:unit` |
+| All CI checks locally | see the steps in `.github/workflows/checks.yml` |
+| Staging scripts (need `.env.staging.local`) | `npm run test:full`, `npm run preflight:staging` |
+| Live check after deploy | `npm run check:live` |
+
+Do not write test counts, file counts or table counts into docs. Run the command instead.
