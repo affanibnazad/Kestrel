@@ -3,6 +3,7 @@
 //   node scripts/run-sql.mjs supabase/migrations/003_signup_details.sql
 // Reads the token from .supabase-token. Prints only the result, never the token.
 import { readFileSync } from "node:fs";
+import { recordRun } from "./migrations-lib.mjs";
 
 const isStaging = process.argv.includes("--staging");
 const REF = isStaging ? "xjqtgvhnbyepfinqonzm" : "psocpxaphnfgbxpnkonk";
@@ -47,3 +48,9 @@ if (res.ok && process.argv.includes("--full")) {
   if (Array.isArray(rows)) for (const r of rows.slice(0, 200)) console.log(safe(Object.values(r).join("  |  ")).slice(0, 400));
   else console.log(safe(text.slice(0, 8000)));
 } else console.log(res.ok ? `Done (${res.status}). ${safe(text.slice(0, 300))}` : `Supabase said ${res.status}: ${safe(text.slice(0, 400))}`);
+// Migration guard (7 Dec 2026): after a migration from supabase/migrations/ runs OK, write it into
+// supabase/applied-migrations.json (staging or live, date, SHA-256). CI refuses a pull request whose migration has no live entry.
+if (res.ok) {
+  const recorded = recordRun(file, isStaging ? "staging" : "live");
+  if (recorded) console.log(`Recorded ${recorded} as run on ${isStaging ? "staging" : "live"} in supabase/applied-migrations.json. Commit that file in the same pull request.`);
+} else process.exitCode = 1;

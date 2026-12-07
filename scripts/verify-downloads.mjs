@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
 import { createBrowserClient } from "@supabase/ssr";
+const RELEASE = JSON.parse(fs.readFileSync(new URL("../src/lib/extension-release.json", import.meta.url), "utf8"));
 
 // scripts/verify-downloads.mjs
 // Real HTTP verification suite for Kestrel paid downloads route security & Supabase Storage.
@@ -109,7 +110,7 @@ if (!STAGING_EMAIL || !STAGING_PASSWORD || !SUPABASE_KEY) {
       .join("; ");
 
     const filesToTest = [
-      { key: "extension", filename: "Kestrel-extension-2.9.4.zip" },
+      { key: "extension", filename: `Kestrel-extension-${RELEASE.version}.zip` },
       { key: "kit", filename: "Kestrel-AI-Kit.zip" },
       { key: "mcp", filename: "kestrel-mcp.mjs" },
     ];

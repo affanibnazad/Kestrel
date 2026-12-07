@@ -1,0 +1,84 @@
+# Staging end-to-end (7 Dec 2026): builds this commit, starts it against STAGING Supabase, then
+# scripts/e2e-staging-reply.mjs signs in, sends a real campaign email, replies from a CI mailbox and checks Replies.
+# Needs repository secrets (Settings → Secrets and variables → Actions). Without them the job says so and passes,
+# so it never blocks a PR before it is set up. Pull requests from forks never get secrets, so they skip too.
+name: e2e-staging
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time: every run writes to the same staging team and mailbox.
+concurrency:
+  group: e2e-staging
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://xjqtgvhnbyepfinqonzm.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+      STAGING_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+      MAIL_SERVER_SECRET: ${{ secrets.STAGING_MAIL_SERVER_SECRET }}
+      STAGING_TEST_EMAIL: ${{ secrets.STAGING_TEST_EMAIL }}
+      STAGING_TEST_PASSWORD: ${{ secrets.STAGING_TEST_PASSWORD }}
+      E2E_LEAD_EMAIL: ${{ secrets.E2E_LEAD_EMAIL }}
+      E2E_LEAD_PASSWORD: ${{ secrets.E2E_LEAD_PASSWORD }}
+      E2E_MAILBOX_EMAIL: ${{ vars.E2E_MAILBOX_EMAIL }}
+      E2E_LEAD_IMAP_HOST: ${{ vars.E2E_LEAD_IMAP_HOST }}
+      E2E_LEAD_SMTP_HOST: ${{ vars.E2E_LEAD_SMTP_HOST }}
+      APP_URL: http://localhost:3333
+    steps:
+      - name: Secrets present?
+        id: ready
+        run: |
+          missing=""
+          for k in NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY STAGING_SUPABASE_SERVICE_ROLE_KEY MAIL_SERVER_SECRET STAGING_TEST_EMAIL STAGING_TEST_PASSWORD E2E_LEAD_EMAIL E2E_LEAD_PASSWORD; do
+            [ -z "${!k}" ] && missing="$missing $k"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning title=Staging e2e skipped::Missing secrets:$missing"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/checkout@v4
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.ready.outputs.ok == 'true'
+        run: npm ci
+      - if: steps.ready.outputs.ok == 'true'
+        name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - if: steps.ready.outputs.ok == 'true'
+        name: Build against staging
+        run: npx next build
+      - if: steps.ready.outputs.ok == 'true'
+        name: Start the app
+        run: |
+          npx next start -p 3333 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs -o /dev/null http://localhost:3333/login && exit 0; sleep 2; done
+          cat next.log; exit 1
+      - if: steps.ready.outputs.ok == 'true'
+        name: Sign in → send → reply → Replies
+        run: node scripts/e2e-staging-reply.mjs
+      - if: failure() && steps.ready.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-staging-failure
+          path: |
+            e2e-replies-failure.png
+            next.log
+          if-no-files-found: ignore
+          retention-days: 7
