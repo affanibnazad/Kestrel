@@ -5,8 +5,8 @@ import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
-// Email link (no password) or Google, for people who already have an account.
-// New accounts are made on the Sign up page (/signup).
+// Email + password, an email link, or Google, for people who already have an account.
+// New accounts are made on the Sign up page (/signup); a password is set later in Your profile, or with "Forgot password".
 const ERRORS = {
   link: "That sign-in link has expired or was already used. Ask for a new one.",
   google: "Google sign-in was cancelled or did not finish. Try again, or use the email link.",
@@ -15,7 +15,9 @@ export type LoginError = keyof typeof ERRORS | null;
 
 export default function LoginForm({ ready, linkError }: { ready: boolean; linkError: LoginError }) {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">(linkError ? "error" : "idle");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"password" | "link">("password");
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "reset-sent" | "error">(linkError ? "error" : "idle");
   const [message, setMessage] = useState<string>(linkError ? ERRORS[linkError] : "");
 
   if (!ready) return <p className="login-note">Sign-in is not connected yet. The owner adds the Supabase settings to finish it.</p>;
@@ -26,6 +28,45 @@ export default function LoginForm({ ready, linkError }: { ready: boolean; linkEr
     const safe = /^\/app\?view=[a-z]{2,20}(&connect=1)?$/i.test(next) ? next : "/app";
     return `${location.origin}/auth/callback?next=${encodeURIComponent(safe)}`;
   };
+
+  // Where to go after a password sign-in: the same safe ?next= rule as the email link.
+  const nextPage = () => {
+    const next = new URLSearchParams(location.search).get("next") ?? "";
+    return /^\/app\?view=[a-z]{2,20}(&connect=1)?$/i.test(next) ? next : "/app";
+  };
+
+  async function signInPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setState("sending"); setMessage("");
+    const login = email.trim();
+    // No "@": a username. The server turns it into the email (the browser never sees it) and signs in.
+    if (!login.includes("@")) {
+      const r = await fetch("/api/auth/username-login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: login, password }) })
+        .then(async (res) => ({ ok: res.ok, ...(await res.json().catch(() => ({}))) as { error?: string } }))
+        .catch(() => ({ ok: false, error: "Could not reach Kestrel. Check your connection and try again." }));
+      if (r.ok) { location.assign(nextPage()); return; }
+      setState("error"); setMessage(r.error || "Wrong username or password."); return;
+    }
+    const { error } = await supabaseBrowser().auth.signInWithPassword({ email: login, password });
+    if (!error) { location.assign(nextPage()); return; }
+    setState("error");
+    setMessage(/invalid login credentials/i.test(error.message)
+      ? "Wrong email or password. No password yet? Use \"Forgot password\" to make one, or sign in with the email link or Google."
+      : /email not confirmed/i.test(error.message) ? "Open the confirmation email we sent you first, then log in."
+      : /rate limit/i.test(error.message) ? "Too many tries just now. Please wait a few minutes and try again." : error.message);
+  }
+
+  // Sends a reset email. The link signs the person in and opens /reset-password to choose a new password.
+  // Supabase answers the same for unknown emails, so this does not tell anyone which emails have accounts.
+  async function forgot() {
+    const to = email.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { setState("error"); setMessage("Type your email (not your username) above, then click Forgot password."); return; }
+    setState("sending"); setMessage("");
+    const { error } = await supabaseBrowser().auth.resetPasswordForEmail(to, { redirectTo: `${location.origin}/auth/callback?next=/reset-password` });
+    if (!error) { setState("reset-sent"); return; }
+    setState("error");
+    setMessage(/rate limit/i.test(error.message) ? "Too many emails were sent just now. Please wait a few minutes and try again." : error.message);
+  }
 
   async function sendLink(e: React.FormEvent) {
     e.preventDefault();
@@ -58,16 +99,30 @@ export default function LoginForm({ ready, linkError }: { ready: boolean; linkEr
     if (error) { setState("error"); setMessage(/provider is not enabled/i.test(error.message) ? off : error.message); }
   }
 
+  if (state === "reset-sent") return <div className="auth-sent"><b>Check your inbox</b><p>If <b>{email}</b> has a Kestrel account, we sent it a link to choose a new password. It works once and expires soon.</p></div>;
   if (state === "sent") return <div className="auth-sent"><b>Check your inbox</b><p>We sent a sign-in link to <b>{email}</b>. It works once and expires soon.</p></div>;
 
   return (
     <div className="auth-form">
       <button className="btn auth-google" type="button" onClick={google}><GoogleG /> Continue with Google</button>
       <div className="auth-or"><span>or</span></div>
-      <form onSubmit={sendLink} className="auth-form">
-        <label className="in"><span>Work email</span><input type="email" required autoComplete="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <button className="btn go auth-go" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Email me a sign-in link"}</button>
-      </form>
+      <div className="seg" role="radiogroup" aria-label="How to log in">
+        <button type="button" role="radio" aria-checked={mode === "password"} className={mode === "password" ? "on" : ""} onClick={() => { setMode("password"); setMessage(""); }}>Password</button>
+        <button type="button" role="radio" aria-checked={mode === "link"} className={mode === "link" ? "on" : ""} onClick={() => { setMode("link"); setMessage(""); }}>Email link</button>
+      </div>
+      {mode === "password" ? (
+        <form onSubmit={signInPassword} className="auth-form">
+          <label className="in"><span>Email or username</span><input type="text" required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label className="in"><span>Password</span><input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+          <button className="btn go auth-go" type="submit" disabled={state === "sending"}>{state === "sending" ? "Logging in…" : "Log in"}</button>
+          <button className="link-btn" type="button" onClick={forgot} disabled={state === "sending"}>Forgot password?</button>
+        </form>
+      ) : (
+        <form onSubmit={sendLink} className="auth-form">
+          <label className="in"><span>Work email</span><input type="email" required autoComplete="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <button className="btn go auth-go" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Email me a sign-in link"}</button>
+        </form>
+      )}
       {message ? <p className="login-note bad" role="alert">{message}</p> : null}
       <p className="auth-alt">New to Kestrel? <Link href="/pricing#plans">Start a free trial</Link></p>
     </div>

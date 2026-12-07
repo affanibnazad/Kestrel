@@ -25,6 +25,7 @@ import {
   OwnerIcon,
   SettingsIcon,
 } from "@/components/ui";
+import PasswordForm, { UsernameForm } from "@/components/password-form";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { fetchAll } from "@/lib/fetch-all";
 import LeadPanel from "./lead-panel";
@@ -1775,6 +1776,13 @@ function ProfileView({ account, email }: { account: Account | null; email: strin
             </div></div>
           <label className="agree"><input type="checkbox" checked={look.reduceMotion} onChange={(e) => changeLook({ reduceMotion: e.target.checked })} /> <span>Reduce motion</span></label>
         </section>
+        {demo ? null : (
+          <section className="join-card prof-form">
+            <b>Log in details <Tip text="Set a password to log in with your email (or your username) and password. The email link and Google keep working too." /></b>
+            <UsernameForm />
+            <PasswordForm />
+          </section>
+        )}
       </div>
       {msg ? <p className="plan-msg" role="status">{msg}</p> : null}
     </div>
