@@ -1,29 +1,41 @@
 import { NextResponse } from "next/server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { attachProviderRef, billingConfig } from "@/lib/billing/config";
+import { changePlan, createCheckout } from "@/lib/billing/paddle";
 
-// Choose a plan → Lemon Squeezy checkout. The link carries the team id, so the payment unlocks the right team,
-// and the discount code chosen by checkout_discount (creator code, the team's offer code, or the offer for everyone). Only the team owner pays. Card details are typed on Lemon Squeezy's page, never here.
+// Choose a plan (database 20261207b). Only the team owner pays.
+//   provider=paddle (default): a card checkout in US dollars through Paddle, or, for a team that already pays by card,
+//   a plan change on the same Paddle subscription. provider=bkash comes with the bKash adapter.
+// The database checks the owner and the price; the browser only names the plan.
 export async function GET(request: Request) {
   const url = new URL(request.url), back = (m: string) => NextResponse.redirect(new URL(`/app?view=plan&billing=${m}`, url.origin), 303);
-  const plan = url.searchParams.get("plan");
-  if (!plan || !["starter", "pro", "agency"].includes(plan)) return back("unknown-plan");
+  const plan = url.searchParams.get("plan") ?? "";
+  const provider = url.searchParams.get("provider") ?? "paddle";
+  const months = Number(url.searchParams.get("months") ?? "1");
+  if (!["starter", "pro", "agency"].includes(plan)) return back("unknown-plan");
+  if (provider !== "paddle") return back("not-ready");
   const user = await currentUser();
   if (!user) return NextResponse.redirect(new URL("/login", url.origin), 303);
+
   const sb = await supabaseServer();
-  const { data: account } = await sb.rpc("my_account");
-  const a = account as { team_id?: string; role?: string } | null;
-  if (!a?.team_id || a.role !== "owner") return back("owner-only");
-  const { data: row } = await sb.from("billing_plans").select("checkout_url").eq("plan", plan).maybeSingle();
-  if (!row?.checkout_url) return back("not-ready");
-  await sb.rpc("choose_plan", { p: plan });
-  const go = new URL(row.checkout_url);
-  go.searchParams.set("checkout[custom][team_id]", a.team_id);
-  if (user.email) go.searchParams.set("checkout[email]", user.email);
-  // The discount code (Owner → Offers, database 046): the team's creator code, else its offer code, else the offer for
-  // everyone; none means the normal price. Before 046: only the creator code (database 040).
-  const offer = await sb.rpc("checkout_discount", { plan });
-  const code = offer.error ? (await sb.rpc("my_referral_code")).data : offer.data;
-  const discount = typeof code === "string" && /^[A-Z0-9]{3,20}$/.test(code) ? code : "";
-  if (discount) go.searchParams.set("checkout[discount_code]", discount);
-  return NextResponse.redirect(go, 303);
+  const begun = await sb.rpc("billing_begin", { p_plan: plan, p_provider: provider, p_months: months });
+  if (begun.error) {
+    const m = begun.error.message;
+    return back(/OWNER_ONLY/.test(m) ? "owner-only" : /TOO_MANY/.test(m) ? "too-many" : "not-ready");
+  }
+  const b = begun.data as { payment_id: string; team_id: string; paddle_price_id: string; paddle_sub: string | null; paddle_customer: string | null };
+
+  const cfg = await billingConfig();
+  if ("error" in cfg || !cfg.paddle_api_key) return back("not-ready");
+
+  if (b.paddle_sub) {
+    const r = await changePlan(cfg.paddle_env, cfg.paddle_api_key, b.paddle_sub, b.paddle_price_id);
+    if ("error" in r) { console.error("billing: plan change failed", r.error); return back("failed"); }
+    return back("changed");
+  }
+  const r = await createCheckout(cfg.paddle_env, cfg.paddle_api_key, { priceId: b.paddle_price_id, teamId: b.team_id, paymentId: b.payment_id, customerId: b.paddle_customer });
+  if ("error" in r) { console.error("billing: checkout failed", r.error); return back("failed"); }
+  const err = await attachProviderRef(b.payment_id, r.id);
+  if (err) console.error("billing: could not save Paddle transaction id", err);
+  return NextResponse.redirect(r.url, 303);
 }

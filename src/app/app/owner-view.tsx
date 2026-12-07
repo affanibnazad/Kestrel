@@ -12,6 +12,7 @@ import OwnerGoogle from "./owner-google";
 import CreatorsView from "./creators-view";
 import OwnerVerifier from "./owner-verifier";
 import OwnerOffers from "./owner-offers";
+import OwnerPayments from "./owner-payments";
 import OwnerUsage from "./owner-usage";
 import OwnerHealth from "./owner-health";
 import OwnerAudit from "./owner-audit";
@@ -37,7 +38,7 @@ type Data = { totals: Totals; people: Person[]; messages: Message[] };
 // Owner U4 (Affan, 3 Dec): a grouped menu on the left, like Settings (the old tab bar scrolled sideways).
 const GROUPS = [
   ["Business", [["overview", "Overview"], ["health", "Funnel & Health"], ["people", "People"], ["usage", "Usage"], ["messages", "Messages"]]],
-  ["Growth", [["access", "Access codes"], ["creators", "Creators"], ["offers", "Offers"]]],
+  ["Growth", [["payments", "Payments"], ["access", "Access codes"], ["creators", "Creators"], ["offers", "Offers"]]],
   ["Platform", [["ai", "AI"], ["verifier", "Email verifier"], ["google", "Google sign-in"], ["keys", "Keys"]]],
   ["Security", [["security", "Two-step sign-in"], ["audit", "Audit log"]]],
 ] as const;
@@ -290,6 +291,7 @@ export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: 
             {tab === "creators" ? <CreatorsView toast={toast} /> : null}
             {tab === "verifier" ? <OwnerVerifier toast={toast} demo={demo} /> : null}
             {tab === "offers" ? <OwnerOffers toast={toast} /> : null}
+            {tab === "payments" ? <OwnerPayments toast={toast} /> : null}
             {tab === "usage" ? <OwnerUsage toast={toast} /> : null}
             {tab === "health" ? <OwnerHealth demo={demo} /> : null}
             {tab === "audit" ? <OwnerAudit demo={demo} /> : null}

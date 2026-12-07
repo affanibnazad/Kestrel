@@ -1890,7 +1890,10 @@ function PlanView({ account }: { account: Account | null }) {
     return ({
       thanks: "Thank you. Your payment is being confirmed: your plan unlocks within a minute. Reload this page if it still shows the trial.",
       "not-ready": "Card payments are being switched on. Please try again soon, or contact us.", "owner-only": "Only the team owner can choose and pay for a plan.",
-      "unknown-plan": "That plan was not found."
+      "unknown-plan": "That plan was not found.",
+      changed: "Your plan is changing now. Paddle charges or credits the difference, and the new plan shows here within a minute.",
+      failed: "The payment page could not be opened. Nothing was charged. Please try again, or contact us.",
+      "too-many": "Too many tries just now. Please wait a few minutes and try again."
     } as Record<string, string>)[b] ?? "";
   });
   const paid = account && account.plan !== "trial" && account.paid_until;
@@ -1928,7 +1931,7 @@ function PlanView({ account }: { account: Account | null }) {
   }
   return (
     <div className="app-page">
-      <header className="head"><div><h1>Plan and billing <Tip text="Your free trial includes everything. After it ends, choose a plan to keep collecting leads and using AI. Payments are handled by Lemon Squeezy: cards, VAT and receipts. Cancel any time." /></h1><span className="sub">{free || status}</span></div>
+      <header className="head"><div><h1>Plan and billing <Tip text="Your free trial includes everything. After it ends, choose a plan to keep collecting leads and using AI. Card payments are handled by Paddle: cards, VAT or sales tax, and receipts. Cancel any time." /></h1><span className="sub">{free || status}</span></div>
         <div className="head-actions">
           {owner && account?.billing_portal ? <a className="btn glass small" href={account.billing_portal} target="_blank" rel="noreferrer">Manage billing</a> : null}
           {owner ? <button type="button" className="btn glass small" onClick={() => { setCodeMsg(""); setCodeOpen(true); }}>Have an access code?</button> : null}
@@ -1971,7 +1974,7 @@ function PlanView({ account }: { account: Account | null }) {
             <ul className="checks">{p.points.map((x) => <li key={x}>{x}</li>)}</ul>
             {current === p.id ? <button className="btn glass" type="button" disabled>Current plan</button>
               : !owner ? <button className="btn glass" type="button" disabled>Owner chooses the plan</button>
-                : current && account?.billing_portal ? <a className="btn glass" href={account.billing_portal} target="_blank" rel="noreferrer">Switch in billing</a>
+                : current && account?.billing_portal ? <a className="btn glass" href={`/api/billing/checkout?plan=${p.id}`}>Switch to {p.name}</a>
                   : <a className={`btn ${p.id === "pro" ? "go" : "glass"}`} href={`/api/billing/checkout?plan=${p.id}`}>Choose {p.name}</a>}
           </article>
         ))}
