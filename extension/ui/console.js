@@ -320,7 +320,7 @@ function renderSafety() {
   const when = (t) => (t ? new Date(t).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "");
   const windowRow = (label, w) => UI.el("div", { class: "cell" }, UI.el("span", { text: label }), UI.el("span", { class: `muted${w.full ? " bad" : ""}`, text: `${w.used} of ${w.cap}${w.full ? `, frees up ${when(w.resetAt)}` : ""}` }));
   $("safeUse").replaceChildren(...(win.cap ? [windowRow(`Google searches, last ${p.windowHours || 2} hours (${p.name})`, win)] : []),
-    row("Maps searches today", u.maps, d.maps), row("Google searches today", u.search, d.search), row("YouTube searches today", u.youtube, d.youtube), row("YouTube channels read today", u.ytChannels, d.ytChannels), row("OpenStreetMap searches today", u.osm || 0, d.osm), row("Job board checks today", u.jobs || 0, d.jobs), row("Companies House requests today", u.companies || 0, d.companies), row("Listen Notes requests today", u.podcasts || 0, d.podcasts),
+    row("Maps searches today", u.maps, d.maps), row("Maps business pages today", u.mapsPlace || 0, d.mapsPlace), row("Google searches today", u.search, d.search), row("YouTube searches today", u.youtube, d.youtube), row("YouTube channels read today", u.ytChannels, d.ytChannels), row("OpenStreetMap searches today", u.osm || 0, d.osm), row("Job board checks today", u.jobs || 0, d.jobs), row("Companies House requests today", u.companies || 0, d.companies), row("Listen Notes requests today", u.podcasts || 0, d.podcasts),
     ...paused.map(([src, t]) => UI.el("div", { class: "cell" }, UI.el("span", { class: "bad", text: `${src === "youtube" ? "YouTube" : src === "maps" ? "Maps" : "Google Search"} paused until ${new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` }),
       UI.el("button", { class: "link", text: "End pause", onclick: async () => { if (!confirm("End this pause early? Searching again soon after a check raises the risk of a longer block.")) return; delete engine.cooldown[src]; await DB.set("cooldown", engine.cooldown); renderSafety(); } }))));
   $("safetyCount").textContent = paused.length ? "Paused" : { safe: "Safe", balanced: "Balanced", custom: "Custom" }[lvl];
@@ -473,21 +473,24 @@ async function runMaps() {
         engine.known.add(id);
         const lead = L.newLead("maps", { id, name: p.name, category: p.category, address: p.address, location: item.location, keyword: item.keyword,
           phone: p.phone, website: L.cleanWebsite(p.website), rating: p.rating, reviews: p.reviews, url: p.url.split("?")[0] });
-        const reason = L.preFilter(lead, cfg.refine);
+        const reason = L.preFilter(lead, cfg.refine, Number(lim.placeLookups) > 0);
         if (reason) reject(reason); else if (!(await sameBusiness(lead))) fresh.push(lead);
       }
       engine.run.found += page.places.length;
       found = page.places.length;
       renderDials();
-      status(`${item.query}: reading ${fresh.length} websites`);
+      const opened = await openPlacePages(fresh, item.query);
+      status(`${item.query}: reading ${fresh.filter((l) => l.website).length} websites`);
       await pool(fresh, Number(lim.siteWorkers), async (lead) => { await enrich(lead); await finishLead(lead); });
       await flush();
+      // A check on a business page ends the run like one on a search, after the leads already found are kept.
+      if (opened.halt) { await record(item, "partial", { found, saved: engine.run.saved - savedBefore }); halt(opened.halt); break; }
       if (engine.stop) { await record(item, "partial", { found, saved: engine.run.saved - savedBefore }); break; }
       await record(item, "done", { found, fresh: fresh.length, saved: engine.run.saved - savedBefore });
       engine.run.step += 1;
       engine.run.searches += 1;
       renderDials();
-      log(`${item.query}: ${page.places.length} found, ${fresh.length} new`);
+      log(`${item.query}: ${page.places.length} found, ${fresh.length} new${opened.tried ? `, ${opened.found} of ${opened.tried} missing websites found on business pages` : ""}`);
       failures = 0;
     } catch (error) {
       failures += 1;
@@ -509,6 +512,32 @@ async function runMaps() {
   }
   if (!engine.run.safety && engine.state !== "halted") status(engine.stop ? "Stopped." : `Done. ${engine.run.saved} leads saved.`);
   endRun();
+}
+
+// Maps results cards often hide the website link. For new leads without one, open the business's own Maps page in the
+// same tab and read its website (and phone and address if missing), so the website step can find an email (7 Dec 2026).
+// Safety: at most limits.placeLookups per search (0 = off), its own daily cap (safety.daily.mapsPlace), a short varied
+// pause before each page, and the same stops as a search: a Google check or consent page ends the run.
+async function openPlacePages(leads, query) {
+  const todo = L.needsPlacePage(leads, cfg.limits.placeLookups);
+  let tried = 0, found = 0;
+  for (const lead of todo) {
+    if (engine.stop) break;
+    if (await safetyStop("mapsPlace")) break;
+    status(`${query}: business page ${tried + 1} of ${todo.length} (${lead.name})`);
+    await wait(L.pace(4, cfg.safety.jitter));
+    try {
+      await navigate(`${lead.url}?hl=en`);
+      await countUse("mapsPlace");
+      tried += 1;
+      const page = await call(engine.tab, ["pages/maps.js"], (o) => globalThis.__quarryMaps(o), [{ scrollRounds: 0, maxPerSearch: 1,
+        rules: QuarryRules.get("maps"), blocked: QuarryRules.get("google")["re:blocked"] }]);
+      if (HALT[page.status]) return { tried, found, halt: page.status };
+      if (L.applyPlacePage(lead, page.places[0])) found += 1;
+      lead.placePage = Date.now();
+    } catch (_) { /* one slow or odd page: keep the lead as it is and go on */ }
+  }
+  return { tried, found };
 }
 
 // ---- youtube: channel search through YouTube's own pages, then each channel's About page

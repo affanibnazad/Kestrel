@@ -15,14 +15,18 @@ globalThis.__quarryMaps = async (options) => {
   if (blocked()) return { status: "blocked", places: [] };
 
   let feed = null;
+  // A business page is ready when it shows any contact line. Businesses that serve an area (no shop) often show no
+  // address, only a website or phone, so those count too (7 Dec 2026).
+  const placeReady = () => one(document, "placeAddress", 'button[data-item-id="address"]') || one(document, "placeSite", 'a[data-item-id="authority"]')
+    || one(document, "placePhone", 'button[data-item-id^="phone"]');
   for (let i = 0; i < 120 && !feed; i++) {
     feed = one(document, "feed", 'div[role="feed"]');
-    if (feed || one(document, "placeAddress", 'button[data-item-id="address"]')) break;
+    if (feed || placeReady()) break;
     await sleep(150);
   }
   if (!feed) {
     const name = (one(document, "placeName", "h1") || {}).innerText || "";
-    if (!name || !one(document, "placeAddress", 'button[data-item-id="address"]')) return { status: "ok", places: [] };
+    if (!name || !placeReady()) return { status: "ok", places: [] };
     const label = (key, base) => { const el = one(document, key, base); return el ? (el.getAttribute("aria-label") || "").replace(/^[^:]+:\s*/, "").trim() : ""; };
     const site = one(document, "placeSite", 'a[data-item-id="authority"]');
     return { status: "ok", places: [{ name, category: (one(document, "placeCategory", 'button[jsaction*="category"]') || {}).innerText || "",

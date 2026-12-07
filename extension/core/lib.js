@@ -43,8 +43,8 @@
       pick: { maps: { keywords: [], places: [], country: "" }, search: { keywords: [], places: [], country: "" }, osm: { keywords: [], places: [], country: "" } },
       youtube: { source: "niches", list: "", terms: [], countries: [], addWord: true, matchCountry: true, keepUnknown: false, minSubs: 1000, maxSubs: 500000, minVideos: 10, pages: 3 } },
     limits: { delaySec: 45, maxPerSearch: 120, maxPerRun: 0, maxPerDay: 300, maxSearches: 15, breakEvery: 5, breakMin: 10,
-      maxRunMin: 90, scrollRounds: 40, sitePages: 3, siteWorkers: 4, siteTimeout: 8, failStop: 2 },
-    safety: { level: "safe", jitter: true, blockSignedIn: true, respectRobots: true, cooldownHours: 12, daily: { maps: 60, search: 30, youtube: 40, ytChannels: 400, osm: 100, jobs: 500, companies: 1000, podcasts: 50 } },
+      maxRunMin: 90, scrollRounds: 40, sitePages: 3, siteWorkers: 4, siteTimeout: 8, failStop: 2, placeLookups: 15 },
+    safety: { level: "safe", jitter: true, blockSignedIn: true, respectRobots: true, cooldownHours: 12, daily: { maps: 60, mapsPlace: 300, search: 30, youtube: 40, ytChannels: 400, osm: 100, jobs: 500, companies: 1000, podcasts: 50 } },
     osm: { server: "" },
     jobs: { from: "leads", scope: "good", max: 100, boards: "", words: "" },
     companies: { types: ["0"], customTypes: [], towns: [], customTowns: [], max: 100, officers: true, hunter: false },
@@ -67,10 +67,10 @@
 
   // ---- safety: pacing presets, daily caps and pauses that protect your Google account and IP
   const SAFETY_PRESETS = {
-    safe: { limits: { delaySec: 45, maxSearches: 15, breakEvery: 5, breakMin: 10, maxRunMin: 90, maxPerDay: 300, failStop: 2, siteWorkers: 4, scrollRounds: 40 },
-      daily: { maps: 60, search: 30, youtube: 40, ytChannels: 400, osm: 100, jobs: 500, companies: 1000, podcasts: 50 }, cooldownHours: 12 },
-    balanced: { limits: { delaySec: 25, maxSearches: 30, breakEvery: 8, breakMin: 6, maxRunMin: 150, maxPerDay: 500, failStop: 3, siteWorkers: 6, scrollRounds: 60 },
-      daily: { maps: 120, search: 60, youtube: 80, ytChannels: 800, osm: 200, jobs: 1000, companies: 2000, podcasts: 100 }, cooldownHours: 6 },
+    safe: { limits: { delaySec: 45, maxSearches: 15, breakEvery: 5, breakMin: 10, maxRunMin: 90, maxPerDay: 300, failStop: 2, siteWorkers: 4, scrollRounds: 40, placeLookups: 15 },
+      daily: { maps: 60, mapsPlace: 300, search: 30, youtube: 40, ytChannels: 400, osm: 100, jobs: 500, companies: 1000, podcasts: 50 }, cooldownHours: 12 },
+    balanced: { limits: { delaySec: 25, maxSearches: 30, breakEvery: 8, breakMin: 6, maxRunMin: 150, maxPerDay: 500, failStop: 3, siteWorkers: 6, scrollRounds: 60, placeLookups: 30 },
+      daily: { maps: 120, mapsPlace: 600, search: 60, youtube: 80, ytChannels: 800, osm: 200, jobs: 1000, companies: 2000, podcasts: 100 }, cooldownHours: 6 },
   };
   function applySafety(cfg, level) {
     const preset = SAFETY_PRESETS[level];
@@ -93,7 +93,7 @@
     const until = cooldown && cooldown[source];
     if (until && until > now) return `paused until ${new Date(until).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })} because ${source === "youtube" ? "YouTube" : "Google"} showed a check`;
     const cap = Number((safety.daily || {})[source]) || 0;
-    if (cap && (usage[source] || 0) >= cap) return `daily safety limit of ${cap} ${({ youtube: "YouTube", maps: "Maps", osm: "OpenStreetMap", jobs: "job board", companies: "Companies House", podcasts: "Listen Notes" })[source] || "Google"} searches reached. Continue tomorrow`;
+    if (cap && (usage[source] || 0) >= cap) return `daily safety limit of ${cap} ${({ youtube: "YouTube", maps: "Maps", mapsPlace: "Maps business page", osm: "OpenStreetMap", jobs: "job board", companies: "Companies House", podcasts: "Listen Notes" })[source] || "Google"} searches reached. Continue tomorrow`;
     return "";
   }
   // Internal network addresses are never visited from scraped data.
@@ -634,14 +634,16 @@
   const wholeWord = (word, text) => new RegExp(`(?<![\\p{L}\\d])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`, "iu").test(text);
 
   // Checks that need no website visit, so rejected leads never cost a fetch.
-  function preFilter(lead, refine) {
+  // laterContact: the Maps business page may still add the website and phone (needsPlacePage), so "no website" and
+  // "no phone" are checked after it, in postFilter.
+  function preFilter(lead, refine, laterContact) {
     const reviews = Number(lead.reviews) || 0;
     if (refine.minRating && (Number(lead.rating) || 0) < Number(refine.minRating)) return "low rating";
     const hidden = lead.rating && lead.reviews === "";
     if (refine.minReviews && !hidden && reviews < Number(refine.minReviews)) return "too few reviews";
     if (refine.maxReviews && !hidden && reviews > Number(refine.maxReviews)) return "too many reviews";
-    if (refine.needWebsite && !lead.website) return "no website";
-    if (refine.needPhone && !lead.phone) return "no phone";
+    if (!laterContact && refine.needWebsite && !lead.website) return "no website";
+    if (!laterContact && refine.needPhone && !lead.phone) return "no phone";
     const text = `${lead.name || ""} ${lead.category || ""}`;
     if (wordList(refine.excludeWords).some((w) => wholeWord(w, text))) return "excluded word";
     const include = wordList(refine.includeWords);
@@ -651,6 +653,8 @@
 
   function postFilter(lead, refine) {
     if (lead.ruleReject) return "custom rule";
+    if (refine.needWebsite && !lead.website) return "no website";
+    if (refine.needPhone && !lead.phone) return "no phone";
     if (refine.needEmail && !lead.email) return "no email";
     if (refine.businessEmailOnly && !["person", "role"].includes(lead.emailKind)) return "no business email";
     if (refine.needSocial && !Object.keys(lead.socials || {}).length) return "no social";
@@ -663,6 +667,24 @@
     if (refine.needAddress && !lead.address) return "no address";
     if (refine.emailMatchesSite && !["person", "role"].includes(lead.emailKind)) return "email doesn't match website";
     return "";
+  }
+
+  // Maps leads whose results card showed no website link (7 Dec 2026). Many cards hide it; the business's own page
+  // (/maps/place/...) usually has it. Returns the leads worth opening, at most `max`, in list order.
+  function needsPlacePage(leads, max) {
+    const n = Math.max(0, Math.floor(Number(max) || 0));
+    if (!n) return [];
+    return (leads || []).filter((l) => l && !l.website && /^https:\/\/www\.google\.[a-z.]+\/maps\/place\//i.test(String(l.url || ""))).slice(0, n);
+  }
+  // Fills what the business page adds: website (cleaned), and phone and address only when the card had none.
+  // Returns true when a website was found.
+  function applyPlacePage(lead, place) {
+    if (!lead || !place) return false;
+    const site = cleanWebsite(place.website || "");
+    if (site && !lead.website) lead.website = site;
+    if (!lead.phone && place.phone) lead.phone = String(place.phone).trim();
+    if (!lead.address && place.address) lead.address = String(place.address).trim();
+    return Boolean(site);
   }
 
   function placeKey(url, name, address) {
@@ -1034,7 +1056,7 @@
     ANY_COUNTRY, ytSearchUrl, ytInitialData, ytConfig, ytFind, ytText, parseCount, ytChannels, ytAbout, ytLinkUrl, ytQueue, ytCheck, shortCount, parseChannelInput,
     SAFETY_PRESETS, applySafety, pace, todayKey, usageToday, safetyBlock, isPrivateHost,
     normalizeSiteInput, findEmails, findPhones, cleanWebsite, socialFromUrl, findSocials, parseSite, siteAddress, applySiteAddress, emailKind, rankEmails, setEmails,
-    applyScore, applyRules, mergeContacts, normName, companyKeys, dupIndex, mergeSighting, WINDOW_SOURCES, windowState, windowBlock, pruneSearchLog, mergeSearchLog, parseRobots, robotsAllows, normalizeDnc, dncIndex, dncBlocks, parseDncCsv, featureOn, unescapeHtml, cleanLeadText, mergeLead, mergeCoverage, mergeSafetyState, dataQuality, RULE_FIELDS, RULE_OPS, NO_VALUE, ruleMatches, preFilter, postFilter, placeKey, newLead, leadsToCsv, exportFolder, mergeDefaults, COLUMNS, COLUMN_NAMES, EXPORT_PRESETS, buildExport, serializeExport, parseCsv, IMPORT_FIELDS, guessMapping, leadFromRow, findDuplicates, absorb };
+    applyScore, applyRules, mergeContacts, normName, companyKeys, dupIndex, mergeSighting, WINDOW_SOURCES, windowState, windowBlock, pruneSearchLog, mergeSearchLog, parseRobots, robotsAllows, normalizeDnc, dncIndex, dncBlocks, parseDncCsv, featureOn, unescapeHtml, cleanLeadText, mergeLead, mergeCoverage, mergeSafetyState, dataQuality, RULE_FIELDS, RULE_OPS, NO_VALUE, ruleMatches, preFilter, postFilter, needsPlacePage, applyPlacePage, placeKey, newLead, leadsToCsv, exportFolder, mergeDefaults, COLUMNS, COLUMN_NAMES, EXPORT_PRESETS, buildExport, serializeExport, parseCsv, IMPORT_FIELDS, guessMapping, leadFromRow, findDuplicates, absorb };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.QuarryLib = api;
 })(globalThis);
