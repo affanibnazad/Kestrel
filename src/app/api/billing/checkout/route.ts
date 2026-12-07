@@ -3,17 +3,27 @@ import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { attachProviderRef, billingConfig } from "@/lib/billing/config";
 import { changePlan, createCheckout } from "@/lib/billing/paddle";
 import { createPayment } from "@/lib/billing/bkash";
+import { sameOrigin } from "@/lib/billing/same-origin";
 
 // Choose a plan (database 20261207b). Only the team owner pays.
 //   provider=paddle (default): a card checkout in US dollars through Paddle, or, for a team that already pays by card,
 //   a plan change on the same Paddle subscription.
 //   provider=bkash&months=1|3|12: a prepaid bKash payment in taka (database 20261207c).
 // The database checks the owner and the price; the browser only names the plan.
+// Only a POST from Kestrel's own plan page does anything (7 Dec 2026): a GET (an old link, or a link on another site)
+// just opens the plan page, so nobody can be charged or moved to another plan by following a link.
+const backTo = (url: URL, m: string) => NextResponse.redirect(new URL(`/app?view=plan${m ? `&billing=${m}` : ""}`, url.origin), 303);
 export async function GET(request: Request) {
-  const url = new URL(request.url), back = (m: string) => NextResponse.redirect(new URL(`/app?view=plan&billing=${m}`, url.origin), 303);
-  const plan = url.searchParams.get("plan") ?? "";
-  const provider = url.searchParams.get("provider") ?? "paddle";
-  const months = Number(url.searchParams.get("months") ?? "1");
+  return backTo(new URL(request.url), "");
+}
+
+export async function POST(request: Request) {
+  const url = new URL(request.url), back = (m: string) => backTo(url, m);
+  if (!sameOrigin(request)) return back("use-page");
+  const form = await request.formData().catch(() => null);
+  const plan = String(form?.get("plan") ?? "");
+  const provider = String(form?.get("provider") ?? "paddle");
+  const months = Number(form?.get("months") ?? "1");
   if (!["starter", "pro", "agency"].includes(plan) || !["paddle", "bkash"].includes(provider) || ![1, 3, 12].includes(months)) return back("unknown-plan");
   const user = await currentUser();
   if (!user) return NextResponse.redirect(new URL("/login", url.origin), 303);

@@ -1893,6 +1893,19 @@ function ActivityView({ leads }: { leads: LeadRow[] }) {
   );
 }
 
+// A plan button is a POST form to /api/billing/checkout (7 Dec 2026): a plain link could be opened from another site.
+// display: contents keeps the button laid out exactly as the old link was.
+function PlanPay({ plan, provider = "paddle", months = 1, className, confirmText, children }: { plan: string; provider?: "paddle" | "bkash"; months?: number; className: string; confirmText?: string; children: React.ReactNode }) {
+  return (
+    <form method="post" action="/api/billing/checkout" style={{ display: "contents" }} onSubmit={(e) => { if (confirmText && !window.confirm(confirmText)) e.preventDefault(); }}>
+      <input type="hidden" name="plan" value={plan} />
+      <input type="hidden" name="provider" value={provider} />
+      <input type="hidden" name="months" value={months} />
+      <button className={className} type="submit">{children}</button>
+    </form>
+  );
+}
+
 function PlanView({ account }: { account: Account | null }) {
   const owner = account?.role === "owner";
   const [note] = useState(() => {
@@ -1900,7 +1913,7 @@ function PlanView({ account }: { account: Account | null }) {
     return ({
       thanks: "Thank you. Your payment is being confirmed: your plan unlocks within a minute. Reload this page if it still shows the trial.",
       "not-ready": "Card payments are being switched on. Please try again soon, or contact us.", "owner-only": "Only the team owner can choose and pay for a plan.",
-      "unknown-plan": "That plan was not found.",
+      "unknown-plan": "That plan was not found.", "use-page": "Please choose your plan with the buttons on this page.",
       changed: "Your plan is changing now. Paddle charges or credits the difference, and the new plan shows here within a minute.",
       failed: "The payment page could not be opened. Nothing was charged. Please try again, or contact us.",
       "bkash-cancelled": "You cancelled the bKash payment. Nothing was charged.",
@@ -2017,11 +2030,11 @@ function PlanView({ account }: { account: Account | null }) {
             ) : <p className="price-amount"><b>{money(p.price)}</b><span>per month</span></p>}
             <p className="price-seats">{p.seats}</p>
             <ul className="checks">{p.points.map((x) => <li key={x}>{x}</li>)}</ul>
-            {bkash && owner && taka(p.id) ? <a className={`btn ${current === p.id || (!current && p.id === "pro") ? "go" : "glass"}`} href={`/api/billing/checkout?plan=${p.id}&provider=bkash&months=${months}`}>{current === p.id ? "Pay again with bKash" : `Pay with bKash`}</a>
+            {bkash && owner && taka(p.id) ? <PlanPay plan={p.id} provider="bkash" months={months} className={`btn ${current === p.id || (!current && p.id === "pro") ? "go" : "glass"}`}>{current === p.id ? "Pay again with bKash" : `Pay with bKash`}</PlanPay>
               : current === p.id ? <button className="btn glass" type="button" disabled>Current plan</button>
               : !owner ? <button className="btn glass" type="button" disabled>Owner chooses the plan</button>
-                : current && account?.billing_portal ? <a className="btn glass" href={`/api/billing/checkout?plan=${p.id}`}>Switch to {p.name}</a>
-                  : <a className={`btn ${p.id === "pro" ? "go" : "glass"}`} href={`/api/billing/checkout?plan=${p.id}`}>Choose {p.name}</a>}
+                : current && account?.billing_portal ? <PlanPay plan={p.id} className="btn glass" confirmText={`Switch your team to ${p.name}? Paddle charges or credits the difference on your card now.`}>Switch to {p.name}</PlanPay>
+                  : <PlanPay plan={p.id} className={`btn ${p.id === "pro" ? "go" : "glass"}`}>Choose {p.name}</PlanPay>}
           </article>
         ))}
       </div>
