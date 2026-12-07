@@ -1024,7 +1024,7 @@
       if (!m) { out[key] = t; continue; }
       const mDone = m.status === "done", tDone = t.status === "done";
       const pick = mDone !== tDone ? (tDone ? t : m) : (t.at || 0) > (m.at || 0) ? t : m;
-      out[key] = { ...pick, saved: Math.max(m.saved || 0, t.saved || 0), at: Math.max(m.at || 0, t.at || 0) };
+      out[key] = { ...pick, saved: Math.max(m.saved || 0, t.saved || 0), withWebsite: Math.max(m.withWebsite || 0, t.withWebsite || 0), withEmail: Math.max(m.withEmail || 0, t.withEmail || 0), at: Math.max(m.at || 0, t.at || 0) };
     }
     return out;
   }

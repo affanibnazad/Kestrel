@@ -687,8 +687,22 @@
         "sha256": "c219d21c36160c1046dbbe4ef592ebe247425b2212416dc61eaf85a05bbad841"
       }
     },
+    "20261207b_progress_quality.sql": {
+      "staging": {
+        "at": "2026-12-07",
+        "sha256": "1e89887bd9ee8fd5d85e786cfac6815fac11bded57c49afc8294386291e70917"
+      },
+      "live": {
+        "at": "2026-12-07",
+        "sha256": "1e89887bd9ee8fd5d85e786cfac6815fac11bded57c49afc8294386291e70917"
+      }
+    },
     "20261207c_usernames.sql": {
       "staging": {
+        "at": "2026-12-07",
+        "sha256": "9c82986f83bcfd559aee9017ffed6b6e915d76fe2bd26ddbd37a4cad7f051018"
+      },
+      "live": {
         "at": "2026-12-07",
         "sha256": "9c82986f83bcfd559aee9017ffed6b6e915d76fe2bd26ddbd37a4cad7f051018"
       }
