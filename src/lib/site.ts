@@ -1,5 +1,4 @@
-// One place for the site's facts. Values marked "to be added" are shown on the legal pages
-// until Affan fills them in, so nothing invented is ever published.
+// One place for the site's facts. Company details given by Affan on 8 Dec 2026 (for Paddle's website review).
 export const SITE = {
   name: "Kestrel",
   domain: "kestrelleads.com",
@@ -7,11 +6,11 @@ export const SITE = {
   tagline: "Find the right clients, faster",
   description:
     "Kestrel is a lead research workspace for agencies and B2B teams. Collect business leads from public sources, score them against your offer with AI, and prepare personal first emails.",
-  legalName: "[Company legal name, to be added]",
-  address: "[Registered postal address, to be added]",
-  country: "[Country of registration, to be added]",
-  contactEmail: "[Contact email, to be added]",
-  privacyEmail: "[Privacy email, to be added]",
+  legalName: "Kestrel",
+  address: "Dhaka, Bangladesh",
+  country: "Bangladesh",
+  contactEmail: "support@kestrelleads.com",
+  privacyEmail: "support@kestrelleads.com",
   legalUpdated: "11 November 2026",
 };
 
