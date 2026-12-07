@@ -1264,6 +1264,19 @@ export default function AppShell({ email, loading = false, preview = false, acco
                   <p className="u-desc" style={{ marginTop: 14, color: "var(--u-text-secondary)" }}>
                     Choose your preferred theme. Your choice is saved locally for this browser.
                   </p>
+                  {account && !demo && !isDemoMode ? (
+                    <>
+                      <div className="group-label u-group-label" style={{ marginTop: 28, marginBottom: 12 }}>Account</div>
+                      <p className="u-desc" style={{ color: "var(--u-text-secondary)" }}>Signed in as {email}</p>
+                      <div style={{ marginTop: 14 }}>
+                        <UsernameForm />
+                        <PasswordForm />
+                      </div>
+                      <form action="/auth/signout" method="post" style={{ marginTop: 18 }}>
+                        <Button type="submit">Log out</Button>
+                      </form>
+                    </>
+                  ) : null}
                 </div>
               </>
             ) : settingsTab === "about" ? (
