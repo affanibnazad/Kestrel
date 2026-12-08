@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   // customer sees the price in Paddle's checkout before paying.
   const offer = await sb.rpc("checkout_offer", { plan });
   if (offer.error) console.error("billing: offer lookup failed", offer.error.message);
-  const discount = offer.data ? checkoutDiscount(offer.data as Offer) : null;
+  const discount = offer.data ? checkoutDiscount(offer.data as Offer, b.paddle_price_id) : null;
   const key = cfg.paddle_api_key;
   const make = (d: CheckoutDiscount | null) => createCheckout(cfg.paddle_env, key, { priceId: b.paddle_price_id, teamId: b.team_id, paymentId: b.payment_id, customerId: b.paddle_customer, discount: d });
   let r = await make(discount);

@@ -37,8 +37,10 @@ The staging Paddle key had no permission for saved discounts, and Affan could no
 Paddle also accepts a one-off `discount` object on the checkout transaction, which works with the existing key (tested on
 the sandbox: Pro $19.00 with −$1.90 for the first 2 payments). So the build uses that instead of saved discounts:
 nothing is synced to Paddle, Owner → Offers only saves offers, and `checkout_offer(plan)` gives checkout the offer.
-"Max teams" is checked by Kestrel when a checkout starts (Paddle's usage limit is not used); two checkouts opened at
-the same moment could pass the limit by one, which is acceptable for promotional offers.
+"Max teams" is checked by Kestrel when a checkout starts, counting paying teams and other teams with a card checkout
+opened in the last 30 minutes (the offer row is locked, so checkouts are counted one at a time). The discount is limited
+to the checkout's price, so a later plan change does not carry it to another plan. A person whose first owned team is not
+their first owned-or-managed team gets no discount (billing charges the owned team).
 
 ## Left to the builder
 Wording of notes in Owner → Offers; test script shape (real Paddle sandbox on staging, no mocks).

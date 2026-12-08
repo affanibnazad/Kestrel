@@ -8,16 +8,32 @@
 -- The offer for a card checkout of this plan by the signed-in owner's team, or null. A code offer is checked live (dates,
 -- max paying teams) and for the plan inside checkout_discount(); a creator's code uses the creator offer while it is live
 -- (switched on, inside its dates) and for this plan.
+-- Only for the team billing_begin() charges (the first team the person owns): if the person's first owned-or-managed
+-- team is another one, no discount (it would be that other team's offer).
+-- "Max teams" also counts other teams with a card checkout open in the last 30 minutes, so many checkouts opened at once
+-- cannot pass the limit (Paddle has no limit for a one-off checkout discount). checkout_discount() locks the offer row
+-- for this transaction, so two checkouts are counted one after the other.
 create or replace function public.checkout_offer(plan text) returns json
 language plpgsql security definer set search_path = public as $$
-declare v text := public.checkout_discount(checkout_offer.plan); o offers;
+declare
+  t uuid := (select team_id from members where user_id = auth.uid() and role = 'owner' order by joined_at limit 1);
+  v text; o offers; taken integer;
 begin
+  if t is null or t is distinct from public.my_team_id(true) then return null; end if;
+  v := public.checkout_discount(checkout_offer.plan);
   if v is null then return null; end if;
   if exists (select 1 from creators c where c.code = v) then
     select * into o from offers x where x.kind = 'creators' and public.offer_live(x)
       and (cardinality(x.plans) = 0 or checkout_offer.plan = any(x.plans)) limit 1;
   else
     select * into o from offers x where x.code = v and x.kind <> 'creators' limit 1;
+    if o.id is not null and o.max_uses is not null then
+      select count(*) into taken from teams x where x.offer_code = o.code and x.id <> t and (
+        (x.billing_status in ('active', 'on_trial', 'past_due') and x.paid_until > now())
+        or exists (select 1 from payments p where p.team_id = x.id and p.provider = 'paddle' and p.status = 'pending'
+                   and p.created_at > now() - interval '30 minutes'));
+      if taken >= o.max_uses then return null; end if;
+    end if;
   end if;
   if o.id is null then return null; end if;
   return json_build_object('id', o.id, 'name', o.name, 'amount_type', o.amount_type, 'amount', o.amount,

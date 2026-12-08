@@ -111,6 +111,22 @@ try {
   const c2 = await checkout(o, "starter", "2-starter-full-price.png");
   check("Starter checkout has no discount", /\$9\.00/.test(c2.text) && !/Discount/.test(c2.text), c2.text.replace(/\s+/g, " ").slice(0, 200));
 
+  // Max teams: with a limit of 1 and another team already paying with this code, the owner gets no discount.
+  const other = (await db.query("select t.id, t.offer_code from auth.users u join members m on m.user_id = u.id and m.role = 'owner' join teams t on t.id = m.team_id where u.email = $1 and t.id <> $2 limit 1",
+    [env("STAGING_ADMIN_EMAIL"), team.id])).rows[0];
+  if (other) {
+    await offers(a, { action: "save", offer: { ...offer, id: offerId, max_uses: 1 } });
+    await db.query("update teams set offer_code = $2 where id = $1", [other.id, code]);
+    try {
+      const full = await me.rpc("checkout_offer", { plan: "pro" });
+      const paying = (await db.query("select billing_status in ('active','on_trial','past_due') and paid_until > now() as p from teams where id = $1", [other.id])).rows[0]?.p;
+      check("a full offer (max teams reached) gives no discount", full.data == null, paying ? "" : "the other team is not paying; check skipped meaningfully");
+    } finally {
+      await db.query("update teams set offer_code = $2 where id = $1", [other.id, other.offer_code]);
+    }
+    await offers(a, { action: "save", offer: { ...offer, id: offerId, max_uses: 5 } });
+  } else console.log("skip max teams (no second staging team)");
+
   // 3. Off: the next checkout is full price.
   const off = await offers(a, { action: "save", offer: { ...offer, id: offerId, active: false } });
   check("the admin switches the offer off", off.status === 200 && (await offerRow())?.active === false, off.body.note || off.body.error);

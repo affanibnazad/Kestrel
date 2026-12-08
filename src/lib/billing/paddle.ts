@@ -44,8 +44,11 @@ export async function createCheckout(env: "sandbox" | "live", key: string, o: { 
 export type Offer = { name: string; amount_type: "percent" | "fixed"; amount: number; duration: "once" | "repeating" | "forever"; months: number | null };
 export type CheckoutDiscount = {
   type: "percentage" | "flat"; amount: string; description: string; currency_code?: "USD"; recur: boolean; maximum_recurring_intervals?: number;
+  restrict_to: string[];
 };
-export function checkoutDiscount(o: Offer): CheckoutDiscount | null {
+// priceId: the price of this checkout. The discount only applies to it, so a later plan change on the same subscription
+// (changePlan) does not carry the discount to a plan the offer is not for.
+export function checkoutDiscount(o: Offer, priceId: string): CheckoutDiscount | null {
   const amount = Math.round(Number(o.amount));
   if (!Number.isFinite(amount) || amount <= 0 || (o.amount_type === "percent" && amount > 100)) return null;
   return {
@@ -57,6 +60,7 @@ export function checkoutDiscount(o: Offer): CheckoutDiscount | null {
     // Paddle counts the first payment as one of the intervals, the same as Kestrel's "for N months".
     recur: o.duration !== "once",
     ...(o.duration === "repeating" ? { maximum_recurring_intervals: Math.max(1, Math.round(o.months ?? 1)) } : {}),
+    restrict_to: [priceId],
   };
 }
 
