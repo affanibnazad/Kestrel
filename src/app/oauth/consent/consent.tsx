@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { consentTrust } from "@/lib/consent-trust";
+import { SITE } from "@/lib/site";
 
 type Ask = { client: string; email: string; allowed: boolean; where: string };
 
@@ -16,7 +17,15 @@ export default function Consent({ id, email, team }: { id: string; email: string
     supabaseBrowser().auth.oauth.getAuthorizationDetails(id).then(({ data, error }) => {
       if (!live) return;
       if (error || !data) { setState("ended"); return; }
-      if ("redirect_url" in data) { location.assign(data.redirect_url); return; }   // already allowed before
+      if ("redirect_url" in data) {
+        // Allowed before: Supabase answers straight away. The same trust rule still applies, because one app may have
+        // registered several return addresses (allowed once through this computer, then asked again for a website).
+        const t = consentTrust(data.redirect_url);
+        if (t.allowed) { location.assign(data.redirect_url); return; }
+        setAsk({ client: "", email, ...t });
+        setState("ask");
+        return;
+      }
       // Trust where the sign-in goes back to (lib/consent-trust), never the name the app chose for itself.
       setAsk({ client: (data.client?.name || "").slice(0, 60), email: data.user?.email || email, ...consentTrust(data.redirect_uri) });
       setState("ask");
@@ -51,7 +60,7 @@ export default function Consent({ id, email, team }: { id: string; email: string
         <b>{ask?.client ? <>An app calling itself “{ask.client}”</> : "An app"} wants to use your Kestrel account</b>
         <p>It runs on <b>{ask?.where}</b>.</p>
         <p>Signed in as <b>{ask?.email}</b>{team ? <> in the team <b>{team}</b></> : null}. It can do what you can do in Kestrel: read and change leads, campaigns and replies.</p>
-        <p>Only allow this if you started it yourself from your own Claude Code or Codex.</p>
+        <p>Only allow this if you started it yourself from your own Claude Code or Codex, and the Kestrel address you added there is <b>{SITE.url}/api/mcp</b>.</p>
       </div>
       <button className="btn go auth-go" type="button" disabled={state === "busy"} onClick={() => answer(true)}>{state === "busy" ? "Connecting…" : "Allow"}</button>
       <button className="btn auth-go" type="button" disabled={state === "busy"} onClick={() => answer(false)}>Cancel</button>

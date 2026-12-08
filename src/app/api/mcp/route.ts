@@ -1,6 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { supabaseServer } from "@/lib/supabase/server";
 import { buildKestrelMcp, type Account } from "@/lib/mcp/tools";
+import { trustedOrigin } from "@/lib/trusted-origin";
 
 // The hosted Kestrel MCP (8 Dec 2026): Claude Code / Codex connect to https://kestrelleads.com/api/mcp and sign in through
 // Kestrel's sign-in (Supabase OAuth server, approval page /oauth/consent). Each request carries the person's sign-in as
@@ -10,7 +11,7 @@ const MAX_BODY = 1_000_000;
 
 // No sign-in, or an ended one: tell the AI app where to sign in (MCP authorization spec, RFC 9728).
 function signIn(request: Request, why = "Sign in to Kestrel") {
-  const origin = new URL(request.url).origin;
+  const origin = trustedOrigin(request.url);
   return new Response(JSON.stringify({ error: "unauthorized", error_description: why }), { status: 401, headers: {
     "content-type": "application/json",
     "www-authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"`,
@@ -27,7 +28,7 @@ async function handle(request: Request) {
   const { data: account } = await sb.rpc("my_account");
   if (!(account as Account | null)?.team_id) return signIn(request, "No Kestrel team for this account.");
 
-  const server = buildKestrelMcp(sb, account as Account, { origin: new URL(request.url).origin, token: m[1] });
+  const server = buildKestrelMcp(sb, account as Account, { origin: trustedOrigin(request.url), token: m[1] });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   try {

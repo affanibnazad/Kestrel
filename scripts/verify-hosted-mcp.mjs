@@ -28,8 +28,8 @@ const caught = [];
 const server = http.createServer((req, res) => { const u = new URL(req.url, REDIRECT); if (u.pathname === "/cb") caught.push(u); res.end("ok"); });   // not the browser's favicon request
 await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
 
-const register = async (name, redirect = REDIRECT) => { const r = await fetch(`${AUTH}/oauth/clients/register`, { method: "POST", headers: { "content-type": "application/json" },
-  body: JSON.stringify({ client_name: name, redirect_uris: [redirect], grant_types: ["authorization_code", "refresh_token"], token_endpoint_auth_method: "none" }) });
+const register = async (name, redirect = REDIRECT, more = []) => { const r = await fetch(`${AUTH}/oauth/clients/register`, { method: "POST", headers: { "content-type": "application/json" },
+  body: JSON.stringify({ client_name: name, redirect_uris: [redirect, ...more], grant_types: ["authorization_code", "refresh_token"], token_endpoint_auth_method: "none" }) });
   return { ok: r.ok, status: r.status, ...(await r.json().catch(() => ({}))) }; };
 const client = await register("Kestrel check");
 check("register an app (dynamic registration on staging)", client.ok && !!client.client_id, `${client.status}`);
@@ -68,11 +68,13 @@ try {
   await page.waitForURL((u) => u.pathname === "/oauth/consent", { timeout: 30_000 }).catch(() => {});
   const allow = page.getByRole("button", { name: "Allow" });
   await allow.waitFor({ timeout: 30_000 }).catch(() => {});
+  await page.getByRole("button", { name: "Reject all" }).click({ timeout: 3_000 }).catch(() => {});   // the cookie banner can sit over the buttons
   const text = await page.locator("main").innerText().catch(() => "");
+  check("approval page names the genuine Kestrel MCP address", /kestrelleads\.com\/api\/mcp/.test(text));
   check("approval page names the app and the team", /An app calling itself “Kestrel check” wants to use your Kestrel account/.test(text) && /this computer/.test(text) && /in the team/.test(text));
   await allow.click().catch(() => {});
   const back = await waitCaught(1);
-  check("Allow sends a one-time code back", !!back?.searchParams.get("code") && back?.searchParams.get("state") === a.state);
+  check("Allow sends a one-time code back", !!back?.searchParams.get("code") && back?.searchParams.get("state") === a.state, back ? `${[...back.searchParams.keys()].join(",")} ${back.searchParams.get("error_description") ?? ""}`.slice(0, 120) : `none, caught ${caught.length}`);
 
   if (back?.searchParams.get("code")) {
     const tr = await fetch(`${AUTH}/oauth/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -89,7 +91,6 @@ try {
   await page.goto(c.url);
   const cancel = page.getByRole("button", { name: "Cancel" });
   await cancel.waitFor({ timeout: 30_000 }).catch(() => {});
-  await page.getByRole("button", { name: "Reject all" }).click({ timeout: 3_000 }).catch(() => {});   // the cookie banner sits over Cancel
   await cancel.click().catch((e) => console.log("click failed:", e.message.slice(0, 300)));
   const back2 = await waitCaught(2);
   check("Cancel sends access_denied back", back2?.searchParams.get("error") === "access_denied", back2 ? [...back2.searchParams.keys()].join(",") : `none, page ${new URL(page.url()).pathname}: ${(await page.locator("main").innerText().catch(() => "")).slice(-160).replace(/\s+/g, " ")}`);
@@ -101,6 +102,21 @@ try {
   const oddText = await page.locator("main").innerText().catch(() => "");
   check("an app sending the sign-in to another website is refused", /Kestrel does not allow this app/.test(oddText) && /kestrel-check\.example/.test(oddText)
     && !(await page.getByRole("button", { name: "Allow" }).isVisible().catch(() => false)));
+
+  // An app allowed once through this computer may not later send the sign-in to another website without asking.
+  const two = await register("Kestrel check three", REDIRECT, ["https://kestrel-check.example/cb"]);
+  const first = start(two);
+  await page.goto(first.url);
+  await page.getByRole("button", { name: "Allow" }).click({ timeout: 30_000 }).catch(() => {});
+  await waitCaught(3);
+  await page.goto(start(two, "https://kestrel-check.example/cb").url);
+  await page.waitForTimeout(4_000);
+  const left = new URL(page.url()).hostname;
+  const twoText = await page.locator("main").innerText().catch(() => "");
+  // Supabase itself refuses this today ("link has ended"); the approval page also checks before forwarding. Either way the
+  // browser must never reach the other website.
+  check("an app allowed before never sends the sign-in to another website", left !== "kestrel-check.example"
+    && /Kestrel does not allow this app|This sign-in link has ended/.test(twoText), left);
 
   // A made-up request id.
   await page.goto(`${APP}/oauth/consent?authorization_id=notarealrequest123`);

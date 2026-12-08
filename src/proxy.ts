@@ -100,4 +100,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/app/:path*", "/admin", "/admin/:path*", "/login", "/features", "/how-it-works", "/pricing", "/use-cases", "/security", "/about", "/contact", "/creators", "/signup", "/kestrel-ai-chat", "/ai-chat"] };
+export const config = { matcher: ["/", "/app/:path*", "/admin", "/admin/:path*", "/login", "/features", "/how-it-works", "/pricing", "/use-cases", "/security", "/about", "/contact", "/creators", "/signup", "/kestrel-ai-chat", "/ai-chat", "/oauth/consent"] };   // oauth/consent: keeps a returning person's sign-in fresh (hosted MCP)
