@@ -22,16 +22,17 @@ try {
   const text = await page.locator("body").innerText();
   check("home page heading", /Find the right clients/.test(text));
   check("no free trial offered", !/free trial/i.test(text));
-  check("no made-up numbers or sample leads", !/Northlight|Harbour Social|\b245\b/.test(text));
+  check("no made-up numbers or sample leads in the page words", !/Northlight|Harbour Social|\b245\b/.test(text));
   check("Bring your own AI and Kestrel MCP listed", /Bring your own AI/.test(text) && /Kestrel MCP/.test(text));
   const header = page.locator("header.site-header");
   check("header Sign in goes to /login", await header.getByRole("link", { name: "Sign in", exact: true }).getAttribute("href") === "/login");
   check("header Get started goes to /signup", await header.getByRole("link", { name: "Get started", exact: true }).getAttribute("href") === "/signup");
   // The lower pictures load as they scroll into view.
-  for (const img of await page.locator("img.site-shot").all()) { await img.scrollIntoViewIfNeeded(); }
+  const pics = "img.site-shot, .rtile-vis img";
+  for (const img of await page.locator(pics).all()) { await img.scrollIntoViewIfNeeded(); }
   await page.waitForTimeout(1500);
-  const shots = await page.locator("img.site-shot").evaluateAll((imgs) => imgs.map((i) => i.naturalWidth));
-  check("the four app pictures load", shots.length === 4 && shots.every((w) => w > 0), JSON.stringify(shots));
+  const shots = await page.locator(pics).evaluateAll((imgs) => imgs.map((i) => i.naturalWidth));
+  check("the five app pictures load (title + four tiles)", shots.length === 5 && shots.every((w) => w > 0), JSON.stringify(shots));
 
   await page.goto(`${BASE}/app`, { waitUntil: "networkidle" });
   check("/app still asks for a login", new URL(page.url()).pathname === "/login", page.url());

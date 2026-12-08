@@ -35,10 +35,20 @@ test("sign-up and the Plan page do not speak of a trial for a team with no plan"
   assert.doesNotMatch(read("src/app/app/shell.tsx"), /Your trial has ended/);
 });
 
-test("the home hero text is readable: no white text on the flat title panel", () => {
+test("the home title band is the moving periwinkle gradient with white text, on a white website", () => {
   const css = read("src/app/globals.css");
-  assert.match(css, /\.home-hero \.lead,\n\.page-hero \.lead \{\n  color: var\(--label\) !important;\n\}/);
-  assert.doesNotMatch(read("src/app/page.tsx"), /<SiteHeader onColor/);
+  assert.match(read("src/components/gradient.tsx"), /const PALETTE = \["#7EA5DE", "#8BAEE2", "#D2E1F4", "#7FA6DD", "#E8EFFB"\];/);
+  assert.match(css, /:root \.site \.home-hero h1,\n:root \.site \.page-hero h1,\n:root \.site \.cta-band h2 \{\n  color: #fff !important;/);
+  assert.match(css, /:root \.site \{\n  --k-bg: #F7F7F7;/);
+  assert.match(read("src/app/page.tsx"), /<SiteHeader onColor \/>/);
+});
+
+test("the home page pictures come from demo mode: no blur, no real customer data", () => {
+  const page = read("src/app/page.tsx");
+  assert.match(page, /scripts\/shoot-demo-screens\.mjs/);
+  assert.doesNotMatch(page, /MacBook/);
+  assert.match(read("scripts/shoot-demo-screens.mjs"), /demo=true/);
+  assert.doesNotMatch(read("scripts/shoot-demo-screens.mjs"), /filter: blur/);
 });
 
 test("the sign-in side panel text is readable: no white text on the flat panel", () => {

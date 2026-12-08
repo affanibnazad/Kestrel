@@ -14,7 +14,7 @@ const BLOCKS = [
   { icon: "eye", title: "Private keys", text: "Keys for AI and data services stay private. They are never included in exports, backups or support requests, and each key is sent only to its own service." },
   { icon: "gauge", title: "Careful collection", text: "Kestrel collects slowly with daily limits, pauses after any check from a website, and never solves CAPTCHAs, rotates identities or gets around logins and blocks." },
   { icon: "globe", title: "Respect for websites", text: "Kestrel follows each website's robots.txt, identifies itself honestly to open data services, and reads only public pages you choose." },
-  { icon: "person", title: "Respect for people", text: "A do-not-contact list keeps people who said no out of every export. Kestrel never sends email for you: every message is reviewed and sent by you." },
+  { icon: "person", title: "Respect for people", text: "A do-not-contact list keeps people who said no out of every export and campaign. Kestrel sends only from your own mailbox, with an unsubscribe link in every campaign email." },
   { icon: "book", title: "Clear records", text: "An activity log records searches, imports, exports, backups and changes, so your team always knows what happened and when." },
 ];
 

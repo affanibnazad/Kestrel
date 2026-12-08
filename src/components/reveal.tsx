@@ -3,14 +3,14 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-// Apple-style scroll reveal: as each block comes into view it fades in and rises a little, one after another.
+// Apple-style scroll reveal: as each block comes into view it fades in and rises up from below, one after another.
 // Only things below the first screen are animated, so nothing flickers on load. Off when the computer asks
 // for reduced motion. Uses the browser's own animations (element.animate), so the page's HTML is never
 // changed: no extra classes or styles, and no mismatch with what React built.
 const TARGETS = [
   ".section h2", ".section .eyebrow", ".section .intro", ".grid > *", ".tcols > *", ".tlist > *",
   ".faq-head", ".faq details", ".legal-row", ".help-group", ".split > *", ".cta-band", ".footer-panel",
-  ".steps3 > li", ".marquee", ".wtile", ".showcase", ".flist > div", ".works-group", ".tile", ".wordmark",
+  ".steps3 > li", ".tl > li", ".marquee", ".wtile", ".showcase", ".flist > div", ".works-group", ".tile", ".wordmark",
 ].join(", ");
 
 export default function Reveal() {
@@ -32,8 +32,8 @@ export default function Reveal() {
     const running: Animation[] = [];
     const show = (el: HTMLElement) => {
       running.push(el.animate(
-        [{ opacity: 0, transform: "translateY(28px)" }, { opacity: 1, transform: "none" }],
-        { duration: 900, delay: delayOf.get(el) ?? 0, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
+        [{ opacity: 0, transform: "translateY(64px)" }, { opacity: 1, transform: "none" }],
+        { duration: 1000, delay: delayOf.get(el) ?? 0, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
       ));
     };
     // Checked on scroll (simple and dependable): anything whose top has entered the screen is revealed.
