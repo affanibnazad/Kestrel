@@ -205,15 +205,6 @@ export default function OwnerKeys({
         const body = (await res.json().catch(() => null)) as { ok?: boolean; note?: string; error?: string } | null;
         ok = Boolean(res.ok && body?.ok);
         note = body?.error ?? body?.note ?? (ok ? "Connected." : "Test failed.");
-      } else if (row.id === "lemon") {
-        const res = await fetch("/api/owner/offers", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "lemon_test" }),
-        });
-        const body = (await res.json().catch(() => null)) as { ok?: boolean; note?: string; error?: string } | null;
-        ok = Boolean(res.ok && !body?.error);
-        note = body?.error ?? body?.note ?? "Done.";
       } else if (row.id === "verifier") {
         const res = await fetch("/api/owner/verifier-test", { method: "POST" });
         const body = (await res.json().catch(() => null)) as { ok?: boolean; note?: string; error?: string } | null;
@@ -261,7 +252,8 @@ export default function OwnerKeys({
 
   // The old Assistant keys are only a backup for Kestrel AI while an AI slot is not set. Once all 3 slots are ready they
   // are not used, so they are hidden here (the same rule hides the old Assistant screen).
-  const rows = (overview?.keys ?? []).filter((r) => !(hideAssistant && r.id.startsWith("assistant:")));
+  // The old Lemon Squeezy key row (database 083) is hidden: payments are Paddle + bKash (Owner → Payments).
+  const rows = (overview?.keys ?? []).filter((r) => r.id !== "lemon" && !(hideAssistant && r.id.startsWith("assistant:")));
   const resendRow = rows.find((r) => r.id === "resend");
   const savedInbox = overview?.contact_inbox ?? null;
   const resendTone = resendRow?.has_key ? (resendRow.check_ok === false ? "red" : "green") : envFallback.resend ? "orange" : "none";
@@ -284,7 +276,7 @@ export default function OwnerKeys({
                   const envActive = !row.has_key && ((row.id === "resend" && envFallback.resend) || (row.id === "verifier" && envFallback.verifier));
                   const statusLabel = row.has_key ? (row.check_ok === false ? "Test failed" : "Connected") : envActive ? "Vercel env (fallback)" : "Missing";
                   const tone = row.has_key ? (row.check_ok === false ? "red" : "green") : envActive ? "orange" : "none";
-                  const canTest = row.has_key && (row.id === "resend" || row.id === "lemon" || row.id === "verifier" || row.id.startsWith("ai_slot:") || row.id.startsWith("assistant:"));
+                  const canTest = row.has_key && (row.id === "resend" || row.id === "verifier" || row.id.startsWith("ai_slot:") || row.id.startsWith("assistant:"));
                   const openTab = row.tab && row.tab !== "keys" && row.tab !== "assistant" ? row.tab : null; // the old Assistant screen is gone (U4)
 
                   return (

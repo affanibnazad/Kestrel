@@ -55,7 +55,16 @@ export async function POST(request: Request) {
     if ("error" in r) { console.error("billing: plan change failed", r.error); return back("failed"); }
     return back("changed");
   }
-  const r = await createCheckout(cfg.paddle_env, cfg.paddle_api_key, { priceId: b.paddle_price_id, teamId: b.team_id, paymentId: b.payment_id, customerId: b.paddle_customer });
+  // The team's offer (database 20261208d): creator > team's code > offer for everyone. A missing function or a Paddle
+  // refusal (for example an archived discount) never blocks paying: the checkout is made once more without it, and the
+  // customer sees the price in Paddle's checkout before paying.
+  const disc = await sb.rpc("checkout_paddle_discount", { plan });
+  if (disc.error) console.error("billing: discount lookup failed", disc.error.message);
+  const discountId = typeof disc.data === "string" && disc.data ? disc.data : null;
+  const key = cfg.paddle_api_key;
+  const make = (d: string | null) => createCheckout(cfg.paddle_env, key, { priceId: b.paddle_price_id, teamId: b.team_id, paymentId: b.payment_id, customerId: b.paddle_customer, discountId: d });
+  let r = await make(discountId);
+  if ("error" in r && discountId) { console.error("billing: checkout with discount failed, trying without", r.error); r = await make(null); }
   if ("error" in r) { console.error("billing: checkout failed", r.error); return back("failed"); }
   const err = await attachProviderRef(b.payment_id, r.id);
   // The webhook matches a payment only by this saved id, so without it a card payment could never be recorded: stop here.

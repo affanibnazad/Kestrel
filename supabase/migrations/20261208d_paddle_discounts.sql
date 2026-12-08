@@ -49,14 +49,15 @@ begin
 end $$;
 
 -- The Paddle discount id for a card checkout of this plan by the signed-in owner's team, or null.
--- checkout_discount() picks the code; a creator's code uses the creator offer (switched on, for this plan).
+-- checkout_discount() picks the code (a code offer is already checked live there); a creator's code uses the creator
+-- offer only while it is live (switched on, inside its dates) and for this plan.
 create or replace function public.checkout_paddle_discount(plan text) returns text
 language plpgsql security definer set search_path = public as $$
 declare v text := public.checkout_discount(checkout_paddle_discount.plan); d text;
 begin
   if v is null then return null; end if;
   if exists (select 1 from creators c where c.code = v) then
-    select o.paddle_discount_id into d from offers o where o.kind = 'creators' and o.active
+    select o.paddle_discount_id into d from offers o where o.kind = 'creators' and public.offer_live(o)
       and (cardinality(o.plans) = 0 or checkout_paddle_discount.plan = any(o.plans)) limit 1;
   else
     select o.paddle_discount_id into d from offers o where o.code = v and o.kind <> 'creators' limit 1;

@@ -56,6 +56,7 @@ export async function POST(req: Request) {
     const r = await saveDiscount(p.env, p.key, o.paddle_discount_id, {
       offerId: o.id, name: o.name, amountType: o.amount_type, amount: o.amount, duration: o.duration, months: o.months,
       priceIds: (o.plans ?? []).map((x) => a.prices[x]).filter(Boolean), endsAt: o.ends_at, active: o.active,
+      maxUses: o.kind === "creators" ? null : o.max_uses,
     });
     await mark(id, "id" in r && r.id ? r.id : "", "error" in r && r.error ? r.error : "");
     if ("error" in r && r.error) return { ok: false, note: r.error };

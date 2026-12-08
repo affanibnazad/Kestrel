@@ -16,7 +16,7 @@ const QA: [string, string][] = [
   ["Do I need a card to start?", "No. You only need your work email."],
   ["Is AI included in the price?", "Kestrel uses your own AI key (Claude, ChatGPT, Gemini or OpenRouter), or your coding assistant with no key at all. You pay your AI provider directly for what you use."],
   ["Can I change plans later?", "Yes. The team owner can move up or down at any time from the App."],
-  ["How do I pay?", "By card through Lemon Squeezy, our payment partner. It handles VAT and sends your receipts. Plans renew monthly and you can cancel any time from Plan and billing in the App."],
+  ["How do I pay?", "By card through Paddle, our payment partner. It handles VAT and sends your receipts. Card plans renew monthly and you can cancel any time from Plan and billing in the App. In Bangladesh you can also pay with bKash for 1, 3 or 12 months."],
 ];
 
 export default function PricingPage() {

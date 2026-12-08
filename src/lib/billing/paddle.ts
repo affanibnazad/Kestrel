@@ -43,7 +43,7 @@ export async function createCheckout(env: "sandbox" | "live", key: string, o: { 
 // so Kestrel's own rules (dates, max paying teams, plans) decide who gets it. Paddle has no delete: off means archived.
 export type DiscountInput = {
   offerId: string; name: string; amountType: "percent" | "fixed"; amount: number; duration: "once" | "repeating" | "forever";
-  months: number | null; priceIds: string[]; endsAt: string | null; active: boolean;
+  months: number | null; priceIds: string[]; endsAt: string | null; active: boolean; maxUses: number | null;
 };
 export function discountBody(d: DiscountInput, now = Date.now()) {
   // An offer whose end date has passed is archived (Paddle refuses an end date in the past).
@@ -60,6 +60,9 @@ export function discountBody(d: DiscountInput, now = Date.now()) {
     recur: d.duration !== "once",
     maximum_recurring_intervals: d.duration === "repeating" ? Math.max(1, d.months ?? 1) : null,
     restrict_to: d.priceIds.length ? d.priceIds : null,
+    // "Max teams": Kestrel checks it when a checkout starts; Paddle also stops the discount after that many first payments
+    // (renewals do not count), so many checkouts opened at once cannot pass the limit.
+    usage_limit: d.maxUses && d.maxUses > 0 ? d.maxUses : null,
     expires_at: d.endsAt && !ended ? new Date(d.endsAt).toISOString() : null,
     custom_data: { kestrel_offer_id: d.offerId },
     status: d.active && !ended ? "active" : "archived",
