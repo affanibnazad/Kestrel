@@ -32,7 +32,7 @@ try {
     await db.query("rollback to savepoint x");
     return r;
   };
-  const cases = [[0, 1, true], [1, 1, false], [1, 3, true], [2, 3, false], [2, 5, true], [3, 7, false], [3, 9, true], [6, 14, false], [6, 16, true]];
+  const cases = [[0, 1, true], [1, 1, false], [1, 3, true], [2, 3, false], [2, 5, true], [3, 7, false], [3, 9, true], [6, 14, false], [6, 16, true], [40, 14, false], [40, 16, true]];
   for (const [f, a, want] of cases) {
     const got = await due(f, a);
     console.log(`${got === want ? "ok  " : "FAIL"} ${f} failures, last read ${a} min ago: due ${got}`);

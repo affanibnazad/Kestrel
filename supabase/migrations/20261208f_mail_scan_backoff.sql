@@ -14,7 +14,7 @@ begin
     where m.imap_host is not null and m.status in ('ok', 'paused')
       and coalesce(m.scanned_at, '-infinity') < now() - interval '50 seconds'
       and (coalesce(m.scan_failures, 0) = 0
-        or m.scanned_at < now() - make_interval(mins => least(15, power(2, m.scan_failures)::integer)))
+        or m.scanned_at < now() - make_interval(mins => least(15, power(2, least(m.scan_failures, 4))::integer)))
       and exists (select 1 from campaign_leads cl where cl.mailbox_id = m.id and cl.first_sent_at > now() - interval '30 days')
     order by coalesce(m.scanned_at, '-infinity')
     limit greatest(1, least(max_n, 8))

@@ -895,7 +895,7 @@ from (values
   (109, 17, '20261208e_bkash_offers_reminders.sql', 'function billing_reminder_sent', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'billing_reminder_sent')),
   (109, 18, '20261208e_bkash_offers_reminders.sql', 'function billing_reminder_sent body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'billing_reminder_sent' and md5(p.prosrc) = '05da344452bd04f2b9037648c5f68046')),
   (110, 1, '20261208f_mail_scan_backoff.sql', 'function mail_scan_due', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'mail_scan_due')),
-  (110, 2, '20261208f_mail_scan_backoff.sql', 'function mail_scan_due body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'mail_scan_due' and md5(p.prosrc) = '18749d6911258e6491f833a686412ee0'))
+  (110, 2, '20261208f_mail_scan_backoff.sql', 'function mail_scan_due body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'mail_scan_due' and md5(p.prosrc) = 'c8621844a1789b4d39448d4b36451bd9'))
 ) as c(ord, n, file, what, ok)
 group by ord, file
 order by bool_and(ok), ord;

@@ -800,7 +800,7 @@
     "20261208f_mail_scan_backoff.sql": {
       "staging": {
         "at": "2026-12-08",
-        "sha256": "1f14e4e064fece63d9f5c4a3f70b091c5a58f07b08ea2a8187dd647f68f0828a"
+        "sha256": "c0a079d98cef0376a520d2582f981bbba207c80b4f2311da9be705645b347497"
       }
     }
   }
