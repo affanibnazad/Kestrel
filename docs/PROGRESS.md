@@ -8,6 +8,7 @@ This file holds no test counts or file counts. They went stale every week. Run `
 
 | PR | What | Date |
 |---|---|---|
+| (next) | Inbox reads back off after failures (2, 4, 8, 15 minutes) so Gmail is not asked every minute (`20261208f`) | 8 Dec |
 | (next) | bKash payments get the team's offer (lower taka amount); reminder emails 7 days and 1 day before a bKash plan ends (`20261208e`) | 8 Dec |
 | 73 | Release guards: migration guard (`supabase/applied-migrations.json` + `scripts/check-migrations.mjs`), staging e2e workflow (skips until secrets are set), versioned extension release (`src/lib/extension-release.json`, `scripts/release-extension.mjs`) | 7 Dec |
 | 72 | Fix: QC no longer holds every email that uses the evidence fields | 7 Dec |

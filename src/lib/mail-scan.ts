@@ -136,7 +136,8 @@ export async function scanOneMailbox(
 }
 
 // Gmail sometimes holds a connection for a minute (about 3 of 60 reads an hour, 7 Dec 2026). The next tick reads
-// from the same UID, so one failed read loses nothing. It is logged as a warning; an error is logged only when the
+// from the same UID, so one failed read loses nothing. After a failure the database waits before the next read of that inbox
+// (2, 4, 8, then 15 minutes; database 20261208f), so Kestrel does not log in to Gmail again every minute. It is logged as a warning; an error is logged only when the
 // inbox failed this many times in a row (the same count that shows "Can't read inbox" on Email accounts).
 export const SCAN_FAILURES_ERROR = 3;
 export const scanFailureLevel = (failuresInARow: number | null | undefined): "warn" | "error" =>

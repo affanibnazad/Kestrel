@@ -796,6 +796,12 @@
         "at": "2026-12-08",
         "sha256": "328615f29fe908474d1fb6533f6698d2fd0829e3dde1d32ff032b0eacfc4dad5"
       }
+    },
+    "20261208f_mail_scan_backoff.sql": {
+      "staging": {
+        "at": "2026-12-08",
+        "sha256": "1f14e4e064fece63d9f5c4a3f70b091c5a58f07b08ea2a8187dd647f68f0828a"
+      }
     }
   }
 }
