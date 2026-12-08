@@ -14,7 +14,7 @@ flowchart TD
     subgraph Client Layer
         Web["Web Application (Next.js 16.4 App Router)<br/>V2 Design System (Apple SF Pro, Flat Minimalist, Light/Dark/Auto)"]
         Ext["Chromium Extension (v2.9.4)<br/>Public Leads Collector (Maps, Web, Directories)"]
-        Mcp["Kestrel MCP Server (kestrel-mcp.mjs)<br/>Claude Code / Codex Integration"]
+        Mcp["Kestrel MCP (hosted: /api/mcp, sign-in by Supabase OAuth)<br/>Claude Code / Codex / Claude"]
     end
 
     subgraph Server & API Handlers (src/app/api)
