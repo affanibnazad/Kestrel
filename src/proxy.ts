@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_KEY, SUPABASE_URL, supabaseReady } from "@/lib/supabase/config";
+import { safeNext } from "@/lib/safe-next";
 
 // Runs before /, /app and /login: keeps the sign-in fresh, sends signed-out visitors from the App to Log in,
 // and sends signed-in visitors from Log in straight to the App.
@@ -50,8 +51,8 @@ export async function proxy(request: NextRequest) {
   if (path === "/login") {
     if (user) {
       const next = request.nextUrl.searchParams.get("next") ?? "";
-      const safeNext = /^\/(app|admin)(\?.*)?$/i.test(next) ? next : "/app";
-      return NextResponse.redirect(new URL(safeNext, request.nextUrl.origin));
+      const safe = /^\/(app|admin)(\?.*)?$/i.test(next) ? next : safeNext(next);
+      return NextResponse.redirect(new URL(safe, request.nextUrl.origin));
     }
     return response;
   }

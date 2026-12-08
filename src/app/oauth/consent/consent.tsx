@@ -1,0 +1,49 @@
+"use client";
+import { useEffect, useState } from "react";
+import { supabaseBrowser } from "@/lib/supabase/client";
+
+type Ask = { client: string; email: string };
+
+// Allow or Cancel for one Claude Code / Codex sign-in. Supabase answers with the address to send the person back to
+// (their AI's local sign-in page), with a one-time code on Allow or "access_denied" on Cancel.
+export default function Consent({ id, email, team }: { id: string; email: string; team: string | null }) {
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const [state, setState] = useState<"loading" | "ask" | "busy" | "ended" | "error">("loading");
+
+  useEffect(() => {
+    let live = true;
+    supabaseBrowser().auth.oauth.getAuthorizationDetails(id).then(({ data, error }) => {
+      if (!live) return;
+      if (error || !data) { setState("ended"); return; }
+      if ("redirect_url" in data) { location.assign(data.redirect_url); return; }   // already allowed before
+      setAsk({ client: data.client?.name || "An AI app", email: data.user?.email || email });
+      setState("ask");
+    });
+    return () => { live = false; };
+  }, [id, email]);
+
+  async function answer(allow: boolean) {
+    setState("busy");
+    const auth = supabaseBrowser().auth.oauth;
+    const { data, error } = allow
+      ? await auth.approveAuthorization(id, { skipBrowserRedirect: true })
+      : await auth.denyAuthorization(id, { skipBrowserRedirect: true });
+    if (error || !data?.redirect_url) { setState("error"); return; }
+    location.assign(data.redirect_url);
+  }
+
+  if (state === "loading") return <p className="auth-sub">Checking this sign-in…</p>;
+  if (state === "ended") return <div className="auth-sent" role="alert"><b>This sign-in link has ended</b><p>Start again from Claude Code or Codex.</p></div>;
+  return (
+    <div className="auth-form">
+      <div className="auth-sent">
+        <b>{ask?.client} wants to use your Kestrel account</b>
+        <p>Signed in as <b>{ask?.email}</b>{team ? <> in the team <b>{team}</b></> : null}. It can do what you can do in Kestrel: read and change leads, campaigns and replies.</p>
+        <p>Only allow this if you started it yourself from your own Claude Code or Codex.</p>
+      </div>
+      <button className="btn go auth-go" type="button" disabled={state === "busy"} onClick={() => answer(true)}>{state === "busy" ? "Connecting…" : "Allow"}</button>
+      <button className="btn auth-go" type="button" disabled={state === "busy"} onClick={() => answer(false)}>Cancel</button>
+      {state === "error" ? <p className="login-note bad" role="alert">Kestrel could not finish this sign-in. Start again from Claude Code or Codex.</p> : null}
+    </div>
+  );
+}

@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// Hosted Kestrel MCP check (8 Dec 2026). STAGING ONLY, real staging sign-in, no mocks.
+//   APP=http://localhost:3000 node scripts/verify-hosted-mcp.mjs
+// Plays Claude Code: registers an app with staging's OAuth server, signs in as the staging test user in a real browser,
+// clicks Allow on /oauth/consent, swaps the code for a token, then talks to /api/mcp. Prints pass/fail, never a secret.
+// Staging's Site URL is http://localhost:3000, so Supabase sends the browser to the consent page there.
+import path from "node:path";
+import http from "node:http";
+import crypto from "node:crypto";
+import { chromium } from "playwright";
+
+const STAGING = "xjqtgvhnbyepfinqonzm";
+process.loadEnvFile(path.join(process.cwd(), ".env.staging.local"));
+const env = (k) => String(process.env[k] ?? "").trim();
+const SB = env("NEXT_PUBLIC_SUPABASE_URL").replace(/\/+$/, "");
+if (!SB.includes(STAGING)) throw new Error("Not the staging project. Stopping.");
+const APP = (process.env.APP || "http://localhost:3000").replace(/\/+$/, "");
+const AUTH = `${SB}/auth/v1`;
+const PORT = 53999, REDIRECT = `http://127.0.0.1:${PORT}/cb`;
+
+let failed = 0;
+const check = (name, ok, extra = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${extra ? ` (${extra})` : ""}`); if (!ok) failed++; };
+const b64u = (b) => Buffer.from(b).toString("base64url");
+const jwtBody = (t) => { try { return JSON.parse(Buffer.from(String(t).split(".")[1], "base64url").toString()); } catch { return {}; } };
+
+// A tiny local page that catches where Supabase sends the browser back (like Claude Code's own).
+const caught = [];
+const server = http.createServer((req, res) => { const u = new URL(req.url, REDIRECT); if (u.pathname === "/cb") caught.push(u); res.end("ok"); });   // not the browser's favicon request
+await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
+
+const register = async (name) => { const r = await fetch(`${AUTH}/oauth/clients/register`, { method: "POST", headers: { "content-type": "application/json" },
+  body: JSON.stringify({ client_name: name, redirect_uris: [REDIRECT], grant_types: ["authorization_code", "refresh_token"], token_endpoint_auth_method: "none" }) });
+  return { ok: r.ok, status: r.status, ...(await r.json().catch(() => ({}))) }; };
+const client = await register("Kestrel check");
+check("register an app (dynamic registration on staging)", client.ok && !!client.client_id, `${client.status}`);
+
+const start = (c = client) => {
+  const verifier = b64u(crypto.randomBytes(32));
+  const challenge = b64u(crypto.createHash("sha256").update(verifier).digest());
+  const state = b64u(crypto.randomBytes(8));
+  const u = new URL(`${AUTH}/oauth/authorize`);
+  Object.entries({ response_type: "code", client_id: c.client_id, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: "S256", state, scope: "email" })
+    .forEach(([k, v]) => u.searchParams.set(k, v));
+  return { url: u.toString(), verifier, state };
+};
+const waitCaught = async (n) => { for (let i = 0; i < 60 && caught.length < n; i++) await new Promise((r) => setTimeout(r, 250)); return caught[n - 1]; };
+
+const browser = await chromium.launch({ headless: true, channel: process.env.PW_CHANNEL || "chrome" });
+let token = null;
+try {
+  // Signed out: the approval page sends the person to Log in, and back.
+  const fresh = await browser.newContext();
+  const p0 = await fresh.newPage();
+  await p0.goto(start().url);
+  await p0.waitForURL((u) => u.pathname === "/login", { timeout: 30_000 }).catch(() => {});
+  const u0 = new URL(p0.url());
+  check("signed out goes to Log in with the way back", u0.pathname === "/login" && (u0.searchParams.get("next") ?? "").startsWith("/oauth/consent?authorization_id="), `${u0.pathname}`);
+
+  // Sign in on that page, then Allow.
+  const a = start();
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto(a.url);
+  await page.waitForURL((u) => u.pathname === "/login", { timeout: 30_000 });
+  await page.fill('input[autocomplete="username"]', env("STAGING_TEST_EMAIL"));
+  await page.fill('input[type="password"]', String(process.env.STAGING_TEST_PASSWORD ?? ""));
+  await page.click('button[type="submit"]');
+  await page.waitForURL((u) => u.pathname === "/oauth/consent", { timeout: 30_000 }).catch(() => {});
+  const allow = page.getByRole("button", { name: "Allow" });
+  await allow.waitFor({ timeout: 30_000 }).catch(() => {});
+  const text = await page.locator("main").innerText().catch(() => "");
+  check("approval page names the app and the team", /Kestrel check wants to use your Kestrel account/.test(text) && /in the team/.test(text));
+  await allow.click().catch(() => {});
+  const back = await waitCaught(1);
+  check("Allow sends a one-time code back", !!back?.searchParams.get("code") && back?.searchParams.get("state") === a.state);
+
+  if (back?.searchParams.get("code")) {
+    const tr = await fetch(`${AUTH}/oauth/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "authorization_code", code: back.searchParams.get("code"), redirect_uri: REDIRECT, client_id: client.client_id, code_verifier: a.verifier }) });
+    const tj = await tr.json().catch(() => ({}));
+    token = tj.access_token ?? null;
+    const body = jwtBody(token);
+    check("the code becomes a Kestrel sign-in for the test user", tr.ok && body.email === env("STAGING_TEST_EMAIL") && body.client_id === client.client_id, `${tr.status}`);
+  }
+
+  // Cancel, on an app this person has not allowed before (an allowed app is let through without asking again).
+  const other = await register("Kestrel check two");
+  const c = start(other);
+  await page.goto(c.url);
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  await cancel.waitFor({ timeout: 30_000 }).catch(() => {});
+  await page.getByRole("button", { name: "Reject all" }).click({ timeout: 3_000 }).catch(() => {});   // the cookie banner sits over Cancel
+  await cancel.click().catch((e) => console.log("click failed:", e.message.slice(0, 300)));
+  const back2 = await waitCaught(2);
+  check("Cancel sends access_denied back", back2?.searchParams.get("error") === "access_denied", back2 ? [...back2.searchParams.keys()].join(",") : `none, page ${new URL(page.url()).pathname}: ${(await page.locator("main").innerText().catch(() => "")).slice(-160).replace(/\s+/g, " ")}`);
+
+  // A made-up request id.
+  await page.goto(`${APP}/oauth/consent?authorization_id=notarealrequest123`);
+  await page.getByText("This sign-in link has ended").waitFor({ timeout: 20_000 }).catch(() => {});
+  check("a made-up request says the link has ended", await page.getByText("This sign-in link has ended").isVisible().catch(() => false));
+} finally {
+  await browser.close();
+  server.close();
+}
+export { token };
+console.log(failed ? `\n${failed} check(s) failed` : "\nall hosted MCP checks passed");
+process.exit(failed ? 1 : 0);

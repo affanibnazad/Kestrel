@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { safeNext } from "@/lib/safe-next";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
@@ -22,17 +23,15 @@ export default function LoginForm({ ready, linkError }: { ready: boolean; linkEr
 
   if (!ready) return <p className="login-note">Sign-in is not connected yet. The owner adds the Supabase settings to finish it.</p>;
 
-  // Where to go after signing in: an App page from ?next= (only /app?view=…), else the App's home.
+  // Where to go after signing in: an App page or the MCP approval page from ?next= (lib/safe-next), else the App's home.
   const callback = () => {
-    const next = new URLSearchParams(location.search).get("next") ?? "";
-    const safe = /^\/app\?view=[a-z]{2,20}(&connect=1)?$/i.test(next) ? next : "/app";
+    const safe = safeNext(new URLSearchParams(location.search).get("next"));
     return `${location.origin}/auth/callback?next=${encodeURIComponent(safe)}`;
   };
 
   // Where to go after a password sign-in: the same safe ?next= rule as the email link.
   const nextPage = () => {
-    const next = new URLSearchParams(location.search).get("next") ?? "";
-    return /^\/app\?view=[a-z]{2,20}(&connect=1)?$/i.test(next) ? next : "/app";
+    return safeNext(new URLSearchParams(location.search).get("next"));
   };
 
   async function signInPassword(e: React.FormEvent) {
