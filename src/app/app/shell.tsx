@@ -126,6 +126,7 @@ import { BrainCircuit } from "lucide-react";
 const LeadBrainView = dynamic(() => import("./lead-brain/LeadBrainView"), { ssr: false });
 import { PersonAvatar } from "./biz";
 import LeadsView from "./leads-view";
+import { shouldOpenPlan } from "@/lib/plan-gate";
 import { ACCENTS, applyLayout, applyLook, followOsTheme, openPhoto, readLook, saveLook, type Look } from "@/lib/look";
 import { noteRecent, readRecent, type RecentItem } from "@/lib/recent";
 import PhotoCrop from "./photo-crop";
@@ -425,9 +426,14 @@ export default function AppShell({ email, loading = false, preview = false, acco
   const editable = Boolean(account && account.role !== "viewer" && account.active !== false);
   // Locked by a Kestrel admin (database 050): show why, instead of "choose a plan".
   const [lock, setLock] = useState<{ at: string; reason: string | null } | null>(null);
+  const planOpened = useRef(false);
+  const [lockChecked, setLockChecked] = useState(false);
   useEffect(() => {
     if (!account || account.active !== false || account.team_id === "demo") return;
-    supabaseBrowser().rpc("my_team_lock").then(({ data }) => setLock((data as { at: string; reason: string | null } | null) ?? null));
+    supabaseBrowser().rpc("my_team_lock").then(({ data }) => {
+      setLock((data as { at: string; reason: string | null } | null) ?? null);
+      setLockChecked(true);
+    });
   }, [account]);
   // Saved views live in this browser (yours only).
   useEffect(() => { try { Promise.resolve().then(() => setViews(JSON.parse(localStorage.getItem("kestrel-views") || "[]"))); } catch { /* ignore */ } }, []);
@@ -700,6 +706,15 @@ export default function AppShell({ email, loading = false, preview = false, acco
       }
     } catch { /* address bar not available */ }
   };
+  // No active plan (new teams have no trial since 9 Dec 2026): once the lock check has answered, the owner lands on
+  // "Choose a plan" once, unless the address asked for a page or Kestrel locked the team.
+  useEffect(() => {
+    if (!lockChecked || planOpened.current) return;
+    if (!shouldOpenPlan(account, Boolean(lock), view, new URLSearchParams(location.search).has("view"))) return;
+    planOpened.current = true;
+    Promise.resolve().then(() => pick("plan"));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- pick is a plain function made on every render
+  }, [lockChecked, lock, account, view]);
   // The sidebar: Ctrl/Cmd+B folds it, Ctrl/Cmd+K goes to the search box.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1365,7 +1380,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
           </div>
         ) : account && account.active === false && view !== "plan" ? (
           <div className="lock-band" role="status">
-            <div><b>Your free trial has ended</b><span>Kestrel is read-only now: you can still see and export your leads, but the extension cannot add new ones. {account.role === "owner" ? "Choose a plan to carry on." : "Ask your team owner to choose a plan."}</span></div>
+            <div><b>Choose a plan to use Kestrel</b><span>Kestrel is read-only until your team has a plan: you can still see and export your leads. {account.role === "owner" ? "Choose a plan to carry on." : "Ask your team owner to choose a plan."}</span></div>
             <button type="button" className="btn go" onClick={() => pick("plan")}>Choose a plan</button>
           </div>
         ) : null}
