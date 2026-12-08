@@ -1031,7 +1031,7 @@ describe("AI-4a review fixes: gate, fail closed, uncounted runs, batch stop", ()
     const res = await runAiTask({ sb, teamId: "t", task: "score", system: "s", user: "u", providerFn: neverCalled, logRunFn: async () => {} });
     assert.equal(res.ok, false);
     assert.equal(res.lastError, "plan_needed");
-    assert.equal(res.error, "Your free trial has ended. Choose a plan to keep using AI.");
+    assert.equal(res.error, "Your team has no active plan. Choose a plan to keep using AI.");
     assert.equal(sb.calls.includes("ai_slot_for_server"), false, "Kestrel's slots must not even be looked up");
     assert.equal(aiLeadError(res).stop, true);
   });
