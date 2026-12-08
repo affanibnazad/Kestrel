@@ -31,9 +31,9 @@ const FEATURES: { title: string; isNew?: boolean; items: string[] }[] = [
 ];
 
 const SHOTS = [
-  { src: "/site/campaigns.webp", alt: "The Kestrel Campaigns page" },
-  { src: "/site/replies.webp", alt: "The Kestrel Replies inbox" },
-  { src: "/site/lead-panel.webp", alt: "A lead in Kestrel with its matched service" },
+  { src: "/site/campaigns.jpg", alt: "The Kestrel Campaigns page" },
+  { src: "/site/replies.jpg", alt: "The Kestrel Replies inbox" },
+  { src: "/site/lead-panel.jpg", alt: "A lead's Opportunity Report and email draft in Kestrel" },
 ];
 
 export default function Home() {
@@ -61,7 +61,7 @@ export default function Home() {
           </div>
         </div>
         <div className="wrap hero-shot appear d4">
-          <Image className="site-shot" src="/site/leads.webp" alt="The Kestrel Leads page" width={1440} height={900} priority />
+          <Image className="site-shot" src="/site/leads.jpg" alt="The Kestrel Leads page" width={1440} height={900} priority />
         </div>
       </section>
 

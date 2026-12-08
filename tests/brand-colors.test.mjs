@@ -29,7 +29,7 @@ test("light theme tokens are periwinkle", () => {
 
 test("the old blues are gone from the theme files", () => {
   for (const f of ["src/app/globals.css", "src/styles/tokens.css"]) {
-    assert.doesNotMatch(read(f), /#3B82F6|#007AFF|#0A84FF/i, f);
+    assert.doesNotMatch(read(f), /#3B82F6|#007AFF|#0A84FF|#2F6BFF/i, f);
   }
 });
 

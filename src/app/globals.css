@@ -28433,7 +28433,7 @@ html:root body .u-content .plan-kpis .kpi-note {
    ===================================================================== */
 html:root body .rp-page {
   --rp-main: #376DBE; --rp-main-text: #ffffff;
-  --rp-in: #f1f2f5; --rp-out: #2f6bff;
+  --rp-in: #f1f2f5; --rp-out: #376DBE;
   --rp-seen: #111113;
   --rp-ok: #34C759; --rp-blue: #376DBE; --rp-orange: #FF9500; --rp-red: #FF3B30; --rp-none: #8a8d96;
   display: flex; flex-direction: column; gap: 16px; padding: 24px 32px; max-width: none; min-width: 0;
