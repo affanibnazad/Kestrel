@@ -38,7 +38,8 @@ You are helping **Affan Ibn Azad**, founder of **Norven Studio**, build and grow
 | **Flat Minimalist** | Zero floating drop shadows (`box-shadow: none`), no `translateY` hover lifts. Clean 1px solid flat borders. |
 | **Single Outer Outline** | Inputs, search bars, and dropdowns (like Snooze) must have **only one outer line**. Zero inner nested boxes or stroke rings. |
 | **Three Themes** | Clean separation of: `light` (warm stone), `dark` (neutral charcoal `#161616`, no blue tint; Affan, 3 Dec 2026), and `auto` (OS mode). The old `gradient` theme was removed on 30 Nov 2026; do not add it back. Never mix white-on-white text or dark text on dark surfaces. |
-| **Semantic Palette** | `#3B82F6` (accent), `#0EA5A4` (research), `#8B5CF6` (fit), `#D97706` (warning), `#16A34A` (success), `#DC2626` (failure), `#8A8A8A` (neutral). |
+| **Brand blue** | Periwinkle brand blue (Affan, 9 Dec 2026, mockup "app B"): `#376DBE` for buttons, links and small text on light; `#7EA5DE` for the logo tile, large areas and on dark (button text `#0F1F38`). Main buttons are periwinkle, not black. |
+| **Semantic Palette** | `#376DBE` / `#7EA5DE` periwinkle (accent; see Brand blue), `#0EA5A4` (research), `#8B5CF6` (fit), `#D97706` (warning), `#16A34A` (success), `#DC2626` (failure), `#8A8A8A` (neutral). |
 
 ---
 

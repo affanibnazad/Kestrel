@@ -20,8 +20,11 @@
   --k-text: #1F1E1C;
   --k-muted: #8A8A8A;
   --k-faint: #9A9891;
-  --k-accent: #3B82F6;
-  /* Primary accent: #3B82F6 */
+  --k-accent: #376DBE;
+  --k-btn: #376DBE;
+  --k-btn-text: #FFFFFF;
+  /* Primary accent: periwinkle (Affan, 9 Dec 2026). #376DBE for buttons, links and small text on light;
+     #7EA5DE (the logo tile) for large areas and on dark. */
   --k-research: #0EA5A4;
   /* Discover / research: #0EA5A4 */
   --k-fit: #8B5CF6;
@@ -58,7 +61,7 @@
   --teal: var(--k-research);
   --indigo: var(--k-accent);
   --gray: var(--k-muted);
-  --mark-tile: #1F1E1C;
+  --mark-tile: #7EA5DE;
   --mark-ink: #FFFFFF;
   --soft: none;
   color-scheme: light;
@@ -78,7 +81,7 @@
   --u-text-secondary: #5f6470;
   --u-text-muted: #6b7080;
   --u-text-muted-raised: #6b7080;
-  --u-accent: #5b54e8;
+  --u-accent: #376DBE;
   --u-accent-text: #ffffff;
   --u-ok-bg: #e3f6ea;
   --u-ok-text: #1a7f37;
@@ -203,6 +206,9 @@
   --v2-muted: var(--k-muted) !important;
   --v2-faint: var(--k-faint) !important;
   color-scheme: dark;
+  --k-accent: #7EA5DE !important;
+  --k-btn: #7EA5DE !important;
+  --k-btn-text: #0F1F38 !important;
 
   /* UI Redesign Tokens (U0 Dark Mode — Section 0 & Reference v2) */
   --u-page: #161616 !important;
@@ -216,8 +222,8 @@
   --u-text-secondary: #a3a3a3 !important;
   --u-text-muted: #8a8a8a !important;
   --u-text-muted-raised: #949494 !important;
-  --u-accent: #ececec !important;
-  --u-accent-text: #1a1a1a !important;
+  --u-accent: #7EA5DE !important;
+  --u-accent-text: #0F1F38 !important;
   --u-ok-bg: #1c2b1f !important;
   --u-ok-text: #3fb950 !important;
   --u-ok-dot: #3fb950 !important;
@@ -295,8 +301,8 @@ input {
 }
 
 .btn.go {
-  background: var(--k-text);
-  color: var(--k-bg);
+  background: var(--k-btn);
+  color: var(--k-btn-text);
   box-shadow: none;
 }
 
@@ -1457,8 +1463,8 @@ table.leads th {
 }
 
 .site-header.scrolled .btn.light {
-  background: var(--k-text);
-  color: var(--k-bg);
+  background: var(--k-btn);
+  color: var(--k-btn-text);
 }
 
 .header-end {
@@ -12696,7 +12702,7 @@ html.reduce-motion *::after {
 }
 
 .app .btn.go:hover:not(:disabled) {
-  background: var(--k-text);
+  background: var(--k-btn);
 }
 
 .app .btn.go:disabled {
@@ -18656,7 +18662,7 @@ a.btn:focus-visible {
 }
 
 .pipe-card:hover {
-  border-color: var(--k-accent, #3B82F6) !important;
+  border-color: var(--k-accent, #376DBE) !important;
   box-shadow: none !important;
   transform: none !important;
 }
@@ -19988,15 +19994,15 @@ a.btn:focus-visible {
   padding: 0 12px !important;
   border: 0 !important;
   border-radius: 8px !important;
-  background: var(--k-text) !important;
-  color: var(--k-bg) !important;
+  background: var(--k-btn) !important;
+  color: var(--k-btn-text) !important;
   font-size: 14px !important;
   font-weight: 500 !important;
   box-shadow: none !important;
 }
 
 :root[data-look="v2"] .kside-new:hover {
-  background: var(--k-text) !important;
+  background: var(--k-btn) !important;
   opacity: 0.88;
 }
 
@@ -20021,7 +20027,7 @@ a.btn:focus-visible {
 
 :root[data-look="v2"] .kside-search:focus-within {
   border-color: var(--k-accent);
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
+  box-shadow: 0 0 0 2px rgba(55, 109, 190, 0.18);
 }
 
 :root[data-look="v2"] .kside-search .line-ic {
@@ -20678,14 +20684,14 @@ a.btn:focus-visible {
 }
 
 :root[data-look="v2"] .btn.go {
-  background: var(--k-text) !important;
-  color: var(--k-bg) !important;
-  border-color: var(--k-text) !important;
+  background: var(--k-btn) !important;
+  color: var(--k-btn-text) !important;
+  border-color: var(--k-btn) !important;
   box-shadow: none !important;
 }
 
 :root[data-look="v2"] .btn.go:hover {
-  background: var(--k-text) !important;
+  background: var(--k-btn) !important;
   opacity: 0.88;
 }
 
@@ -20820,7 +20826,7 @@ a.btn:focus-visible {
 :root[data-look="v2"] textarea:focus,
 :root[data-look="v2"] select:focus {
   border-color: var(--k-accent) !important;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18) !important;
+  box-shadow: 0 0 0 2px rgba(55, 109, 190, 0.18) !important;
   outline: none;
 }
 
@@ -21458,8 +21464,8 @@ a.btn:focus-visible {
   height: 32px;
   border: 0;
   border-radius: 50%;
-  background: var(--k-text);
-  color: var(--k-bg);
+  background: var(--k-btn);
+  color: var(--k-btn-text);
   cursor: pointer;
   transition: opacity 0.15s ease-out, transform 0.15s ease-out;
 }
@@ -21519,8 +21525,8 @@ a.btn:focus-visible {
   height: 32px;
   border: 0;
   border-radius: 50%;
-  background: var(--k-text);
-  color: var(--k-bg);
+  background: var(--k-btn);
+  color: var(--k-btn-text);
   cursor: pointer;
 }
 
@@ -21845,8 +21851,8 @@ a:hover .line-ic,
 
 /* ---------- the floating "Ask Kestrel" button ---------- */
 :root[data-look="v2"] .as-fab {
-  background: var(--k-text) !important;
-  color: var(--k-bg) !important;
+  background: var(--k-btn) !important;
+  color: var(--k-btn-text) !important;
   border-radius: 999px !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
 }
@@ -22926,7 +22932,7 @@ body:has(.rp-page) .ask-fab {
   display: inline-flex !important;
   align-items: center !important;
   border-radius: 9999px !important;
-  background: var(--k-text) !important;
+  background: var(--k-btn) !important;
   box-shadow: none !important;
   transition: background .15s !important;
   overflow: visible !important;
@@ -23315,7 +23321,7 @@ body:has(.rp-page) .ask-fab {
 }
 
 .klead-card.sel {
-  border-color: #3B82F6 !important;
+  border-color: var(--k-accent) !important;
   background: #F8FAFF !important;
 }
 
@@ -23409,7 +23415,7 @@ body:has(.rp-page) .ask-fab {
 
 .klead-online-link:hover,
 :root[data-look="v2"] .klead-online-link:hover {
-  color: #3B82F6 !important;
+  color: var(--k-accent) !important;
   background: transparent !important;
 }
 
@@ -23527,7 +23533,7 @@ body:has(.rp-page) .ask-fab {
   border: 0 !important;
   border-radius: 9999px !important;
   background: transparent !important;
-  color: #2563EB !important;
+  color: #376DBE !important;
   font-size: 12.5px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
@@ -23771,7 +23777,7 @@ body:has(.rp-page) .ask-fab {
 }
 
 :root[data-theme="dark"] .klead-card.sel {
-  border-color: #3B82F6 !important;
+  border-color: var(--k-accent) !important;
   background: #242424 !important;
 }
 
@@ -23801,7 +23807,7 @@ body:has(.rp-page) .ask-fab {
 
 :root[data-theme="dark"] .klead-online-link:hover,
 :root[data-theme="dark"] .klead-find-link {
-  color: #60A5FA !important;
+  color: #7EA5DE !important;
 }
 
 :root[data-theme="dark"] .klead-oic,
@@ -25931,7 +25937,7 @@ select:focus-visible,
 textarea:focus-visible,
 [role="button"]:focus-visible,
 [role="tab"]:focus-visible {
-  outline: 2px solid var(--k-accent, #3B82F6) !important;
+  outline: 2px solid var(--k-accent, #376DBE) !important;
   outline-offset: 2px !important;
 }
 
@@ -28426,16 +28432,16 @@ html:root body .u-content .plan-kpis .kpi-note {
    Three panes: list | conversation | lead details. Light + dark only.
    ===================================================================== */
 html:root body .rp-page {
-  --rp-main: #111113; --rp-main-text: #ffffff;
+  --rp-main: #376DBE; --rp-main-text: #ffffff;
   --rp-in: #f1f2f5; --rp-out: #2f6bff;
   --rp-seen: #111113;
-  --rp-ok: #34C759; --rp-blue: #007AFF; --rp-orange: #FF9500; --rp-red: #FF3B30; --rp-none: #8a8d96;
+  --rp-ok: #34C759; --rp-blue: #376DBE; --rp-orange: #FF9500; --rp-red: #FF3B30; --rp-none: #8a8d96;
   display: flex; flex-direction: column; gap: 16px; padding: 24px 32px; max-width: none; min-width: 0;
 }
 html:root[data-theme="dark"] body .rp-page {
-  --rp-main: #ffffff; --rp-main-text: #111113;
+  --rp-main: #7EA5DE; --rp-main-text: #0F1F38;
   --rp-in: #2a2a2a; --rp-seen: #9ec5ff;
-  --rp-ok: #30D158; --rp-blue: #0A84FF; --rp-orange: #FF9F0A; --rp-red: #FF453A;
+  --rp-ok: #30D158; --rp-blue: #7EA5DE; --rp-orange: #FF9F0A; --rp-red: #FF453A;
 }
 html:root body .rp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 html:root body .rp-head h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--u-text); }
@@ -28659,13 +28665,13 @@ html:root body .rp-info textarea {
    No pill rows, no boxes inside boxes, no shadows. Light + dark only.
    ===================================================================== */
 html:root body :is(.cp-page, .cp-detail, .hm-page, .ow-page) {
-  --cp-main: #111113; --cp-main-text: #ffffff;
-  --cp-blue: #007AFF; --cp-purple: #AF52DE; --cp-orange: #FF9500; --cp-red: #FF3B30; --cp-green: #34C759;
+  --cp-main: #376DBE; --cp-main-text: #ffffff;
+  --cp-blue: #376DBE; --cp-purple: #AF52DE; --cp-orange: #FF9500; --cp-red: #FF3B30; --cp-green: #34C759;
   --cp-track: rgba(0, 0, 0, .08);
 }
 html:root[data-theme="dark"] body :is(.cp-page, .cp-detail, .hm-page, .ow-page) {
-  --cp-main: #ffffff; --cp-main-text: #111113;
-  --cp-blue: #0A84FF; --cp-purple: #BF5AF2; --cp-orange: #FF9F0A; --cp-red: #FF453A; --cp-green: #30D158;
+  --cp-main: #7EA5DE; --cp-main-text: #0F1F38;
+  --cp-blue: #7EA5DE; --cp-purple: #BF5AF2; --cp-orange: #FF9F0A; --cp-red: #FF453A; --cp-green: #30D158;
   --cp-track: rgba(255, 255, 255, .10);
 }
 html:root body .t-blue { --tone: var(--cp-blue); } html:root body .t-purple { --tone: var(--cp-purple); }
@@ -28839,8 +28845,8 @@ html:root body .cp-badge {
 /* One main button: black in light, white in dark (same as Replies). */
 html:root body .cp-center .kpd-btn-action.primary, html:root body .cp-center .kpd-btn-action.primary:hover { background: var(--cp-main) !important; border-color: var(--cp-main) !important; color: var(--cp-main-text) !important; }
 html:root body .cp-center .kpd-btn-action.primary:disabled { opacity: .45; cursor: default; }
-html:root body .cp-badge { --cp-blue: #007AFF; --cp-purple: #AF52DE; --cp-orange: #FF9500; --cp-red: #FF3B30; --cp-green: #34C759; }
-html:root[data-theme="dark"] body .cp-badge { --cp-blue: #0A84FF; --cp-purple: #BF5AF2; --cp-orange: #FF9F0A; --cp-red: #FF453A; --cp-green: #30D158; }
+html:root body .cp-badge { --cp-blue: #376DBE; --cp-purple: #AF52DE; --cp-orange: #FF9500; --cp-red: #FF3B30; --cp-green: #34C759; }
+html:root[data-theme="dark"] body .cp-badge { --cp-blue: #7EA5DE; --cp-purple: #BF5AF2; --cp-orange: #FF9F0A; --cp-red: #FF453A; --cp-green: #30D158; }
 
 @media (max-width: 1200px) {
   html:root body .cp-detail { grid-template-columns: 248px minmax(0, 1fr); }
@@ -29363,7 +29369,7 @@ html:root body .ow-code-in { width: 180px; }
 .dr-opp-obs { border: 1px solid var(--k-border, rgba(120, 120, 128, 0.15)); border-radius: 8px; padding: 6px 8px; background: var(--k-surface, #fff); }
 .dr-opp-fact { font-size: 12.5px; font-weight: 500; margin-bottom: 3px; }
 .dr-opp-obs blockquote { margin: 0; padding: 3px 6px; border-left: 2px solid #0EA5A4; background: rgba(14, 165, 164, 0.05); font-size: 11.5px; font-style: italic; color: var(--label2, #666); }
-.dr-opp-src { display: inline-block; margin-top: 3px; font-size: 11px; color: var(--accent, #3B82F6); text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-opp-src { display: inline-block; margin-top: 3px; font-size: 11px; color: var(--accent, #376DBE); text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dr-opp-src:hover { text-decoration: underline; }
 .dr-opp-old { font-size: 12.5px; line-height: 1.4; display: grid; gap: 2px; }
 .dr-opp-guesses { margin: 0; padding-left: 16px; font-size: 12px; display: grid; gap: 3px; }
@@ -29390,7 +29396,7 @@ html:root body .ow-code-in { width: 180px; }
   -webkit-appearance: none;
   appearance: none;
 }
-.dr-opp-select:focus-visible { border-color: var(--accent, #3B82F6); }
+.dr-opp-select:focus-visible { border-color: var(--accent, #376DBE); }
 /* The arrow is drawn on the wrapper, so the site-wide dark select rule (which resets a select's background) keeps it. */
 .dr-opp-pick { position: relative; display: inline-flex; }
 .dr-opp-pick::after {
@@ -29419,7 +29425,7 @@ html:root body .ow-code-in { width: 180px; }
 .prop-accept { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--sep); }
 .prop-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--label2); }
 .prop-field input { height: 46px; padding: 0 16px; border-radius: 9999px; border: 1px solid var(--sep); background: var(--card); color: var(--label); font: inherit; font-size: 15px; font-weight: 400; outline: none; box-shadow: none; }
-.prop-field input:focus { border-color: #3B82F6; }
+.prop-field input:focus { border-color: var(--k-accent); }
 .prop-accept .btn { justify-self: start; border-radius: 9999px !important; }
 .prop-msg { margin: 0; font-size: 14px; color: #D97706; }
 .prop-done { margin: 0; padding-top: 18px; border-top: 1px solid var(--sep); font-size: 15px; font-weight: 600; color: #16A34A; }
@@ -29430,7 +29436,7 @@ html:root body .ow-code-in { width: 180px; }
 .prop-head b { font-weight: 600; font-size: 15px; color: var(--label); }
 .prop-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 500; line-height: 1.45; white-space: nowrap; }
 .prop-pill.draft, .prop-pill.withdrawn { background: rgba(138, 138, 138, 0.14); color: #8A8A8A; }
-.prop-pill.sent { background: rgba(59, 130, 246, 0.12); color: #3B82F6; }
+.prop-pill.sent { background: rgba(55, 109, 190, 0.12); color: var(--k-accent); }
 .prop-pill.accepted { background: rgba(22, 163, 74, 0.12); color: #16A34A; }
 .prop-older { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .prop-older li { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--label2); }
@@ -29439,3 +29445,9 @@ html:root body .ow-code-in { width: 180px; }
 .prop-ed-price { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 12px; }
 .prop-ed-err { margin: 12px 0 0; font-size: 13px; font-weight: 500; color: #DC2626; }
 .prop-ed-done { margin: 0 0 14px; font-size: 14px; font-weight: 600; color: #16A34A; }
+
+/* App sidebar logo: the K-with-wing mark draws its own periwinkle tile (9 Dec 2026). */
+:root .u-side .u-logo:has(svg.mark),
+.u-app .side .logo:has(svg.mark) {
+  background: transparent !important;
+}

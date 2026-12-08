@@ -24,6 +24,7 @@ import {
   GuideIcon,
   OwnerIcon,
   SettingsIcon,
+  Mark,
 } from "@/components/ui";
 import PasswordForm, { UsernameForm } from "@/components/password-form";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -1071,7 +1072,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
         onClose={() => setOpen(false)}
         brand={{
           name: "Kestrel",
-          logo: "K",
+          logo: <Mark size={28} />,
           onClick: () => pick("home"),
         }}
         sections={[

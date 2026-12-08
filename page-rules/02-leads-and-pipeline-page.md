@@ -21,7 +21,7 @@ The Leads directory stores prospective agency leads, contact discovery, and scor
 | **Lead Listing Style** | Separated modern capsule cards (`border-radius: 9999px`) with clean 1px borders. Single-line contact summary. |
 | **Action Bar** | Capsule buttons for `Find emails`, `Score with AI`, `Write emails`, and `Export CSV`. |
 | **Lead Side Panel** | Slides in from the right. Displays company website, verified emails, personalized email drafts, QC status badge, and history log. |
-| **Proposal block** | After Email history (`proposal-editor.tsx`). No proposal: `Write proposal`. Otherwise the newest: title, price, state pill (Draft and Withdrawn gray `#8A8A8A`, Sent blue `#3B82F6`, Accepted green `#16A34A`) and `Edit` / `Copy link` / `Withdraw`; older ones one line each. Demo mode: toast "This needs a signed-in team.", no sample proposals. |
+| **Proposal block** | After Email history (`proposal-editor.tsx`). No proposal: `Write proposal`. Otherwise the newest: title, price, state pill (Draft and Withdrawn gray `#8A8A8A`, Sent periwinkle `#376DBE`, Accepted green `#16A34A`) and `Edit` / `Copy link` / `Withdraw`; older ones one line each. Demo mode: toast "This needs a signed-in team.", no sample proposals. |
 
 ---
 
