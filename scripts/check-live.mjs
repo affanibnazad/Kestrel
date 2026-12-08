@@ -8,8 +8,9 @@ const opt = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? arg
 const BASE = (opt("url") || "https://kestrelleads.com").replace(/\/$/, "");
 const CSS = (opt("css") || "").split(",").map((s) => s.trim()).filter(Boolean);
 
-// Public pages load (200); the home address and signed-in pages send visitors on (307), never an error.
-const PAGES = [["/", 307], ["/login", 200], ["/pricing", 200], ["/privacy", 200], ["/terms", 200], ["/app", 307], ["/lead-brain", 307]];
+// Public pages load (200), the home page included (the website is back at /, 9 Dec 2026); signed-in pages send
+// visitors to the login (307), never an error.
+const PAGES = [["/", 200], ["/login", 200], ["/pricing", 200], ["/privacy", 200], ["/terms", 200], ["/app", 307], ["/lead-brain", 307]];
 const fails = [];
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"}  ${what}`); if (!ok) fails.push(what); };
 
