@@ -169,6 +169,25 @@ if (token) {
     check("write: remove_do_not_contact puts it back", !rm.err && !(await call("do_not_contact")).text.includes(entry), rm.err ? rm.text.slice(0, 80) : "");
   }
 }
+
+// ---- Like a real AI app (Task 6): follow the 401 to the sign-in server, then use the official MCP client library.
+const md = /resource_metadata="([^"]+)"/.exec(anon.www)?.[1];
+const prm = md ? await fetch(md).then((r) => r.json()).catch(() => null) : null;
+const asUrl = prm?.authorization_servers?.[0];
+const asMeta = asUrl ? await fetch(`${new URL(asUrl).origin}/.well-known/oauth-authorization-server${new URL(asUrl).pathname}`).then((r) => r.json()).catch(() => null) : null;
+check("discovery chain reaches the sign-in and registration addresses", !!asMeta?.authorization_endpoint && !!asMeta?.registration_endpoint && asMeta?.issuer === AUTH);
+if (token) {
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+  const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
+  const c = new Client({ name: "kestrel-check", version: "1" });
+  try {
+    await c.connect(new StreamableHTTPClientTransport(new URL(`${APP}/api/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
+    const tl = await c.listTools();
+    const acc = await c.callTool({ name: "account", arguments: {} });
+    check("official MCP client: connect, list 36 tools, call account", tl.tools.length === 36 && !acc.isError, `${tl.tools.length}`);
+  } catch (e) { check("official MCP client: connect, list 36 tools, call account", false, String(e?.message ?? e).slice(0, 100)); }
+  finally { await c.close().catch(() => {}); }
+}
 export { token, rpc };
 console.log(failed ? `\n${failed} check(s) failed` : "\nall hosted MCP checks passed");
 process.exit(failed ? 1 : 0);
