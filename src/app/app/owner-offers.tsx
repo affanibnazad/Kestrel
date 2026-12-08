@@ -23,11 +23,11 @@ type Draft = Omit<Offer, "live" | "uses" | "paying" | "id"> & { id: string | nul
 
 const KIND_NAME: Record<Kind, string> = { everyone: "Everyone", code: "Code only", creators: "Creators" };
 const HELP = {
-  page: "Make discounts here. Kestrel adds the team's discount to its card checkout in Paddle, so the customer sees the lower price. Nothing needs to be made in Paddle. bKash payments are full price.",
+  page: "Make discounts here. Kestrel adds the team's discount to its card checkout in Paddle, so the customer sees the lower price. Nothing needs to be made in Paddle. bKash payments get it too: the bKash screen shows the lower amount.",
   kind: "Everyone: shown on the pricing page and applied at checkout by itself (one at a time). Code only: people type the code at sign-up or on the Plan page. Creators: the discount every creator's code gives.",
   duration: "Once: only the first payment. For N months: every payment for that many months. Forever: every payment.",
   plans: "Leave all unticked for every plan.",
-  creators: "Each creator's own code gives this discount. Kestrel adds it to the card checkout of every team that came through a creator.",
+  creators: "Each creator's own code gives this discount. Kestrel adds it to the card and bKash payments of every team that came through a creator.",
 };
 const toLocal = (s: string | null) => (s ? new Date(new Date(s).getTime() - new Date(s).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
 const fromLocal = (s: string) => (s ? new Date(s).toISOString() : null);
@@ -83,7 +83,7 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
 
   return (
     <>
-      <p className="ow-note">Make discounts here. Kestrel adds them to the card checkout in Paddle, so the price matches. <Tip text={HELP.page} /></p>
+      <p className="ow-note">Make discounts here. Kestrel adds them to card (Paddle) and bKash payments, so the price matches. <Tip text={HELP.page} /></p>
 
       {creatorOffer ? (
         <section className="ow-panel">
