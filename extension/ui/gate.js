@@ -153,7 +153,7 @@
         el("div", { class: "group" },
           ...(accountMode() ? [
             point("Kestrel works with your Kestrel account. The leads you collect are sent to your team in the Kestrel App (kestrelleads.com, stored in the EU), where your team can see them. Do-not-contact leads are never sent."),
-            point("Your plan and payments are handled in the Kestrel App. Payments are made through Lemon Squeezy; Kestrel never sees your card."),
+            point("Your plan and payments are handled in the Kestrel App. Card payments go through Paddle, and bKash payments through bKash; Kestrel never sees your card or wallet PIN."),
           ] : [
             point("Your leads stay on this computer. Kestrel has no server and does not see your data."),
             point("Kestrel sends only your licence key to our payment provider (Lemon Squeezy) to check it."),
