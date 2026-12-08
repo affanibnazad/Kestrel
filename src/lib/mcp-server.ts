@@ -6,14 +6,14 @@ import { activeServicesFrom, type Offer } from "./ai";
 import { mcpAllowed } from "./plans";
 import { aboutForAi, cleanAbout } from "./about";
 
-// Kestrel MCP (Claude Code / Codex on the person's computer): paid plans only (Affan, 17 Nov 2026). The free trial and an
-// ended plan get a plain message. Everything else is the person's own permissions (row-level security).
+// Kestrel MCP (Claude Code / Codex): every plan, including the free trial (Affan, 8 Dec 2026). An ended trial or plan
+// gets a plain message. Everything else is the person's own permissions (row-level security).
 export async function mcpGate(sb: SupabaseClient): Promise<{ team: string; role: string } | NextResponse> {
   const { data } = await sb.rpc("my_account");
   const a = data as { team_id?: string; role?: string; plan?: string; active?: boolean; access_until?: string | null } | null;
   if (!a?.team_id) return NextResponse.json({ error: "Please sign in again (kestrel-mcp login)." }, { status: 401 });
   if (!mcpAllowed(a)) {
-    return NextResponse.json({ error: "Kestrel MCP is part of the paid plans. Choose a plan in the Kestrel App (Plan and billing)." }, { status: 402 });
+    return NextResponse.json({ error: "Your Kestrel plan has ended. Choose a plan in the Kestrel App (Plan and billing)." }, { status: 402 });
   }
   return { team: a.team_id, role: a.role ?? "viewer" };
 }
