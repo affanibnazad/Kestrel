@@ -17,8 +17,7 @@ export async function POST(request: Request) {
   if (error) return NextResponse.json({ error: /name/i.test(error.message) ? "Type your name to accept." : "Could not accept just now. Try again in a minute." }, { status: 400 });
   const r = data as { ok?: boolean; status?: string } | null;
   if (r?.ok && r.status === "accepted") {
-    const origin = new URL(request.url).origin;
-    after(() => sendAcceptAlert(token, origin).catch((e) => console.error("proposal alert failed", String(e))));
+    after(() => sendAcceptAlert(token).catch((e) => console.error("proposal alert failed", String(e))));
   }
   return NextResponse.json(data);
 }

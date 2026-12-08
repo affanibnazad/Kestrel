@@ -3,13 +3,15 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 import { getMailConfig } from "@/lib/platform-mail";
 import { formatPrice } from "@/lib/proposals";
+import { SITE } from "@/lib/site";
 
 // The email a team gets when a client accepts its proposal (database 20261208g). Sent once per proposal, after the
 // client's page already has its answer, so a slow mail server never slows the client down.
 export type AcceptAlert = { email: string; team: string | null; lead: string | null; title: string; price: number | null; currency: string;
   accepted_name: string; accepted_at: string };
 
-export function acceptAlertEmail(a: AcceptAlert, origin: string) {
+// Links use Kestrel's own address, never the address a request came in on.
+export function acceptAlertEmail(a: AcceptAlert, origin: string = SITE.url) {
   const who = a.lead || "Your client";
   const price = a.price !== null ? ` for ${formatPrice(Number(a.price), a.currency)}` : "";
   const subject = `${who} accepted your proposal`;
@@ -26,7 +28,7 @@ export function acceptAlertEmail(a: AcceptAlert, origin: string) {
   return { subject, text };
 }
 
-export async function sendAcceptAlert(token: string, origin: string) {
+export async function sendAcceptAlert(token: string) {
   const secret = process.env.MAIL_SERVER_SECRET || "";
   if (secret.length < 32) return "no server secret";
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -36,7 +38,7 @@ export async function sendAcceptAlert(token: string, origin: string) {
   const { data, error } = await sb.rpc("proposal_accept_alert", { server_secret: secret, p_token: token });
   if (error) { console.error("proposal alert: lookup failed", error.message); return "lookup failed"; }
   if (!data) return "nothing to send";
-  const { subject, text } = acceptAlertEmail(data as AcceptAlert, origin);
+  const { subject, text } = acceptAlertEmail(data as AcceptAlert);
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
