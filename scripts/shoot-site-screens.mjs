@@ -17,6 +17,7 @@ const PRIVATE = [
   ".rp-cname", ".rp-cbiz", ".rp-csnip", ".rp-tn", ".rp-ts", ".rp-msg", ".rp-trunc", ".rp-to", ".biz-av", ".rp-av",
   ".dr-head h2", ".dr-head img", ".dr-line a", ".dr-opp-obs", ".dr-opp-guesses", ".dr-opp-unknowns", ".dr-opp-next", ".dr-draft", ".dr-qc li",
   ".rp-mwrap.in .rp-mfoot",
+  ".dr-opp-trigger", ".dr-opp-old", ".dr-opp-line span", ".dr-opp-src", ".dr-reason", ".dr-facts", ".dr-desc", ".dr-custom-draft",
 ];
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
 const PHONE = /\+?\d[\d ()-]{7,}\d/;
