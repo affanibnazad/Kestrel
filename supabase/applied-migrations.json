@@ -796,6 +796,12 @@
         "at": "2026-12-08",
         "sha256": "328615f29fe908474d1fb6533f6698d2fd0829e3dde1d32ff032b0eacfc4dad5"
       }
+    },
+    "20261208g_proposal_accept_alert.sql": {
+      "staging": {
+        "at": "2026-12-08",
+        "sha256": "0a57f968ca25a15089d6f09264d3a8b71b8c7d195f7459bca7c196c4a19f58e5"
+      }
     }
   }
 }

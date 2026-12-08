@@ -89,7 +89,7 @@ Current: 2.10.2 (`a3bddf70…138976`, 437,481 bytes; safer website reading). 2.1
 | Area | State |
 |---|---|
 | Real payments | Paddle (cards) + bKash are built; Paddle **live** needs Paddle's website approval and Affan's live keys. Offers and creator codes discount card checkouts (branch `claude/paddle-discounts`, 8 Dec, migration 20261208d on staging only). Not done: bKash discounts, bKash email reminders, dropping the old `ls_*` columns and Lemon functions. |
-| Anything after a reply | Reply to pipeline routing, onboarding, project tracking, email alerts when a proposal is accepted. (Proposals step 1 is built, see above.) |
+| Anything after a reply | Reply to pipeline routing, onboarding, project tracking. (The accepted-proposal email is on `claude/proposal-accept-alert`.) (Proposals step 1 is built, see above.) |
 | Autopilot | Parked. Nav hidden; `/app?view=autopilot` goes to Home. |
 | Standalone Kestrel AI chat | Parked in `parked/kestrel-ai-chat/`. |
 
@@ -102,6 +102,7 @@ Current: 2.10.2 (`a3bddf70…138976`, 437,481 bytes; safer website reading). 2.1
 | Payments | Merged (PR 85). Paddle sandbox keys are in staging Owner → Payments. Discounts: `claude/paddle-discounts` — Kestrel adds the team's offer to the Paddle checkout as a one-off discount; nothing is made in Paddle. Check: `scripts/verify-paddle-discounts.mjs` (staging, real Paddle sandbox, 10/10 on 8 Dec). Details: `docs/PAYMENTS.md`. |
 | bKash offers + reminders (8 Dec) | Branch `claude/bkash-offers-reminders`, migration `20261208e`. Staging: applied, `scripts/verify-bkash-offers.mjs` 17/17. Staging has no bKash or Resend keys, so no real bKash payment or email was made there. Live: run 20261208e (Affan clicks Run), merge, deploy. |
 | bKash | Sandbox only. Live bKash needs a trade licence/TIN, which Affan probably doesn't have. bka.sh and paddle.com are unreachable from cloud and Mac sandboxes; test through a deployed app. |
+| Proposal accepted email (8 Dec) | Branch `claude/proposal-accept-alert`, migration `20261208g`: when a client accepts, the person who made the proposal (else the team owner) gets an email, once. Staging: `scripts/verify-proposals-db.mjs` 28/28; no email sent there (no Resend key). Live: run 20261208g, merge, deploy. |
 | Google Maps real test | Extension 2.10.1 Maps business-page lookups not yet proven on a real run. |
 | Gmail restricted scope | OAuth uses `https://mail.google.com/` (restricted): needs Google verification and a yearly security assessment before public users. Kestrel's Google app status is unchecked. |
 | Staging e2e secrets | Add the 7 GitHub secrets listed in `.github/workflows/e2e-staging.yml` (STAGING_SUPABASE_PUBLISHABLE_KEY, STAGING_SUPABASE_SERVICE_ROLE_KEY, STAGING_MAIL_SERVER_SECRET, STAGING_TEST_EMAIL, STAGING_TEST_PASSWORD, E2E_LEAD_EMAIL, E2E_LEAD_PASSWORD). Until then nothing tests sign-in → send → reply automatically. |

@@ -894,7 +894,10 @@ from (values
   (109, 15, '20261208e_bkash_offers_reminders.sql', 'function billing_reminders_due', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'billing_reminders_due')),
   (109, 16, '20261208e_bkash_offers_reminders.sql', 'function billing_reminders_due body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'billing_reminders_due' and md5(p.prosrc) = '53528a7cfb0ba59eaaf52770ccc140f8')),
   (109, 17, '20261208e_bkash_offers_reminders.sql', 'function billing_reminder_sent', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'billing_reminder_sent')),
-  (109, 18, '20261208e_bkash_offers_reminders.sql', 'function billing_reminder_sent body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'billing_reminder_sent' and md5(p.prosrc) = '05da344452bd04f2b9037648c5f68046'))
+  (109, 18, '20261208e_bkash_offers_reminders.sql', 'function billing_reminder_sent body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'billing_reminder_sent' and md5(p.prosrc) = '05da344452bd04f2b9037648c5f68046')),
+  (110, 1, '20261208g_proposal_accept_alert.sql', 'column proposals.alert_sent_at', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'proposals' and column_name = 'alert_sent_at')),
+  (110, 2, '20261208g_proposal_accept_alert.sql', 'function proposal_accept_alert', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'proposal_accept_alert')),
+  (110, 3, '20261208g_proposal_accept_alert.sql', 'function proposal_accept_alert body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'proposal_accept_alert' and md5(p.prosrc) = '5cd7b8c61089d31bfc9e9c69b8a75a6f'))
 ) as c(ord, n, file, what, ok)
 group by ord, file
 order by bool_and(ok), ord;
