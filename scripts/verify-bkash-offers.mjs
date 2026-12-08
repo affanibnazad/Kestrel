@@ -70,7 +70,7 @@ async function pay(plan, months) {
   const row = (await db.query("select amount_minor, usd_cents, offer_id, discount_months, discount_minor from payments where id = $1", [data.payment_id])).rows[0];
   return { ...data, row };
 }
-const useCode = async (code) => { const r = await me.c.rpc("apply_offer_code", { code }); if (r.error) throw new Error(`apply_offer_code: ${r.error.message}`); };
+const addCode = async (code) => { const r = await me.c.rpc("apply_offer_code", { code }); if (r.error) throw new Error(`apply_offer_code: ${r.error.message}`); };
 async function reminders(key = secret) {
   const r = await fetch(`${base}/api/billing/reminders`, { method: "POST", headers: { "x-kestrel-secret": key, "content-type": "application/json" }, body: "{}" });
   return { status: r.status, body: await r.json().catch(() => ({})) };
@@ -81,7 +81,7 @@ try {
   // A. 10% off Pro for 2 months.
   const codeA = `E2EBKA${tag}`;
   const a = await saveOffer({ name: "E2E bKash 2 months", code: codeA, amount_type: "percent", amount: 10, duration: "repeating", months: 2, plans: ["pro"] });
-  await useCode(codeA);
+  await addCode(codeA);
   const s1 = await pay("starter", 1);
   check("Starter (offer is Pro only) is full price", s1.amount_minor === 99900 && s1.row.offer_id === null && s1.row.discount_minor === 0, `${s1.amount_minor}`);
   const p3 = await pay("pro", 3);
@@ -110,14 +110,14 @@ try {
   // B. First payment only: 50% off one month of the first pack.
   const codeB = `E2EBKB${tag}`;
   await saveOffer({ name: "E2E bKash once", code: codeB, amount_type: "percent", amount: 50, duration: "once" });
-  await useCode(codeB);
+  await addCode(codeB);
   const b12 = await pay("pro", 12);
   check("first payment only: 50% off 1 of 12 months", b12.amount_minor === 1999000 - 83292 && b12.row.discount_months === 1, `${b12.amount_minor}`);
 
   // C. $5 off forever, turned into taka at the plan's own rate.
   const codeC = `E2EBKC${tag}`;
   await saveOffer({ name: "E2E bKash fixed", code: codeC, amount_type: "fixed", amount: 500, duration: "forever" });
-  await useCode(codeC);
+  await addCode(codeC);
   const c1 = await pay("starter", 1);
   check("$5 off Starter 1 month = 609.89 taka off", c1.amount_minor === 99900 - 60989 && c1.row.discount_months === 1, `${c1.amount_minor}`);
   const c3 = await pay("starter", 3);
