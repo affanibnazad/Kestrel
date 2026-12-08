@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { attachProviderRef, billingConfig } from "@/lib/billing/config";
-import { changePlan, createCheckout } from "@/lib/billing/paddle";
+import { changePlan, checkoutDiscount, createCheckout, type CheckoutDiscount, type Offer } from "@/lib/billing/paddle";
 import { createPayment } from "@/lib/billing/bkash";
 import { sameOrigin } from "@/lib/billing/same-origin";
 
@@ -55,7 +55,16 @@ export async function POST(request: Request) {
     if ("error" in r) { console.error("billing: plan change failed", r.error); return back("failed"); }
     return back("changed");
   }
-  const r = await createCheckout(cfg.paddle_env, cfg.paddle_api_key, { priceId: b.paddle_price_id, teamId: b.team_id, paymentId: b.payment_id, customerId: b.paddle_customer });
+  // The team's offer (database 20261208d): creator > team's code > offer for everyone. A missing function or a Paddle
+  // refusal of the discount never blocks paying: the checkout is made once more without it, and the
+  // customer sees the price in Paddle's checkout before paying.
+  const offer = await sb.rpc("checkout_offer", { plan });
+  if (offer.error) console.error("billing: offer lookup failed", offer.error.message);
+  const discount = offer.data ? checkoutDiscount(offer.data as Offer, b.paddle_price_id) : null;
+  const key = cfg.paddle_api_key;
+  const make = (d: CheckoutDiscount | null) => createCheckout(cfg.paddle_env, key, { priceId: b.paddle_price_id, teamId: b.team_id, paymentId: b.payment_id, customerId: b.paddle_customer, discount: d });
+  let r = await make(discount);
+  if ("error" in r && discount) { console.error("billing: checkout with discount failed, trying without", r.error); r = await make(null); }
   if ("error" in r) { console.error("billing: checkout failed", r.error); return back("failed"); }
   const err = await attachProviderRef(b.payment_id, r.id);
   // The webhook matches a payment only by this saved id, so without it a card payment could never be recorded: stop here.

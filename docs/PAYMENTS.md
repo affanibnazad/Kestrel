@@ -1,7 +1,7 @@
 # Payments
 
 Kestrel's own billing layer (database `20261207d_billing_core.sql`, 7 Dec 2026). Affan chose **Paddle + bKash**.
-Lemon Squeezy stops taking payments on 31 March 2027 and is removed in a later pull request.
+Lemon Squeezy is removed from the App (8 Dec 2026); its old files are in `docs/archive/`.
 
 | Part | Where |
 |---|---|
@@ -10,6 +10,7 @@ Lemon Squeezy stops taking payments on 31 March 2027 and is removed in a later p
 | Card payments (USD) | Paddle. `src/lib/billing/paddle.ts`, `/api/billing/checkout`, `/pay`, `/api/billing/paddle` (webhook), `/api/billing/portal` |
 | bKash (BDT, prepaid 1, 3 or 12 months) | database `20261207e_billing_bkash.sql`. `src/lib/billing/bkash.ts`, `/api/billing/checkout?provider=bkash`, `/api/billing/bkash` (callback: executes on bKash's server, database checks id and amount), `/api/billing/bkash/refund` (Owner → Payments) |
 | Keys and prices | Owner → Payments. Keys go to Supabase Vault; the server reads them with `billing_config(MAIL_SERVER_SECRET)` |
+| Offers and creator codes | database `20261208d_paddle_discounts.sql`. `/api/billing/checkout` asks `checkout_offer(plan)` (creator > team's code > offer for everyone) and adds it to the Paddle transaction as a one-off `discount` (`checkoutDiscount()` in `paddle.ts`). Nothing is made in Paddle, and no extra key permission is needed. Paddle keeps a recurring discount on the subscription (for N months = the first N payments). Card only; bKash pays full price. Check: `scripts/verify-paddle-discounts.mjs` |
 | Creator commission | `billing_commission()` on each paid payment, in US cents before tax; reversed on refund |
 
 ## Set up Paddle (clicks only)
@@ -35,6 +36,7 @@ A sandbox key puts Kestrel in test mode (payments marked "test"). A live key swi
 
 ## Not done yet
 
-- Offers and creator discount codes are not applied to Paddle checkouts yet (they were Lemon Squeezy discount codes).
+- Discounts for bKash payments (bKash pays full price).
 - Email reminders before a bKash plan ends (only the in-app reminder exists).
-- Removing Lemon Squeezy (code, `ls_*` columns and functions, wording on legal pages).
+- The old Lemon Squeezy payment receiver `/api/billing/webhook` stays: on 8 Dec 2026 one live team still had an active Lemon subscription. Remove it when none is left (Lemon stops on 31 March 2027).
+- Dropping the old Lemon Squeezy database parts (`ls_*` columns, `lemon_settings`, `ls_webhook`, `ls_commission`, `set_lemon_key`): not used by the App any more; dropping cannot be undone, so it is a later clean-up.

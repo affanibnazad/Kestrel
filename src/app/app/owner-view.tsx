@@ -330,7 +330,7 @@ export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: 
                   <button className="ow-btn" type="button" onClick={exportCsv}><Download size={15} aria-hidden="true" />Export CSV ({people.length})</button>
                   <button className="ow-btn primary" type="button" onClick={copyEmails}><Copy size={15} aria-hidden="true" />Copy emails for an offer</button>
                 </div>
-                <p className="ow-note">To send a special discount: copy the emails (only people who said yes to offers are copied), make a code in Lemon Squeezy → Discounts, and send it from your email tool. Always include a way to unsubscribe.</p>
+                <p className="ow-note">To send a special discount: copy the emails (only people who said yes to offers are copied), make a Code only offer in Owner → Offers, and send its code from your email tool. Always include a way to unsubscribe.</p>
                 <section className="ow-panel ow-flush">
                   {people.length ? (
                     <div className="ow-scroll">
@@ -351,7 +351,7 @@ export default function OwnerView({ toast, demo, mfaGate = null }: { toast: (t: 
                 </section>
                 {planFor ? (
                   <OwModal label={`Change plan: ${planFor.name}`} onClose={() => setPlanFor(null)} sub={planFor.name}
-                    title={<>Change plan <Tip text="Gives this team the plan as free access for the days you choose (like an access code, without a code). It replaces their current free access. A paying team's Lemon Squeezy subscription is not changed: that stays in Lemon Squeezy." /></>}>
+                    title={<>Change plan <Tip text="Gives this team the plan as free access for the days you choose (like an access code, without a code). It replaces their current free access. A paying team's Paddle or bKash plan is not changed: change that in Owner → Payments or Paddle." /></>}>
                     <div className="ow-fields">
                       <label className="ow-field"><span>Plan</span><span className="ow-select"><select value={planFor.plan} onChange={(e) => setPlanFor({ ...planFor, plan: e.target.value as PlanId })}>
                         <option value="starter">Starter</option><option value="pro">Pro</option><option value="agency">Agency</option></select><ChevronDown size={16} className="ow-caret" aria-hidden="true" /></span></label>

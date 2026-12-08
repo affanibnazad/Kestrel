@@ -9,26 +9,25 @@ import { Tip } from "@/components/ui";
 import { PLANS } from "@/lib/plans";
 import { offerText } from "@/lib/offers";
 
-// Owner → Offers (Kestrel admins, database 046). Make offers without touching code or Lemon Squeezy:
+// Owner → Offers (Kestrel admins, database 046 + 20261208d). Make offers without touching code or Paddle:
 // "Everyone" (pricing page + applied at checkout), "Code" (typed at sign-up or on the Plan page), and the one "Creators"
-// offer every creator's code gives. Kestrel makes the matching Lemon Squeezy discount codes with the key saved here.
+// offer every creator's code gives. At a card checkout Kestrel adds the team's offer to the Paddle checkout itself, so
+// nothing is made in Paddle.
 type Kind = "everyone" | "code" | "creators";
 type Offer = { id: string; name: string; code: string | null; kind: Kind; amount_type: "percent" | "fixed"; amount: number; duration: "once" | "repeating" | "forever";
   months: number | null; plans: string[]; starts_at: string | null; ends_at: string | null; max_uses: number | null; active: boolean; live: boolean;
-  ls_discount_id: string | null; ls_synced_at: string | null; ls_error: string | null; uses: number; paying: number };
-type Creator = { id: string; name: string; code: string; status: string; ls_discount_id: string | null; ls_error: string | null };
-type Lemon = { has_key: boolean; last4: string | null; store_id: string | null; test_mode: boolean | null; checked_at: string | null; check_ok: boolean | null; check_note: string | null };
-type Data = { offers: Offer[]; creators: Creator[]; lemon: Lemon | null };
-type Draft = Omit<Offer, "live" | "ls_discount_id" | "ls_synced_at" | "ls_error" | "uses" | "paying" | "id"> & { id: string | null };
+  uses: number; paying: number };
+type Creator = { id: string; name: string; code: string; status: string };
+type Data = { offers: Offer[]; creators: Creator[] };
+type Draft = Omit<Offer, "live" | "uses" | "paying" | "id"> & { id: string | null };
 
 const KIND_NAME: Record<Kind, string> = { everyone: "Everyone", code: "Code only", creators: "Creators" };
 const HELP = {
-  page: "Make discounts here. Kestrel creates the same discount code in Lemon Squeezy, so the price at checkout matches. Lemon Squeezy stays in test mode until you switch it to live.",
-  key: "Lemon Squeezy → Settings → API → API keys → Create. Use the test-mode key until you go live. It is stored encrypted; only the last 4 characters are shown.",
+  page: "Make discounts here. Kestrel adds the team's discount to its card checkout in Paddle, so the customer sees the lower price. Nothing needs to be made in Paddle. bKash payments are full price.",
   kind: "Everyone: shown on the pricing page and applied at checkout by itself (one at a time). Code only: people type the code at sign-up or on the Plan page. Creators: the discount every creator's code gives.",
   duration: "Once: only the first payment. For N months: every payment for that many months. Forever: every payment.",
   plans: "Leave all unticked for every plan.",
-  creators: "Each creator's own code gives this discount. After changing it, click Make creator codes so Lemon Squeezy uses the new amount.",
+  creators: "Each creator's own code gives this discount. Kestrel adds it to the card checkout of every team that came through a creator.",
 };
 const toLocal = (s: string | null) => (s ? new Date(new Date(s).getTime() - new Date(s).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
 const fromLocal = (s: string) => (s ? new Date(s).toISOString() : null);
@@ -39,7 +38,6 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
   const [d, setD] = useState<Data | null>(null);
   const [missing] = useState("");
   const [busy, setBusy] = useState("");
-  const [key, setKey] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
 
   const load = useCallback(async () => {
@@ -64,54 +62,28 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
     toast(r.error ?? r.note ?? "Done."); load();
     return !r.error;
   };
-  async function saveKey() {
-    setBusy("key");
-    const { error } = await supabaseBrowser().rpc("set_lemon_key", { value: key });
-    setBusy("");
-    if (error) { toast(error.message); return; }
-    setKey(""); toast("Key saved. Testing…"); post({ action: "lemon_test" }, "test");
-  }
   async function saveDraft(e: React.FormEvent) {
     e.preventDefault();
     if (!draft) return;
     if (await post({ action: "save", offer: draft }, "save")) setDraft(null);
   }
   async function remove(o: Offer) {
-    if (!await askConfirm(`Delete “${o.name}”? Its code ${o.code} stops working, also in Lemon Squeezy.`)) return;
+    if (!await askConfirm(`Delete “${o.name}”? Its code ${o.code} stops working for new checkouts.`)) return;
     post({ action: "delete", id: o.id }, "delete");
   }
 
   if (missing) return <p className="ow-muted">{missing}</p>;
   if (!d) return <p className="ow-muted">Loading offers…</p>;
-  const lemon = d.lemon;
   const creatorOffer = d.offers.find((o) => o.kind === "creators");
   const others = d.offers.filter((o) => o.kind !== "creators");
-  const unsynced = d.creators.filter((c) => c.status === "active" && !c.ls_discount_id).length;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((x) => (x ? { ...x, [k]: v } : x));
-  const lemonTone = !lemon?.has_key ? "none" : lemon.check_ok === false ? "red" : lemon.test_mode === false ? "orange" : "green";
-  const lemonLabel = !lemon?.has_key ? "No key" : lemon.check_ok === false ? "Test failed" : lemon.test_mode === false ? "Live mode" : "Connected";
   const sel = (children: React.ReactNode, value: string, onChange: (v: string) => void, disabled = false) => (
     <span className="ow-select"><select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>{children}</select><ChevronDown size={16} className="ow-caret" aria-hidden="true" /></span>
   );
 
   return (
     <>
-      <p className="ow-note">Make discounts here. Kestrel makes the same code in Lemon Squeezy, so the price at checkout matches. <Tip text={HELP.page} /></p>
-
-      <section className="ow-panel">
-        <div className="ow-ph">
-          <h2>Lemon Squeezy connection <Tip text={HELP.key} /></h2>
-          <span className={`ow-tag t-${lemonTone}`}><i />{lemonLabel}</span>
-        </div>
-        <p className="ow-note">{lemon?.has_key ? <>Key ending <b>{lemon.last4}</b>{lemon.check_note ? ` · ${lemon.check_note}` : ""}</> : "No key yet: offers are saved in Kestrel, but their codes are not made in Lemon Squeezy."}</p>
-        <div className="ow-inline">
-          <label className="ow-field ow-fill"><span>API key</span>
-            <input className="ow-input" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={lemon?.has_key ? "Paste a new key to replace it" : "Paste the Lemon Squeezy API key"} autoComplete="off" /></label>
-          <button type="button" className="ow-btn primary" disabled={Boolean(busy) || key.trim().length < 40} onClick={saveKey}>{busy === "key" ? "Saving…" : "Save key"}</button>
-          {lemon?.has_key ? <button type="button" className="ow-btn" disabled={Boolean(busy)} onClick={() => post({ action: "lemon_test" }, "test")}>{busy === "test" ? "Testing…" : "Test"}</button> : null}
-        </div>
-        {lemon?.test_mode === false ? <p className="ow-note bad">This is a LIVE-mode key: discounts made now are real.</p> : null}
-      </section>
+      <p className="ow-note">Make discounts here. Kestrel adds them to the card checkout in Paddle, so the price matches. <Tip text={HELP.page} /></p>
 
       {creatorOffer ? (
         <section className="ow-panel">
@@ -119,13 +91,10 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
             <h2>Creator discount <Tip text={HELP.creators} /></h2>
             <span className="ow-acts">
               <button type="button" className="ow-btn sm" disabled={Boolean(busy)} onClick={() => setDraft({ ...creatorOffer })}>Change</button>
-              <button type="button" className="ow-btn sm primary" disabled={Boolean(busy) || !d.creators.length} onClick={() => post({ action: "sync_creators", all: unsynced === 0 }, "creators")}>
-                {busy === "creators" ? "Making…" : unsynced ? `Make creator codes (${unsynced} new)` : "Remake all creator codes"}</button>
             </span>
           </div>
           <p className="ow-note">Every creator code gives <b>{offerText(creatorOffer)}</b>.</p>
-          <p className="ow-muted">{d.creators.length} creators · {d.creators.filter((c) => c.ls_discount_id).length} codes in Lemon Squeezy
-            {d.creators.some((c) => c.ls_error) ? <> · <span className="ow-bad">{d.creators.find((c) => c.ls_error)?.ls_error}</span></> : null}</p>
+          <p className="ow-muted">{d.creators.length} creators</p>
         </section>
       ) : null}
 
@@ -137,7 +106,7 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
         {others.length ? (
           <div className="ow-panel ow-flush"><div className="ow-scroll">
             <table className="ow-table">
-              <thead><tr><th>Offer</th><th>Who</th><th>Discount</th><th>Dates</th><th className="num">Used</th><th>Lemon Squeezy</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th>Offer</th><th>Who</th><th>Discount</th><th>Dates</th><th className="num">Used</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{others.map((o) => (
                 <tr key={o.id}>
                   <td><b>{o.name}</b><small className="ow-mono">{o.code}</small></td>
@@ -145,8 +114,6 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
                   <td className="wrap">{offerText(o)}<small>{o.plans.length ? o.plans.map((p) => PLANS.find((x) => x.id === p)?.name ?? p).join(", ") : "All plans"}</small></td>
                   <td>{o.starts_at ? `From ${new Date(o.starts_at).toLocaleDateString()}` : "Now"}<small>{o.ends_at ? `to ${new Date(o.ends_at).toLocaleDateString()}` : "No end"}</small></td>
                   <td className="num">{o.uses}{o.max_uses ? ` / ${o.max_uses}` : ""}<small>{o.paying} paying</small></td>
-                  <td>{o.ls_discount_id ? <span className="ow-tag t-green"><i />Ready</span> : o.ls_error ? <span className="ow-tag t-red" title={o.ls_error}><i />Problem</span> : o.active ? <span className="ow-tag t-orange"><i />Not made</span> : "—"}
-                    {o.ls_error || (!o.ls_discount_id && o.active) ? <small><button type="button" className="ow-link" disabled={Boolean(busy)} onClick={() => post({ action: "sync", id: o.id }, "sync")}>Try again</button></small> : null}</td>
                   <td className="end"><span className="ow-acts"><button type="button" className="ow-link" onClick={() => setDraft({ ...o })}>Edit</button><button type="button" className="ow-link bad" onClick={() => remove(o)}>Delete</button></span></td>
                 </tr>))}</tbody>
             </table>
