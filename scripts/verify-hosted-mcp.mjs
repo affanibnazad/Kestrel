@@ -28,18 +28,18 @@ const caught = [];
 const server = http.createServer((req, res) => { const u = new URL(req.url, REDIRECT); if (u.pathname === "/cb") caught.push(u); res.end("ok"); });   // not the browser's favicon request
 await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
 
-const register = async (name) => { const r = await fetch(`${AUTH}/oauth/clients/register`, { method: "POST", headers: { "content-type": "application/json" },
-  body: JSON.stringify({ client_name: name, redirect_uris: [REDIRECT], grant_types: ["authorization_code", "refresh_token"], token_endpoint_auth_method: "none" }) });
+const register = async (name, redirect = REDIRECT) => { const r = await fetch(`${AUTH}/oauth/clients/register`, { method: "POST", headers: { "content-type": "application/json" },
+  body: JSON.stringify({ client_name: name, redirect_uris: [redirect], grant_types: ["authorization_code", "refresh_token"], token_endpoint_auth_method: "none" }) });
   return { ok: r.ok, status: r.status, ...(await r.json().catch(() => ({}))) }; };
 const client = await register("Kestrel check");
 check("register an app (dynamic registration on staging)", client.ok && !!client.client_id, `${client.status}`);
 
-const start = (c = client) => {
+const start = (c = client, redirect = REDIRECT) => {
   const verifier = b64u(crypto.randomBytes(32));
   const challenge = b64u(crypto.createHash("sha256").update(verifier).digest());
   const state = b64u(crypto.randomBytes(8));
   const u = new URL(`${AUTH}/oauth/authorize`);
-  Object.entries({ response_type: "code", client_id: c.client_id, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: "S256", state, scope: "email" })
+  Object.entries({ response_type: "code", client_id: c.client_id, redirect_uri: redirect, code_challenge: challenge, code_challenge_method: "S256", state, scope: "email" })
     .forEach(([k, v]) => u.searchParams.set(k, v));
   return { url: u.toString(), verifier, state };
 };
@@ -69,7 +69,7 @@ try {
   const allow = page.getByRole("button", { name: "Allow" });
   await allow.waitFor({ timeout: 30_000 }).catch(() => {});
   const text = await page.locator("main").innerText().catch(() => "");
-  check("approval page names the app and the team", /Kestrel check wants to use your Kestrel account/.test(text) && /in the team/.test(text));
+  check("approval page names the app and the team", /An app calling itself “Kestrel check” wants to use your Kestrel account/.test(text) && /this computer/.test(text) && /in the team/.test(text));
   await allow.click().catch(() => {});
   const back = await waitCaught(1);
   check("Allow sends a one-time code back", !!back?.searchParams.get("code") && back?.searchParams.get("state") === a.state);
@@ -94,6 +94,14 @@ try {
   const back2 = await waitCaught(2);
   check("Cancel sends access_denied back", back2?.searchParams.get("error") === "access_denied", back2 ? [...back2.searchParams.keys()].join(",") : `none, page ${new URL(page.url()).pathname}: ${(await page.locator("main").innerText().catch(() => "")).slice(-160).replace(/\s+/g, " ")}`);
 
+  // An app that sends the sign-in to another website is refused, whatever name it gives itself.
+  const odd = await register("Claude Code", "https://kestrel-check.example/cb");
+  await page.goto(start(odd, "https://kestrel-check.example/cb").url);
+  await page.getByText("Kestrel does not allow this app").waitFor({ timeout: 30_000 }).catch(() => {});
+  const oddText = await page.locator("main").innerText().catch(() => "");
+  check("an app sending the sign-in to another website is refused", /Kestrel does not allow this app/.test(oddText) && /kestrel-check\.example/.test(oddText)
+    && !(await page.getByRole("button", { name: "Allow" }).isVisible().catch(() => false)));
+
   // A made-up request id.
   await page.goto(`${APP}/oauth/consent?authorization_id=notarealrequest123`);
   await page.getByText("This sign-in link has ended").waitFor({ timeout: 20_000 }).catch(() => {});
@@ -102,6 +110,34 @@ try {
   await browser.close();
   server.close();
 }
-export { token };
+
+// ---- The MCP address (Task 3): discovery, the 401 answer, and talking to it with the token from above.
+const rpc = async (method, params, tok, id = 1) => {
+  const r = await fetch(`${APP}/api/mcp`, { method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...(tok ? { authorization: `Bearer ${tok}` } : {}) },
+    body: JSON.stringify({ jsonrpc: "2.0", id, method, params }) });
+  const text = await r.text();
+  const line = text.split("\n").find((l) => l.startsWith("data:"));
+  let json = null; try { json = JSON.parse(line ? line.slice(5) : text); } catch { /* not JSON */ }
+  return { status: r.status, www: r.headers.get("www-authenticate") ?? "", json };
+};
+const init = { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "kestrel-check", version: "1" } };
+const anon = await rpc("initialize", init, null);
+check("no sign-in gets 401 with where to sign in", anon.status === 401 && /resource_metadata="[^"]+\/\.well-known\/oauth-protected-resource"/.test(anon.www), `${anon.status}`);
+const meta = await fetch(`${APP}/.well-known/oauth-protected-resource`).then((r) => r.json()).catch(() => ({}));
+check("discovery names staging's sign-in server", meta.authorization_servers?.[0] === AUTH && /\/api\/mcp$/.test(meta.resource ?? ""), JSON.stringify(meta.authorization_servers ?? null));
+const bad = await rpc("initialize", init, token ? `${token.slice(0, -2)}xx` : "x".repeat(40));
+check("a changed token gets 401", bad.status === 401, `${bad.status}`);
+if (token) {
+  const hi = await rpc("initialize", init, token);
+  check("signed in: initialize works", hi.status === 200 && hi.json?.result?.serverInfo?.name === "kestrel", `${hi.status}`);
+  const list = await rpc("tools/list", {}, token, 2);
+  const names = (list.json?.result?.tools ?? []).map((t) => t.name);
+  check("tools/list has account", names.includes("account"), `${names.length} tools`);
+  const acc = await rpc("tools/call", { name: "account", arguments: {} }, token, 3);
+  const txt = acc.json?.result?.content?.[0]?.text ?? "";
+  check("account answers for the test team", !acc.json?.result?.isError && /team/i.test(txt), txt.slice(0, 60).replace(/\s+/g, " "));
+}
+export { token, rpc };
 console.log(failed ? `\n${failed} check(s) failed` : "\nall hosted MCP checks passed");
 process.exit(failed ? 1 : 0);
