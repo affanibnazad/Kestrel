@@ -29378,3 +29378,38 @@ html:root body .ow-code-in { width: 180px; }
   pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat center;
 }
+
+/* ---------- proposal page (/p/<token>, Proposals step 1): flat card, 1px border, no shadow ---------- */
+.prop-page { min-height: 100vh; display: grid; place-items: start center; padding: 48px 16px; background: var(--bg, #f6f7fb); }
+.prop-card { width: min(680px, 100%); padding: 36px 32px; border-radius: 28px; background: var(--card); border: 1px solid var(--sep); box-shadow: none; display: grid; gap: 18px; }
+.prop-card h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: var(--label); }
+.prop-from { margin: 0; font-size: 13px; font-weight: 600; color: var(--label2); }
+.prop-muted { margin: 0; font-size: 15px; color: var(--label2); }
+.prop-part { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid var(--sep); }
+.prop-part h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--label3); text-transform: none; }
+.prop-part p, .prop-part li { margin: 0; font-size: 15px; line-height: 1.55; color: var(--label); white-space: pre-line; }
+.prop-part ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.prop-price p { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.prop-accept { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--sep); }
+.prop-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--label2); }
+.prop-field input { height: 46px; padding: 0 16px; border-radius: 9999px; border: 1px solid var(--sep); background: var(--card); color: var(--label); font: inherit; font-size: 15px; font-weight: 400; outline: none; box-shadow: none; }
+.prop-field input:focus { border-color: #3B82F6; }
+.prop-accept .btn { justify-self: start; border-radius: 9999px !important; }
+.prop-msg { margin: 0; font-size: 14px; color: #D97706; }
+.prop-done { margin: 0; padding-top: 18px; border-top: 1px solid var(--sep); font-size: 15px; font-weight: 600; color: #16A34A; }
+@media (max-width: 560px) { .prop-card { padding: 26px 20px; border-radius: 22px; } }
+/* Proposals step 1: the Proposal block in the lead panel and its editor (proposal-editor.tsx). */
+.prop-latest { display: grid; gap: 4px; }
+.prop-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.prop-head b { font-weight: 600; font-size: 15px; color: var(--label); }
+.prop-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 500; line-height: 1.45; white-space: nowrap; }
+.prop-pill.draft, .prop-pill.withdrawn { background: rgba(138, 138, 138, 0.14); color: #8A8A8A; }
+.prop-pill.sent { background: rgba(59, 130, 246, 0.12); color: #3B82F6; }
+.prop-pill.accepted { background: rgba(22, 163, 74, 0.12); color: #16A34A; }
+.prop-older { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.prop-older li { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--label2); }
+.prop-ed-wrap { z-index: 80; }
+.prop-ed-form { display: grid; gap: 14px; }
+.prop-ed-price { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 12px; }
+.prop-ed-err { margin: 12px 0 0; font-size: 13px; font-weight: 500; color: #DC2626; }
+.prop-ed-done { margin: 0 0 14px; font-size: 14px; font-weight: 600; color: #16A34A; }

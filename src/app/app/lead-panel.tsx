@@ -11,6 +11,7 @@ import { scoreEmail } from "@/lib/spamguard";
 import { emailIssue, isChain, junkText, phoneIssue } from "@/lib/email-check";
 import { IssueList, ScoreBadge } from "./spam-check";
 import OpportunityCard, { type OppData } from "./opportunity-card";
+import ProposalBlock from "./proposal-editor";
 
 // The lead panel: everything the extension collected about one business, like the extension's Workspace drawer.
 // Change the AI verdict, keep or remove the lead, and copy its email draft.
@@ -45,10 +46,11 @@ type Full = Record<string, unknown> & {
 };
 export type Status = "new" | "kept" | "removed";
 
-export default function LeadPanel({ lead, editable, demo, onClose, onChange, blocked, canBlock, onBlock, finding, onFind, onSkipCategory, onAsk }: {
+export default function LeadPanel({ lead, editable, demo, onClose, onChange, blocked, canBlock, onBlock, finding, onFind, onSkipCategory, onAsk, toast }: {
   lead: LeadRow; editable: boolean; demo: boolean; onClose: () => void; onChange: (patch: Partial<LeadRow>) => void;
   blocked: boolean; canBlock: boolean; onBlock: (entry: string) => void; finding: boolean; onFind: () => void; onSkipCategory?: (category: string, leadId: string) => void;
   onAsk?: () => void;   // opens Kestrel AI about this lead, on top of this panel
+  toast?: (t: string) => void;
 }) {
   const [full, setFull] = useState<Full | null>(null);
   const [copied, setCopied] = useState("");
@@ -383,6 +385,8 @@ export default function LeadPanel({ lead, editable, demo, onClose, onChange, blo
           <h3>Email history</h3>
           <LeadTimeline leadId={lead.id} demo={demo} />
         </section>
+
+        <ProposalBlock leadId={lead.id} matchedService={lead.matched_service_id ?? null} editable={editable} demo={demo} toast={toast} />
 
         <section className="dr-block">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>

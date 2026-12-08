@@ -196,10 +196,12 @@ export default function ConnectionsView({
         setExtMsg("Extension not detected. Make sure it is installed and enabled.");
         return;
       }
+      // create_extension_key returns the token as text; the extension also needs the project URL and public key
+      // (the same message the Get the extension page sends).
       const makeKey = async () => {
         const { data, error } = await supabaseBrowser().rpc("create_extension_key", { label: "Chrome extension" });
-        if (error || !data) throw new Error(error?.message || "Could not generate key");
-        return data as { key: string; team_id: string; team_name: string };
+        if (error || typeof data !== "string") throw new Error(error?.message || "Could not generate key");
+        return { token: data, url: process.env.NEXT_PUBLIC_SUPABASE_URL, key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY };
       };
       const keyData = await makeKey();
       const reply = await askExtension({ type: "kestrel-connect", ...keyData });

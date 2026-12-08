@@ -4,7 +4,7 @@
 export const TRIAL_DAYS = 7;
 
 // Offers. LAUNCH: for everyone on the pricing page — none (Affan, 14 Nov 2026: "remove the launch offer").
-// CREATOR_OFFER: only teams that came through a creator's link or code (their code is the Lemon Squeezy discount).
+// CREATOR_OFFER: only teams that came through a creator's link or code (Kestrel adds the creator discount at checkout).
 export const LAUNCH = { percent: 0, months: 0 };
 export const CREATOR_OFFER = { percent: 50, months: 3 };
 export const INTRO = CREATOR_OFFER;   // used by the creator pages
@@ -14,7 +14,7 @@ export const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFix
 export type PlanId = "starter" | "pro" | "agency";
 export type AnyPlanId = "trial" | PlanId;
 
-// Monthly Kestrel-paid AI actions per plan (score, research, explain, voice, write, qc, reply_suggest, reply_label, spam_fix).
+// Monthly Kestrel-paid AI actions per plan (score, research, explain, voice, write, qc, reply_suggest, reply_label, spam_fix, proposal).
 // Chat has its own daily limit and does not count here. Teams using their own key do not count here.
 export const AI_ALLOWANCE: Record<AnyPlanId, number> = {
   trial: 100,

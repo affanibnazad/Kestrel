@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Kestrel</title><link rel="stylesheet" href="kestrel.css"></head>
+<body class="console">
+  <header class="top">
+    <div class="brand" id="brand"><b>Kestrel</b></div>
+    <div class="team-pill" id="teamPill" hidden></div>
+    <div class="lamp" id="lamp" data-state="idle"><i></i><span id="lampText">Idle</span></div>
+  </header>
+  <div class="meter-slot" id="meterSlot"></div>
+  <section class="ap-card" id="apCard" hidden></section>
+  <nav class="modegrid" id="modes">
+    <button data-mode="maps" data-ico="googlemaps">Maps</button>
+    <button data-mode="search" data-ico="google">Search</button>
+    <button data-mode="youtube" data-ico="youtube">YouTube</button>
+    <button data-mode="osm" data-ico="globe">OSM</button>
+    <button data-mode="jobs" data-ico="briefcase">Hiring</button>
+    <button data-mode="companies" data-ico="building">Companies</button>
+    <button data-mode="podcasts" data-ico="mic">Podcasts</button>
+    <button data-mode="page" data-ico="target">Page</button>
+    <button data-mode="sites" data-ico="sites">Sites</button>
+  </nav>
+
+  <main class="body scroll">
+    <section data-for="maps">
+      <div class="sec-help"><span data-tip="Pick keywords and places from the library, or write your own list. Kestrel searches Google Maps for each pair and reads each business website. The library has every country, with its states and every city of 15,000+ people. Place data © GeoNames (CC BY 4.0)."></span></div>
+      <nav class="seg src" data-src="maps"><span class="thumb"></span><button data-v="library">Library</button><button data-v="custom">Custom list</button></nav>
+      <div class="picker" id="pickMaps"></div>
+      <div data-custom="maps">
+      <div class="group">
+        <label class="cell stack"><span>Keywords <em id="kwCount"></em></span><textarea data-set="targets.keywords" rows="3" placeholder="Marketing agency&#10;Branding agency"></textarea></label>
+        <label class="cell stack"><span>Locations <em id="locCount"></em></span><textarea data-set="targets.locations" rows="4" placeholder="Cork, Ireland&#10;Galway, Ireland"></textarea></label>
+      </div>
+      <p class="foot-note"><label>Load location file<input type="file" id="locFile" accept=".txt,text/plain" hidden></label><span id="eta"></span></p>
+      </div>
+    </section>
+
+    <section data-for="search">
+      <div class="sec-help"><span data-tip="Searches Google for each keyword and place, one page at a time. Pick a site (for example LinkedIn or Clutch) to search only there."></span></div>
+      <div class="cap">Source</div>
+      <div class="group" style="padding:10px 12px"><div class="chips" id="siteChips"></div></div>
+      <div class="group">
+        <label class="cell stack" id="customWrap"><span>Custom site</span><input type="text" data-set="targets.customSite" placeholder="clutch.co"></label>
+        <label class="cell"><span>Only @gmail.com results</span><input class="sw" type="checkbox" data-set="targets.emailHint"></label>
+      </div>
+      <nav class="seg src" data-src="search"><span class="thumb"></span><button data-v="library">Library</button><button data-v="custom">Custom list</button></nav>
+      <div class="picker" id="pickSearch"></div>
+      <div data-custom="search">
+      <div class="group">
+        <label class="cell stack"><span>Keywords</span><textarea data-set="targets.sKeywords" rows="3" placeholder="Personal branding agency"></textarea></label>
+        <label class="cell stack"><span>Locations <em>Optional</em></span><textarea data-set="targets.sLocations" rows="2" placeholder="Ireland"></textarea></label>
+      </div>
+      </div>
+      <p class="foot-note" id="current"></p>
+    </section>
+
+    <section data-for="youtube">
+      <div class="sec-help"><span data-tip="Finds YouTube channels by niche and country, or from a channel list. Kestrel never opens YouTube's hidden business email."></span></div>
+      <div class="picker" id="pickYt"></div>
+    </section>
+
+    <section data-for="page">
+      <div class="sec-help"><span data-tip="Open a page with a list of businesses (a directory, search results, a members page), then click Scan Open Page and pick the list to collect."></span></div>
+      <button class="btn" id="scan" style="width:100%;height:38px;border-radius:10px;margin-bottom:14px">Scan Open Page</button>
+      <div class="group lists" id="lists"></div>
+      <div class="group">
+        <label class="cell"><span>Scrolls before collecting</span><input type="number" min="0" max="50" data-set="page.scrolls"></label>
+        <label class="cell"><span>Next pages to follow</span><input type="number" min="0" max="100" data-set="page.nextPages"></label>
+        <label class="cell"><span>Visit each website</span><input class="sw" type="checkbox" data-set="page.visitSites"></label>
+      </div>
+    </section>
+
+    <section data-for="osm">
+      <div class="sec-help"><span data-tip="Finds businesses in OpenStreetMap, the free world map. No Google, so Google limits don't apply. Each search takes 30 to 60 seconds. Map data © OpenStreetMap contributors. Own server: leave empty to use the free public ones."></span></div>
+      <div class="picker" id="pickOsm"></div>
+      <div class="group">
+        <label class="cell stack"><span>Own server <em>Optional</em></span><input type="text" data-set="osm.server" placeholder="https://overpass-api.de/api/interpreter"></label>
+        <label class="cell"><span>Searches per day</span><input type="number" min="1" max="1000" data-set="safety.daily.osm"></label>
+      </div>
+    </section>
+
+    <section data-for="jobs">
+      <div class="sec-help"><span data-tip="Finds companies hiring for the roles in your job words right now, from their job boards (Greenhouse, Lever, Ashby) and their own careers pages. No key needed. Results go to your leads in the Kestrel App. Each lead is checked again after 7 days."></span></div>
+      <div class="group">
+        <label class="cell"><span>Check</span><select data-set="jobs.from"><option value="leads">My leads' websites</option><option value="boards">A list of job boards</option></select></label>
+        <label class="cell" data-jobs="leads"><span>Which leads</span><select data-set="jobs.scope"><option value="good">Good Fit</option><option value="goodmaybe">Good Fit and Maybe</option><option value="all">All with a website</option></select></label>
+        <label class="cell" data-jobs="leads"><span>Leads per run</span><input type="number" min="1" max="1000" data-set="jobs.max"></label>
+        <label class="cell stack" data-jobs="boards"><span>Job boards <em>One per line</em></span><textarea data-set="jobs.boards" rows="5" placeholder="greenhouse:acme&#10;https://jobs.lever.co/brightmedia&#10;jobs.ashbyhq.com/northco"></textarea></label>
+        <label class="cell stack"><span>Job title words <em>Optional</em></span><input type="text" data-set="jobs.words" placeholder="marketing|designer|developer|video"></label>
+      </div>
+    </section>
+
+    <section data-for="companies">
+      <div class="sec-help"><a class="link" href="#" data-conn>Connect</a><span data-tip="UK companies from the official Companies House register, by business type and town. Needs a free key. The register has no websites or emails: turn on Hunter to find them (uses your Hunter credits)."></span></div>
+      <div class="picker" id="pickCompanies"></div>
+      <p class="foot-note warn" id="chWarn" hidden></p>
+      <div class="cap">Options</div>
+      <div class="group">
+        <label class="cell"><span>Companies per town</span><input type="number" min="10" max="1000" data-set="companies.max"></label>
+        <label class="cell"><span>Look up directors</span><input class="sw" type="checkbox" data-set="companies.officers"></label>
+        <label class="cell"><span>Find emails with Hunter</span><input class="sw" type="checkbox" data-set="companies.hunter"></label>
+      </div>
+    </section>
+
+    <section data-for="podcasts">
+      <div class="sec-help"><a class="link" href="#" data-conn>Connect</a><span data-tip="Podcasts and the companies behind them, from Listen Notes. Needs a Listen Notes key. Keyword search needs their PRO plan."></span></div>
+      <div class="group">
+        <label class="cell"><span>Find</span><select data-set="podcasts.method"><option value="best">Top by genre</option><option value="search">Keyword (PRO plan)</option></select></label>
+        <label class="cell" data-pod="best"><span>Genre</span><select data-set="podcasts.genre"><option value="93">Business</option><option value="97">Marketing</option><option value="127">Technology</option><option value="111">Education</option><option value="100">Arts</option><option value="68">TV & Film</option><option value="88">Health & Fitness</option><option value="122">Society & Culture</option></select></label>
+        <label class="cell stack" data-pod="search"><span>Keywords</span><input type="text" data-set="podcasts.q" placeholder="marketing agency"></label>
+        <label class="cell"><span>Country</span><select data-set="podcasts.region"><option value="gb">United Kingdom</option><option value="ie">Ireland</option><option value="us">United States</option><option value="ca">Canada</option><option value="au">Australia</option><option value="nz">New Zealand</option><option value="de">Germany</option><option value="nl">Netherlands</option><option value="fr">France</option><option value="es">Spain</option><option value="it">Italy</option><option value="se">Sweden</option><option value="dk">Denmark</option><option value="no">Norway</option><option value="fi">Finland</option><option value="ch">Switzerland</option><option value="at">Austria</option><option value="be">Belgium</option><option value="sg">Singapore</option><option value="ae">United Arab Emirates</option></select></label>
+        <label class="cell"><span>Pages</span><input type="number" min="1" max="10" data-set="podcasts.pages"></label>
+      </div>
+          </section>
+
+    <section data-for="sites">
+      <div class="sec-help"><span data-tip="Paste websites, one per line. Kestrel reads emails, phones, socials and a description from each site."></span></div>
+      <div class="group">
+        <label class="cell stack"><span>Websites <em id="siteCount"></em></span><textarea data-set="targets.sites" rows="9" placeholder="acme.ie&#10;https://example-agency.com"></textarea></label>
+      </div>
+    </section>
+
+    <details class="fold">
+      <summary><i class="tile" data-g="filter" style="--c:var(--blue)"></i><b>Refine</b><span data-tip="Leads that miss these rules are not saved. Fewer rules means more leads."></span><span id="refineCount"></span></summary>
+      <div>
+        <label class="cell"><span>Minimum data quality %</span><input type="number" min="0" max="100" data-set="refine.minQuality"></label>
+        <label class="cell"><span>Minimum social profiles</span><input type="number" min="0" max="17" data-set="refine.minSocials"></label>
+        <label class="cell"><span>Minimum contact channels</span><input type="number" min="0" max="3" data-set="refine.minChannels"></label>
+        <label class="cell"><span>Minimum rating</span><input type="number" min="0" max="5" step="0.1" data-set="refine.minRating"></label>
+        <label class="cell"><span>Minimum reviews</span><input type="number" min="0" data-set="refine.minReviews"></label>
+        <label class="cell"><span>Maximum reviews</span><input type="number" min="0" data-set="refine.maxReviews"></label>
+        <label class="cell stack"><span>Must contain</span><input type="text" data-set="refine.includeWords" placeholder="agency, studio"></label>
+        <label class="cell stack"><span>Exclude words</span><input type="text" data-set="refine.excludeWords" placeholder="wedding, music video"></label>
+        <label class="cell"><span>Must have email</span><input class="sw" type="checkbox" data-set="refine.needEmail"></label>
+        <label class="cell"><span>Business email only</span><input class="sw" type="checkbox" data-set="refine.businessEmailOnly"></label>
+        <label class="cell"><span>Email must match website</span><input class="sw" type="checkbox" data-set="refine.emailMatchesSite"></label>
+        <label class="cell"><span>Must have description</span><input class="sw" type="checkbox" data-set="refine.needDescription"></label>
+        <label class="cell"><span>Must have address</span><input class="sw" type="checkbox" data-set="refine.needAddress"></label>
+        <label class="cell"><span>Must have website</span><input class="sw" type="checkbox" data-set="refine.needWebsite"></label>
+        <label class="cell"><span>Must have phone</span><input class="sw" type="checkbox" data-set="refine.needPhone"></label>
+        <label class="cell"><span>Must have social profile</span><input class="sw" type="checkbox" data-set="refine.needSocial"></label>
+      </div>
+    </details>
+
+    <details class="fold" id="safetyBox">
+      <summary><i class="tile" data-g="shield" style="--c:var(--green)"></i><b>Safety</b><span data-tip="Use a Brave profile that is not signed in to Google. Kestrel never signs in, never solves checks, and pauses by itself when Google or YouTube asks for a check."></span><span id="safetyCount"></span></summary>
+      <div>
+        <div class="cell"><nav class="seg" id="safeSeg" style="--n:3;width:100%"><span class="thumb"></span><button data-v="safe">Safe</button><button data-v="balanced">Balanced</button><button data-v="custom">Custom</button></nav></div>
+        <div id="safeUse"></div>
+        <label class="cell"><span>Stop if signed in to Google</span><input class="sw" type="checkbox" data-set="safety.blockSignedIn"></label>
+        <label class="cell"><span>Follow robots.txt</span><input class="sw" type="checkbox" data-set="safety.respectRobots"></label>
+        <label class="cell"><span>Vary the wait</span><input class="sw" type="checkbox" data-set="safety.jitter"></label>
+        <label class="cell"><span>Pause after a check, hours</span><input type="number" min="1" max="72" data-set="safety.cooldownHours"></label>
+        <label class="cell"><span>Maps searches per day</span><input type="number" min="0" data-set="safety.daily.maps"></label>
+        <label class="cell"><span>Maps business pages per day</span><input type="number" min="0" data-set="safety.daily.mapsPlace"></label>
+        <label class="cell"><span>Google searches per day</span><input type="number" min="0" data-set="safety.daily.search"></label>
+        <label class="cell"><span>YouTube searches per day</span><input type="number" min="0" data-set="safety.daily.youtube"></label>
+        <label class="cell"><span>YouTube channels per day</span><input type="number" min="0" data-set="safety.daily.ytChannels"></label>
+        
+      </div>
+    </details>
+
+    <details class="fold">
+      <summary><i class="tile" data-g="gauge" style="--c:var(--orange)"></i><b>Limits</b><span data-tip="How fast and how much one run collects. Safe defaults are already set."></span></summary>
+      <div>
+        <label class="cell"><span>Seconds between searches</span><input type="number" min="5" data-set="limits.delaySec"></label>
+        <label class="cell"><span>Leads per search</span><input type="number" min="1" max="200" data-set="limits.maxPerSearch"></label>
+        <label class="cell"><span>Leads per day</span><input type="number" min="1" data-set="limits.maxPerDay"></label>
+        <label class="cell"><span>Leads per run <em>0 = off</em></span><input type="number" min="0" data-set="limits.maxPerRun"></label>
+        <label class="cell"><span>Searches per run</span><input type="number" min="1" data-set="limits.maxSearches"></label>
+        <label class="cell"><span>Run length, minutes</span><input type="number" min="1" data-set="limits.maxRunMin"></label>
+        <label class="cell"><span>Break after searches <em>0 = off</em></span><input type="number" min="0" data-set="limits.breakEvery"></label>
+        <label class="cell"><span>Break length, minutes</span><input type="number" min="1" data-set="limits.breakMin"></label>
+        <label class="cell"><span>Scroll depth</span><input type="number" min="1" max="100" data-set="limits.scrollRounds"></label>
+        <label class="cell"><span>Stop after failures</span><input type="number" min="1" data-set="limits.failStop"></label>
+        <label class="cell"><span>Business pages per Maps search <em>0 = off</em></span><input type="number" min="0" max="60" data-set="limits.placeLookups"></label>
+        <label class="cell"><span>Pages per website</span><input type="number" min="1" max="5" data-set="limits.sitePages"></label>
+        <label class="cell"><span>Websites at once</span><input type="number" min="1" max="12" data-set="limits.siteWorkers"></label>
+        <label class="cell"><span>Website timeout, seconds</span><input type="number" min="3" max="40" data-set="limits.siteTimeout"></label>
+      </div>
+    </details>
+
+    <details class="fold">
+      <summary><i class="tile" data-g="book" style="--c:var(--purple)"></i><b>Playbooks</b><span data-tip="Save your keywords, places and settings under a name, then load them again with one click."></span></summary>
+      <div>
+        <label class="cell"><span>Load</span><select id="playbook" style="width:auto;text-align:right;color:var(--label2)"><option value="">None</option></select></label>
+        <div class="cell"><input type="text" id="pbName" placeholder="New playbook name" maxlength="40"><button class="btn" id="pbSave">Save</button><button class="btn bad" id="pbDel" disabled>Delete</button></div>
+      </div>
+    </details>
+
+    <details class="fold">
+      <summary><i class="tile" data-g="clock" style="--c:var(--gray)"></i><b>Activity</b></summary>
+      <ol id="log" class="scroll"></ol>
+    </details>
+  </main>
+
+  <footer class="deck">
+    <div class="track"><i id="progress"></i></div>
+    <div class="dials">
+      <div class="dial"><b id="dFound">0</b><span>Found</span></div>
+      <div class="dial"><b id="dSaved">0</b><span>Saved</span></div>
+      <div class="dial"><b id="dEmail">0</b><span>Emails</span></div>
+      <div class="dial hot"><b id="dA">0</b><span>Marked Good</span></div>
+    </div>
+    <div class="status" id="status">Ready</div>
+    <div class="filtered" id="filtered"></div>
+    <div class="actions">
+      <button class="btn go" id="start">Start</button>
+      <button class="btn" id="pause" disabled>Pause</button>
+      <button class="btn bad" id="stop" disabled>Stop</button>
+    </div>
+    <div class="sync" id="syncLine"></div>
+    <div class="foot">
+      <button class="btn" id="openApp"></button>
+    </div>
+  </footer>
+  <script src="../assets/brand-icons.js"></script>
+  <script src="../core/lib.js"></script>
+  <script src="../core/rules.js"></script>
+  <script src="../core/library.js"></script>
+  <script src="../core/db.js"></script>
+  <script src="../core/cloud.js"></script>
+  <script src="../core/migrate.js"></script>
+  <script src="../core/osm.js"></script>
+  <script src="../core/sources.js"></script>
+  <script src="../core/license-config.js"></script>
+  <script src="../core/license.js"></script>
+  <script src="../core/plans.js"></script>
+  <script src="../core/changelog.js"></script>
+  <script src="ui.js"></script>
+    <script src="gate.js"></script>
+  <script src="meter.js"></script>
+  <script src="picker.js"></script>
+  <script src="chpicker.js"></script>
+  <script src="ytpicker.js"></script>
+  <script src="console.js"></script>
+</body>
+</html>

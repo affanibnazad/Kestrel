@@ -4,7 +4,6 @@ import { askConfirm, askText } from "@/components/dialog";
 import { useCallback, useEffect, useState } from "react";
 import { Tip } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { INTRO } from "@/lib/plans";
 import { ChevronDown } from "lucide-react";
 import { OwModal } from "./owner-ui";
 
@@ -55,7 +54,7 @@ export default function CreatorsView({ toast }: { toast: (t: string) => void }) 
     });
     setBusy(false);
     if (error) { setErr(error.message); return; }
-    toast(draft.id ? `Saved ${draft.name}.` : `Added ${draft.name}. Now make the code ${draft.code.toUpperCase()} in Lemon Squeezy.`);
+    toast(draft.id ? `Saved ${draft.name}.` : `Added ${draft.name}. Their code ${draft.code.toUpperCase()} works now.`);
     setDraft(null); load();
   }
   async function markPaid(c: Creator) {
@@ -98,7 +97,7 @@ export default function CreatorsView({ toast }: { toast: (t: string) => void }) 
 
           <section className="ow-sec">
             <div className="ow-ph">
-              <h2>Creators <Tip text={`For each creator, also make the same code in Lemon Squeezy → Discounts (${INTRO.percent}% off, ${INTRO.months} months), so their audience gets the discount at checkout. Pay owed money yourself (bank or PayPal), then click Mark paid.`} /></h2>
+              <h2>Creators <Tip text={`Each creator's code gives the creator discount (Owner → Offers). Kestrel adds it at checkout, so their audience gets it with nothing to set up in Paddle. Pay owed money yourself (bank or PayPal), then click Mark paid.`} /></h2>
               <button className="ow-btn sm primary" type="button" onClick={() => { setErr(""); setDraft({ ...EMPTY }); }}>Add creator</button>
             </div>
             {creators.length ? (
