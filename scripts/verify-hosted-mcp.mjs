@@ -138,6 +138,37 @@ if (token) {
   const txt = acc.json?.result?.content?.[0]?.text ?? "";
   check("account answers for the test team", !acc.json?.result?.isError && /team/i.test(txt), txt.slice(0, 60).replace(/\s+/g, " "));
 }
+
+// ---- All 36 tools (Task 4), on the staging test team. One reversible change, put back at the end.
+const TOOLS = ["account", "overview", "find_leads", "get_lead", "lists", "offers", "sequences", "campaigns", "campaign", "email_accounts", "conversations",
+  "do_not_contact", "autopilot", "get_ai_task", "save_ai_results", "send_test", "find_emails", "set_fit", "keep_or_remove", "add_to_list",
+  "add_do_not_contact", "remove_do_not_contact", "save_offer", "save_sequence", "create_campaign", "update_campaign", "set_campaign_accounts",
+  "restore_campaign", "start_campaign", "add_leads_to_campaign", "pause_campaign", "stop_campaign", "set_reply_stage", "mark_reply_done", "reply", "save_autopilot"];
+if (token) {
+  let n = 10;
+  const call = async (name, args = {}) => { const r = await rpc("tools/call", { name, arguments: args }, token, n++); const t = r.json?.result?.content?.[0]?.text ?? ""; let j = null; try { j = JSON.parse(t); } catch { /* text */ } return { err: !!r.json?.result?.isError || !r.json?.result, text: t, json: j }; };
+  const listed = ((await rpc("tools/list", {}, token, 9)).json?.result?.tools ?? []).map((t) => t.name).sort();
+  check("tools/list has exactly the 36 Kestrel tools", JSON.stringify(listed) === JSON.stringify([...TOOLS].sort()), `${listed.length}`);
+  for (const name of ["overview", "lists", "offers", "sequences", "campaigns", "email_accounts", "conversations", "do_not_contact"]) {
+    const r = await call(name); check(`read: ${name}`, !r.err, r.err ? r.text.slice(0, 80) : "");
+  }
+  const found = await call("find_leads", { limit: 1 });
+  const leadId = found.json?.leads?.untrusted_data?.[0]?.id;   // lead details come labelled as written by others
+  check("read: find_leads", !found.err && !!leadId, found.err ? found.text.slice(0, 80) : "");
+  if (leadId) { const g = await call("get_lead", { lead_id: leadId }); check("read: get_lead", !g.err, g.err ? g.text.slice(0, 80) : ""); }
+  const offer = (await call("offers")).json?.offers?.[0]?.id;
+  if (leadId && offer) { const t = await call("get_ai_task", { task: "score", lead_ids: [leadId], offer_id: offer }); check("get_ai_task gives scoring instructions", !t.err && /score|fit/i.test(t.text), t.err ? t.text.slice(0, 80) : ""); }
+  else console.log("skip get_ai_task (no lead or offer on the staging test team)");
+  const entry = `mcp-check-${Date.now()}.example`;
+  try {
+    const add = await call("add_do_not_contact", { entries: [entry], reason: "hosted MCP check" });
+    const dnc = await call("do_not_contact");
+    check("write: add_do_not_contact shows up", !add.err && dnc.text.includes(entry), add.err ? add.text.slice(0, 80) : "");
+  } finally {
+    const rm = await call("remove_do_not_contact", { entry });
+    check("write: remove_do_not_contact puts it back", !rm.err && !(await call("do_not_contact")).text.includes(entry), rm.err ? rm.text.slice(0, 80) : "");
+  }
+}
 export { token, rpc };
 console.log(failed ? `\n${failed} check(s) failed` : "\nall hosted MCP checks passed");
 process.exit(failed ? 1 : 0);
