@@ -821,6 +821,10 @@
       "staging": {
         "at": "2026-12-08",
         "sha256": "f013dbeb0208f81042b7a60d3db10da6244891d2bcf1b682befde2ff0b5f0a41"
+      },
+      "live": {
+        "at": "2026-12-09",
+        "sha256": "f013dbeb0208f81042b7a60d3db10da6244891d2bcf1b682befde2ff0b5f0a41"
       }
     }
   }
