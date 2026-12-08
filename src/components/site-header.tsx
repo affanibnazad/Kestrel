@@ -5,12 +5,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brand, Icon } from "@/components/ui";
 import { NAV } from "@/lib/site";
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseReady } from "@/lib/supabase/config";
 
 // Floating liquid-glass top bar. "onColor" = sitting on the gradient band (white text).
 export default function SiteHeader({ onColor = false }: { onColor?: boolean }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(!onColor);
   const path = usePathname();
+  // Signed in: "Open app" instead of Sign in / Get started. Read from this browser's saved session after the page
+  // shows, so the website stays a fast static page.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    if (!supabaseReady) return;
+    supabaseBrowser().auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
+  }, []);
   // Clear glass over the colour band; light frosted glass once the page scrolls past it.
   useEffect(() => {
     if (!onColor) return;
@@ -36,8 +45,12 @@ export default function SiteHeader({ onColor = false }: { onColor?: boolean }) {
           {NAV.map((n) => <Link key={n.href} href={n.href} className={path === n.href ? "on" : ""}>{n.label}</Link>)}
         </nav>
         <div className="header-end">
-          <Link className="hlink" href="/login">Log in</Link>
-          <Link className={`btn small ${onColor ? "light" : "go"}`} href="/pricing#plans">Start free trial</Link>
+          {signedIn ? <Link className={`btn small ${onColor ? "light" : "go"}`} href="/app">Open app</Link> : (
+            <>
+              <Link className="hlink" href="/login">Sign in</Link>
+              <Link className={`btn small ${onColor ? "light" : "go"}`} href="/signup">Get started</Link>
+            </>
+          )}
           <button type="button" className="menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="menu" /></button>
         </div>
       </div>
@@ -45,7 +58,7 @@ export default function SiteHeader({ onColor = false }: { onColor?: boolean }) {
       {open ? (
         <nav className="mobile-nav" aria-label="Mobile">
           {NAV.map((n) => <Link key={n.href} href={n.href} onClick={() => setOpen(false)}>{n.label}</Link>)}
-          <Link href="/login" onClick={() => setOpen(false)}>Log in</Link>
+          {signedIn ? <Link href="/app" onClick={() => setOpen(false)}>Open app</Link> : <Link href="/login" onClick={() => setOpen(false)}>Sign in</Link>}
         </nav>
       ) : null}
     </header>

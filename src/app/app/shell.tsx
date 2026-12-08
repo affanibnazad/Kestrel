@@ -24,6 +24,7 @@ import {
   GuideIcon,
   OwnerIcon,
   SettingsIcon,
+  Mark,
 } from "@/components/ui";
 import PasswordForm, { UsernameForm } from "@/components/password-form";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -126,6 +127,7 @@ import { BrainCircuit } from "lucide-react";
 const LeadBrainView = dynamic(() => import("./lead-brain/LeadBrainView"), { ssr: false });
 import { PersonAvatar } from "./biz";
 import LeadsView from "./leads-view";
+import { shouldOpenPlan } from "@/lib/plan-gate";
 import { ACCENTS, applyLayout, applyLook, followOsTheme, openPhoto, readLook, saveLook, type Look } from "@/lib/look";
 import { noteRecent, readRecent, type RecentItem } from "@/lib/recent";
 import PhotoCrop from "./photo-crop";
@@ -425,9 +427,14 @@ export default function AppShell({ email, loading = false, preview = false, acco
   const editable = Boolean(account && account.role !== "viewer" && account.active !== false);
   // Locked by a Kestrel admin (database 050): show why, instead of "choose a plan".
   const [lock, setLock] = useState<{ at: string; reason: string | null } | null>(null);
+  const planOpened = useRef(false);
+  const [lockChecked, setLockChecked] = useState(false);
   useEffect(() => {
     if (!account || account.active !== false || account.team_id === "demo") return;
-    supabaseBrowser().rpc("my_team_lock").then(({ data }) => setLock((data as { at: string; reason: string | null } | null) ?? null));
+    supabaseBrowser().rpc("my_team_lock").then(({ data }) => {
+      setLock((data as { at: string; reason: string | null } | null) ?? null);
+      setLockChecked(true);
+    });
   }, [account]);
   // Saved views live in this browser (yours only).
   useEffect(() => { try { Promise.resolve().then(() => setViews(JSON.parse(localStorage.getItem("kestrel-views") || "[]"))); } catch { /* ignore */ } }, []);
@@ -700,6 +707,15 @@ export default function AppShell({ email, loading = false, preview = false, acco
       }
     } catch { /* address bar not available */ }
   };
+  // No active plan (new teams have no trial since 9 Dec 2026): once the lock check has answered, the owner lands on
+  // "Choose a plan" once, unless the address asked for a page or Kestrel locked the team.
+  useEffect(() => {
+    if (!lockChecked || planOpened.current) return;
+    if (!shouldOpenPlan(account, Boolean(lock), view, new URLSearchParams(location.search).has("view"))) return;
+    planOpened.current = true;
+    Promise.resolve().then(() => pick("plan"));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- pick is a plain function made on every render
+  }, [lockChecked, lock, account, view]);
   // The sidebar: Ctrl/Cmd+B folds it, Ctrl/Cmd+K goes to the search box.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1056,7 +1072,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
         onClose={() => setOpen(false)}
         brand={{
           name: "Kestrel",
-          logo: "K",
+          logo: <Mark size={28} />,
           onClick: () => pick("home"),
         }}
         sections={[
@@ -1328,7 +1344,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
             </div>
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
               <a href="/login" className="btn small" style={{ borderRadius: "9999px", textDecoration: "none", fontSize: "12px", padding: "4px 12px" }}>Sign In</a>
-              <a href="/signup" className="btn go small" style={{ borderRadius: "9999px", textDecoration: "none", fontSize: "12px", padding: "4px 12px" }}>Start Free Trial</a>
+              <a href="/signup" className="btn go small" style={{ borderRadius: "9999px", textDecoration: "none", fontSize: "12px", padding: "4px 12px" }}>Get started</a>
             </div>
           </div>
         ) : null}
@@ -1365,7 +1381,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
           </div>
         ) : account && account.active === false && view !== "plan" ? (
           <div className="lock-band" role="status">
-            <div><b>Your free trial has ended</b><span>Kestrel is read-only now: you can still see and export your leads, but the extension cannot add new ones. {account.role === "owner" ? "Choose a plan to carry on." : "Ask your team owner to choose a plan."}</span></div>
+            <div><b>Choose a plan to use Kestrel</b><span>Kestrel is read-only until your team has a plan: you can still see and export your leads. {account.role === "owner" ? "Choose a plan to carry on." : "Ask your team owner to choose a plan."}</span></div>
             <button type="button" className="btn go" onClick={() => pick("plan")}>Choose a plan</button>
           </div>
         ) : null}
@@ -1989,7 +2005,7 @@ function PlanView({ account }: { account: Account | null }) {
   }
   return (
     <div className="app-page">
-      <header className="head"><div><h1>Plan and billing <Tip text="Your free trial includes everything. After it ends, choose a plan to keep collecting leads and using AI. Card payments are handled by Paddle: cards, VAT or sales tax, and receipts. Cancel any time. In Bangladesh you can also pay with bKash, 1, 3 or 12 months at a time." /></h1><span className="sub">{free || status}</span></div>
+      <header className="head"><div><h1>Plan and billing <Tip text="Choose a plan to collect leads, send and use AI. Teams that started before 9 December keep their free trial to its end date. Card payments are handled by Paddle: cards, VAT or sales tax, and receipts. Cancel any time. In Bangladesh you can also pay with bKash, 1, 3 or 12 months at a time." /></h1><span className="sub">{free || status}</span></div>
         <div className="head-actions">
           {owner && account?.billing_portal ? <a className="btn glass small" href={account.billing_portal} target="_blank" rel="noreferrer">Manage billing</a> : null}
           {owner ? <button type="button" className="btn glass small" onClick={() => { setCodeMsg(""); setCodeOpen(true); }}>Have an access code?</button> : null}
@@ -2013,7 +2029,7 @@ function PlanView({ account }: { account: Account | null }) {
               : "."}
         </p>
       ) : null}
-      {account?.active === false && !hasFree ? <p className="plan-msg lock-msg">Your trial has ended, so Kestrel is read-only. Your leads are safe and you can still export them. Pick a plan below to unlock adding leads, the extension and AI again.</p> : null}
+      {account?.active === false && !hasFree ? <p className="plan-msg lock-msg">Your team has no active plan, so Kestrel is read-only. Your leads are safe and you can still export them. Pick a plan below to unlock adding leads, the extension and AI again.</p> : null}
       {endsSoon !== null && endsSoon <= 7 && account?.active !== false ? <p className="plan-msg lock-msg">Your bKash plan ends {endsSoon <= 0 ? "today" : `in ${endsSoon} day${endsSoon === 1 ? "" : "s"}`}. {owner ? "Pay again below to keep going: the new months start when the current ones end." : "Ask your team owner to pay again."}</p> : null}
       {owner && prices?.bkash ? (
         <div className="in"><span>Pay with <Tip text="Card: Paddle charges US dollars every month until you cancel. bKash: pay in taka for 1, 3 or 12 months at a time; Kestrel reminds you before it ends. bKash cannot renew by itself." /></span>

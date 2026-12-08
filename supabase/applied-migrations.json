@@ -816,6 +816,16 @@
         "at": "2026-12-08",
         "sha256": "0a57f968ca25a15089d6f09264d3a8b71b8c7d195f7459bca7c196c4a19f58e5"
       }
+    },
+    "20261209a_no_trial_new_teams.sql": {
+      "staging": {
+        "at": "2026-12-08",
+        "sha256": "f013dbeb0208f81042b7a60d3db10da6244891d2bcf1b682befde2ff0b5f0a41"
+      },
+      "live": {
+        "at": "2026-12-09",
+        "sha256": "f013dbeb0208f81042b7a60d3db10da6244891d2bcf1b682befde2ff0b5f0a41"
+      }
     }
   }
 }

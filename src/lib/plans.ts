@@ -1,6 +1,7 @@
 // Kestrel plans for the website and App. Prices set by Affan (12 Nov 2026), US dollars a month: change them here only.
 // Limits match the extension's core/plans.js. Safety limits (Google pace, pauses, robots.txt,
 // do-not-contact) are the same on every plan; a higher plan never searches Google faster.
+// Only teams made before 9 Dec 2026 have a trial (7 days); new teams have none (migration 20261209a).
 export const TRIAL_DAYS = 7;
 
 // Offers. LAUNCH: for everyone on the pricing page — none (Affan, 14 Nov 2026: "remove the launch offer").
@@ -68,8 +69,9 @@ export const PLANS: { id: PlanId; name: string; price: number; tagline: string; 
 ];
 export const planName = (id: string | null | undefined) => (id === "trial" ? "Free trial" : PLANS.find((p) => p.id === id)?.name ?? "Free trial");
 
-// Kestrel MCP and Kestrel Connect: every plan, including the free trial (Affan, 8 Dec 2026: own AI only, so a trial
-// needs MCP or its own key to use AI at all). A team whose trial or plan has ended (active false) is blocked.
+// Kestrel MCP and Kestrel Connect: every active team (Affan, 8 Dec 2026: own AI only, so a team needs MCP or its own key
+// to use AI at all). New teams get no trial since 9 Dec 2026 (migration 20261209a), so they need a plan or an access
+// code first; teams still in an older trial keep MCP until it ends. Inactive (active false) is blocked.
 // The older paid-only rule is still in quarry-cloud/mcp/src/index.ts (the local program); the hosted MCP uses this one.
 export function mcpAllowed(a: { plan?: string | null; active?: boolean | null; access_until?: string | null } | null) {
   return Boolean(a && a.active !== false);

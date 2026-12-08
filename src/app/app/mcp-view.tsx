@@ -6,7 +6,7 @@ import { mcpAllowed } from "@/lib/plans";
 import { SITE } from "@/lib/site";
 
 // Integrations → AI apps. The hosted Kestrel MCP (8 Dec 2026): one web address, added to Claude Code, Codex or Claude;
-// the AI app opens the browser to sign in (approval page /oauth/consent). Every plan, including the free trial.
+// the AI app opens the browser to sign in (approval page /oauth/consent). Every active team (paid plan, access code, or an older trial).
 // The older Kestrel Connect program (Node.js + terminal) is kept, closed, under "Older way". The AI kit is the second card.
 type Acct = { plan?: string; active?: boolean; role?: string; access_until?: string | null } | null;
 
@@ -36,7 +36,7 @@ export default function McpView({ account, email, demo, toast }: { account: Acct
           <div><b>Kestrel MCP <Tip text="Lets Claude Desktop, Claude Code or Codex work in your Kestrel account: find and judge leads, write emails, run campaigns and answer replies. Your own Claude or ChatGPT plan does the thinking, so there is no AI cost in Kestrel. It signs in as you, so it sees only your team, with your role, and asks before each change." /></b>
             <p>Connect Claude or Codex to your Kestrel workspace.</p></div>
         </div>
-        {!paid ? <p className="plan-msg" style={{ margin: 0 }}>Your trial or plan has ended. Choose a plan in Plan and billing to use Kestrel MCP again.</p> : (
+        {!paid ? <p className="plan-msg" style={{ margin: 0 }}>Your team has no active plan. Choose a plan in Plan and billing to use Kestrel MCP.</p> : (
           <div className="mcp-dev" style={{ marginTop: 16 }}>
             <ol className="ap-how">
               <li><b>Kestrel MCP address</b><code className="mcp-code">{url}</code> <Copy text={url} toast={toast} /></li>

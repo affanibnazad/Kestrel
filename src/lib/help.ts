@@ -26,7 +26,7 @@ export const ARTICLES: Article[] = [
       "Using the App in another browser? In the App open Settings → Extension → Get a connection code. In the side panel open Using the App in another browser?, paste the code and click Connect.",
     ],
     text: ["The extension collects leads and sends each one to your team in the App a few seconds later. If the internet drops, it keeps them and sends them later by itself. Your team also shares one search progress, so nobody searches the same keyword and place twice.",
-      "The extension needs a Kestrel account with a free trial or plan. It checks with the App twice a day; without a check for a day, or when the plan ends, it stops collecting until you sign in or choose a plan.",
+      "The extension needs a Kestrel account with an active plan or access code. It checks with the App twice a day; without a check for a day, or when the plan ends, it stops collecting until you sign in or choose a plan.",
       "The connection key can only add leads and progress to your team. It cannot read anything. Leads on your Do-not-contact list are never sent."],
     tips: ["The App can only see the extension in the same browser. If the extension is in Brave, open the App in Brave too.",
       "To stop, click Disconnect in the App (Settings → Extension) or in the extension. The key stops working at once."] },

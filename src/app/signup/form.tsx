@@ -97,7 +97,7 @@ export default function SignupForm({ ready, joinCode, teamName, plan: startPlan,
   return (
     <form onSubmit={submit} className="auth-form">
       {joining ? <p className="auth-join">You&rsquo;re joining <b>{teamName}</b>.</p> : null}
-      {joinCode && teamName && full ? <p className="login-note bad"><b>{teamName}</b> is full on its plan. Ask the team owner to choose a bigger plan, or create your own account below (it gets its own free trial).</p> : null}
+      {joinCode && teamName && full ? <p className="login-note bad"><b>{teamName}</b> is full on its plan. Ask the team owner to choose a bigger plan, or create your own account below.</p> : null}
       <label className="hp-field" aria-hidden="true">Leave this empty<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} name="kst_hp_check" data-lpignore="true" data-1p-ignore="true" /></label>
       <fieldset>
         <legend>About you</legend>
@@ -121,7 +121,7 @@ export default function SignupForm({ ready, joinCode, teamName, plan: startPlan,
             </div>
           </fieldset>
           <fieldset>
-            <legend>Plan after your trial</legend>
+            <legend>Your plan</legend>
             <div className="plan-pick" role="radiogroup" aria-label="Plan">
               {PLANS.map((p) => (
                 <label key={p.id} className={`pp${f.plan === p.id ? " on" : ""}`}>
@@ -142,7 +142,7 @@ export default function SignupForm({ ready, joinCode, teamName, plan: startPlan,
       )}
       <label className="agree"><input type="checkbox" checked={f.agree} onChange={set("agree")} /> <span>I agree to the <Link href="/terms" target="_blank">Terms</Link> and <Link href="/privacy" target="_blank">Privacy Policy</Link>.</span></label>
       <label className="agree"><input type="checkbox" checked={f.news} onChange={set("news")} /> <span>Send me Kestrel news and special offers (optional, unsubscribe any time).</span></label>
-      <button className="btn go auth-go" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : joining ? "Join the team" : "Start free trial"}</button>
+      <button className="btn go auth-go" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : joining ? "Join the team" : "Create account"}</button>
       {message ? <p className="login-note bad" role="alert">{message}</p> : null}
       <p className="auth-alt">Already have an account? <Link href="/login">Log in</Link></p>
     </form>

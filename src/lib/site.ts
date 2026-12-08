@@ -24,7 +24,7 @@ export const NAV = [
 ];
 
 export const FOOTER = [
-  { title: "Product", links: [["/features", "Features"], ["/how-it-works", "How it works"], ["/use-cases", "Use cases"], ["/security", "Security"], ["/pricing", "Pricing"], ["/pricing#plans", "Start free trial"]] },
+  { title: "Product", links: [["/features", "Features"], ["/how-it-works", "How it works"], ["/use-cases", "Use cases"], ["/security", "Security"], ["/pricing", "Pricing"], ["/signup", "Get started"]] },
   { title: "Resources", links: [["/help", "Help centre"], ["/help#install", "Get the extension"], ["/help#ai", "AI guides"], ["/help#safety", "Safe collecting"]] },
   { title: "Company", links: [["/about", "About"], ["/creators", "Creator program"], ["/contact", "Contact"]] },
   { title: "Legal", links: [["/privacy", "Privacy Policy"], ["/terms", "Terms of Service"], ["/cookies", "Cookie Policy"], ["/acceptable-use", "Acceptable Use"], ["/dpa", "Data Processing"], ["/subprocessors", "Sub-processors"]] },
@@ -46,9 +46,9 @@ export const SOURCES = [
 export const FAQ = [
   ["What is Kestrel?", "Kestrel is a lead research workspace. A browser extension collects public business details from sources you choose, and the Kestrel app helps you score, organise and contact the best fits."],
   ["Who is Kestrel for?", "Agencies, freelancers and small B2B teams who sell a service to other businesses and want a steady list of well-matched prospects."],
-  ["Does Kestrel send emails for me?", "No. Kestrel drafts personal first emails for you to check. You send them from your own email account, so you stay in control of every message."],
+  ["Does Kestrel send emails for me?", "Yes, from your own Gmail or mailbox. Kestrel writes a personal email for each lead, you can check and approve it, and campaigns send with daily limits, sending hours and follow-ups. Replies come back to Kestrel."],
   ["How does AI scoring work?", "You describe your offer and your ideal customer once. Kestrel's AI reads each lead and marks it Good, Maybe or No, with a short reason. You can use your own AI key or a coding agent like Claude Code or Codex."],
-  ["Is my data safe?", "Leads collected with the extension stay in your browser until you choose to sync them with your team. Keys for connected services are never included in exports or backups. See the Security page for details."],
+  ["Is my data safe?", "Each team's data is kept apart from every other team by the database itself. Mailbox passwords and keys for connected services are encrypted and never included in exports. See the Security page for details."],
   ["How does Kestrel avoid problems with websites?", "Kestrel collects slowly, with daily limits, follows each website's robots.txt, stops when a site shows a check, and never gets around logins or blocks."],
   ["Can my team work together?", "Yes. Team workspaces share one lead list and one progress view, so nobody searches the same place twice and duplicates are merged."],
 ];

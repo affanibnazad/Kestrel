@@ -5,7 +5,7 @@ import SiteHeader from "@/components/site-header";
 export default function PageHero({ eyebrow, title, text }: { eyebrow?: string; title: string; text?: string }) {
   return (
     <>
-    <SiteHeader onColor />
+    <SiteHeader />
     <div className="page-hero">
       <Backdrop fade={540} />
       <div className="wrap page-hero-text">

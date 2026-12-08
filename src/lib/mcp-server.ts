@@ -6,7 +6,8 @@ import { activeServicesFrom, type Offer } from "./ai";
 import { mcpAllowed } from "./plans";
 import { aboutForAi, cleanAbout } from "./about";
 
-// Kestrel MCP (Claude Code / Codex): every plan, including the free trial (Affan, 8 Dec 2026). An ended trial or plan
+// Kestrel MCP (Claude Code / Codex): every active team: a paid plan, an access code, or an older trial (no new trials
+// since 9 Dec 2026). An ended trial or plan
 // gets a plain message. Everything else is the person's own permissions (row-level security).
 export async function mcpGate(sb: SupabaseClient): Promise<{ team: string; role: string } | NextResponse> {
   const { data } = await sb.rpc("my_account");

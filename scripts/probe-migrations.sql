@@ -898,7 +898,8 @@ from (values
   (110, 2, '20261208f_mail_scan_backoff.sql', 'function mail_scan_due body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'mail_scan_due' and md5(p.prosrc) = 'c8621844a1789b4d39448d4b36451bd9')),
   (111, 1, '20261208g_proposal_accept_alert.sql', 'column proposals.alert_sent_at', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'proposals' and column_name = 'alert_sent_at')),
   (111, 2, '20261208g_proposal_accept_alert.sql', 'function proposal_accept_alert', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'proposal_accept_alert')),
-  (111, 3, '20261208g_proposal_accept_alert.sql', 'function proposal_accept_alert body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'proposal_accept_alert' and md5(p.prosrc) = '5cd7b8c61089d31bfc9e9c69b8a75a6f'))
+  (111, 3, '20261208g_proposal_accept_alert.sql', 'function proposal_accept_alert body (this version)', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'proposal_accept_alert' and md5(p.prosrc) = '5cd7b8c61089d31bfc9e9c69b8a75a6f')),
+  (112, 1, '20261209a_no_trial_new_teams.sql', '(nothing checkable: data, grants or policies only)', true)
 ) as c(ord, n, file, what, ok)
 group by ord, file
 order by bool_and(ok), ord;

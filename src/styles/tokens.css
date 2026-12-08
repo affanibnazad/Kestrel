@@ -31,10 +31,10 @@
   --ds-focus: #5b54e8;
 
   /* Buttons */
-  --ds-btn-main-bg: #111113;
+  --ds-btn-main-bg: #376DBE;
   --ds-btn-main-text: #ffffff;
   --ds-btn-main-border: transparent;
-  --ds-btn-main-hover: #232328;
+  --ds-btn-main-hover: #2F5FA8;
 
   --ds-btn-sec-bg: #ffffff;
   --ds-btn-sec-text: #1d1d22;
@@ -56,7 +56,7 @@
   --ds-status-orange: #ff9500;
   --ds-status-yellow: #ffcc00;
   --ds-status-red: #ff3b30;
-  --ds-status-blue: #007aff;
+  --ds-status-blue: #376DBE;
   --ds-status-purple: #af52de;
   --ds-status-neutral: #8e8e93;
 
@@ -64,7 +64,7 @@
   --ds-status-green-text: #248a3d;
   --ds-status-orange-text: #c93400;
   --ds-status-red-text: #d70015;
-  --ds-status-blue-text: #007aff;
+  --ds-status-blue-text: #376DBE;
   --ds-status-purple-text: #af52de;
   --ds-status-neutral-text: #6b7080;
 
@@ -113,10 +113,10 @@
   --ds-focus: #9aa4ff;
 
   /* Buttons */
-  --ds-btn-main-bg: #ffffff;
-  --ds-btn-main-text: #161616;
+  --ds-btn-main-bg: #7EA5DE;
+  --ds-btn-main-text: #0F1F38;
   --ds-btn-main-border: transparent;
-  --ds-btn-main-hover: #f0f0f0;
+  --ds-btn-main-hover: #93B4E4;
 
   --ds-btn-sec-bg: #3a3a3a;
   --ds-btn-sec-text: #ececec;
@@ -138,7 +138,7 @@
   --ds-status-orange: #ff9f0a;
   --ds-status-yellow: #ffd60a;
   --ds-status-red: #ff453a;
-  --ds-status-blue: #0a84ff;
+  --ds-status-blue: #7EA5DE;
   --ds-status-purple: #bf5af2;
   --ds-status-neutral: #8F8F8F;
 
@@ -146,7 +146,7 @@
   --ds-status-green-text: #30d158;
   --ds-status-orange-text: #ff9f0a;
   --ds-status-red-text: #ff453a;
-  --ds-status-blue-text: #0a84ff;
+  --ds-status-blue-text: #7EA5DE;
   --ds-status-purple-text: #bf5af2;
   --ds-status-neutral-text: #a3a3a3;
 
@@ -236,7 +236,7 @@
   --ds-canvas-shadow-contact: rgba(20, 20, 40, 0.06);
   --ds-canvas-ai: #7c74ff;
   --ds-canvas-ai-deep: #5b54e8;
-  --ds-canvas-ai-blue: #2f6bff;
+  --ds-canvas-ai-blue: #376DBE;
   --ds-canvas-wait: #ff9500;
   --ds-canvas-done: #34c759;
   --ds-canvas-trace: #ffd60a;
