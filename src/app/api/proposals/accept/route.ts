@@ -1,8 +1,10 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { sameOrigin } from "@/lib/billing/same-origin";
+import { sendAcceptAlert } from "@/lib/proposal-alert";
 
 // The client accepts a proposal from /p/<token> (database 20261208a/b). Only a POST from Kestrel's own page counts.
+// After the answer is sent, the team gets an email (database 20261208g, lib/proposal-alert.ts), once per proposal.
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "Accept from the proposal page." }, { status: 403 });
   const body = (await request.json().catch(() => ({}))) as { token?: unknown; name?: unknown; version?: unknown };
@@ -13,5 +15,9 @@ export async function POST(request: Request) {
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("accept_proposal", { p_token: token, p_name: name, p_version: version });
   if (error) return NextResponse.json({ error: /name/i.test(error.message) ? "Type your name to accept." : "Could not accept just now. Try again in a minute." }, { status: 400 });
+  const r = data as { ok?: boolean; status?: string } | null;
+  if (r?.ok && r.status === "accepted") {
+    after(() => sendAcceptAlert(token).catch((e) => console.error("proposal alert failed", String(e))));
+  }
   return NextResponse.json(data);
 }

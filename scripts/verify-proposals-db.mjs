@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Proposals database check (8 Dec 2026, migration 20261208a). STAGING ONLY, real data, no mocks.
+// Proposals database check (8 Dec 2026, migrations 20261208a, b and g). STAGING ONLY, real data, no mocks.
 //   node scripts/verify-proposals-db.mjs        (reads .env.staging.local)
 // Signs in as the staging test user (STAGING_TEST_EMAIL / STAGING_TEST_PASSWORD) and works on one of that team's leads;
 // a signed-out client plays the customer. A direct staging database connection (the postgresql:// line in
@@ -72,6 +72,14 @@ try {
   check("client accepts", acc.data?.ok === true, errOf(acc) || JSON.stringify(acc.data));
   const res = (await db.query("select data->'result' as r from leads where id = $1", [lead.id])).rows[0]?.r;
   check("lead is Won with the price", res?.stage === "won" && Number(res?.value) === 1200 && res?.currency === "USD", JSON.stringify(res));
+
+  // The team's email when a client accepts (20261208g): only with the server secret, once per proposal.
+  const secret = env("MAIL_SERVER_SECRET");
+  check("the accept alert needs the server secret", !!(await anon.rpc("proposal_accept_alert", { server_secret: "x".repeat(40), p_token: token })).error);
+  const alert = await anon.rpc("proposal_accept_alert", { server_secret: secret, p_token: token });
+  check("the accept alert goes to the person who made it", alert.data?.email === env("STAGING_TEST_EMAIL") && alert.data?.accepted_name === "Test Client"
+    && Number(alert.data?.price) === 1200 && alert.data?.title === "Website refresh v2", errOf(alert) || JSON.stringify({ ...alert.data, email: alert.data?.email ? "(set)" : null }));
+  check("the accept alert is given only once", (await anon.rpc("proposal_accept_alert", { server_secret: secret, p_token: token })).data == null);
   const again = await anon.rpc("accept_proposal", { p_token: token, p_name: "Someone Else", p_version: now });
   check("second accept does not count", again.data?.ok === false && again.data?.status === "accepted", JSON.stringify(again.data));
   check("accepted shows who accepted", (await anon.rpc("proposal_public", { p_token: token })).data?.accepted_name === "Test Client");
@@ -85,6 +93,7 @@ try {
   check("withdraw a sent proposal", !(await me.rpc("withdraw_proposal", { p_id: b.data })).error);
   const w = (await anon.rpc("proposal_public", { p_token: t2 })).data;
   check("withdrawn link says it is gone", w?.status === "withdrawn" && !w?.title, JSON.stringify(w));
+  check("no accept alert for a withdrawn proposal", (await anon.rpc("proposal_accept_alert", { server_secret: env("MAIL_SERVER_SECRET"), p_token: t2 })).data == null);
   check("withdrawn cannot be accepted", (await anon.rpc("accept_proposal", { p_token: t2, p_name: "Test Client", p_version: "x" })).data?.ok === false);
 
   if (other) check("another team's lead is refused", !!(await me.rpc("save_proposal", fields({ p_lead: other.id }))).error);

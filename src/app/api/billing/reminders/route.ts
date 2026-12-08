@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 import { getMailConfig } from "@/lib/platform-mail";
 import { reminderEmail, type Due } from "@/lib/billing/reminders";
+import { SITE } from "@/lib/site";
 
 // bKash plan reminders (database 20261208e). A bKash plan is prepaid: it ends, it does not renew. pg_cron calls this
 // once a day at 03:00 UTC (09:00 in Bangladesh) with the mail server secret. The database names the teams whose plan
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
   const { resendKey } = await getMailConfig({ sb, serverSecret: secret });
   if (!resendKey) { console.error("billing reminders: no Resend key"); return Response.json({ error: "no mail key", due: due.length }, { status: 503 }); }
 
-  const origin = new URL(request.url).origin;
+  const origin = SITE.url; // Kestrel's own address, never the request's
   let sent = 0, failed = 0;
   for (const d of due) {
     const { subject, text } = reminderEmail(d, origin);
