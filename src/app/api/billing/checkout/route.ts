@@ -37,6 +37,7 @@ export async function POST(request: Request) {
   const b = begun.data as { payment_id: string; team_id: string; amount_minor: number; paddle_price_id: string; paddle_sub: string | null; paddle_customer: string | null };
 
   const cfg = await billingConfig();
+  // bKash: billing_begin already lowered amount_minor by the team's offer (database 20261208e); bKash charges that.
   if (provider === "bkash") {
     if ("error" in cfg || !cfg.bkash) return back("not-ready");
     const r = await createPayment(cfg.bkash, {
