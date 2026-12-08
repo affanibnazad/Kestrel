@@ -5,7 +5,7 @@ import { Tip } from "@/components/ui";
 import { mcpAllowed } from "@/lib/plans";
 
 // Integrations → AI apps (plan: Outreach Engine/14-kestrel-mcp-plan.md). Kestrel Connect, one download for this computer:
-// it signs in and adds Kestrel to Claude Desktop, Claude Code or Codex with one click each. Paid plans (or free access).
+// it signs in and adds Kestrel to Claude Desktop, Claude Code or Codex with one click each. Every plan, including the free trial (Affan, 8 Dec 2026).
 // The hand set-up (Node.js + terminal) is kept, closed, for developers. The AI kit (no account link) is the second card.
 type Acct = { plan?: string; active?: boolean; role?: string; access_until?: string | null } | null;
 
@@ -32,7 +32,7 @@ export default function McpView({ account, email, demo, toast }: { account: Acct
           <div><b>Kestrel MCP <Tip text="Lets Claude Desktop, Claude Code or Codex work in your Kestrel account: find and judge leads, write emails, run campaigns and answer replies. Your own Claude or ChatGPT plan does the thinking, so there is no AI cost in Kestrel. It signs in as you, so it sees only your team, with your role, and asks before each change." /></b>
             <p>Connect Claude or Codex to your Kestrel workspace.</p></div>
         </div>
-        {!paid ? <p className="plan-msg" style={{ margin: 0 }}>Part of Starter, Pro and Agency. Choose a plan in Plan and billing.</p> : (
+        {!paid ? <p className="plan-msg" style={{ margin: 0 }}>Your trial or plan has ended. Choose a plan in Plan and billing to use Kestrel MCP again.</p> : (
           <div className="mcp-dev" style={{ marginTop: 16 }}>
             <div className="seg" role="group" aria-label="Computer">{([["mac", "Mac / Linux"], ["win", "Windows"]] as const).map(([id, l]) => <button key={id} type="button" className={hand === id ? "on" : ""} aria-pressed={hand === id} onClick={() => setHand(id)}>{l}</button>)}</div>
             <ol className="ap-how">

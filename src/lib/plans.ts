@@ -68,9 +68,9 @@ export const PLANS: { id: PlanId; name: string; price: number; tagline: string; 
 ];
 export const planName = (id: string | null | undefined) => (id === "trial" ? "Free trial" : PLANS.find((p) => p.id === id)?.name ?? "Free trial");
 
-// Kestrel MCP and Kestrel Connect: a paid plan, or a valid free access (Owner → Access codes) on a team that is not locked.
-// The same rule is in mcp/src/index.ts (the program on the person's computer).
-export function mcpAllowed(a: { plan?: string | null; active?: boolean | null; access_until?: string | null } | null, now = Date.now()) {
-  if (!a || a.active === false) return false;
-  return ["starter", "pro", "agency"].includes(a.plan ?? "") || Boolean(a.access_until && Date.parse(a.access_until) > now);
+// Kestrel MCP and Kestrel Connect: every plan, including the free trial (Affan, 8 Dec 2026: own AI only, so a trial
+// needs MCP or its own key to use AI at all). A team whose trial or plan has ended (active false) is blocked.
+// The older paid-only rule is still in quarry-cloud/mcp/src/index.ts (the local program); the hosted MCP uses this one.
+export function mcpAllowed(a: { plan?: string | null; active?: boolean | null; access_until?: string | null } | null) {
+  return Boolean(a && a.active !== false);
 }
