@@ -27,6 +27,9 @@ try {
   const header = page.locator("header.site-header");
   check("header Sign in goes to /login", await header.getByRole("link", { name: "Sign in", exact: true }).getAttribute("href") === "/login");
   check("header Get started goes to /signup", await header.getByRole("link", { name: "Get started", exact: true }).getAttribute("href") === "/signup");
+  // The lower pictures load as they scroll into view.
+  for (const img of await page.locator("img.site-shot").all()) { await img.scrollIntoViewIfNeeded(); }
+  await page.waitForTimeout(1500);
   const shots = await page.locator("img.site-shot").evaluateAll((imgs) => imgs.map((i) => i.naturalWidth));
   check("the four app pictures load", shots.length === 4 && shots.every((w) => w > 0), JSON.stringify(shots));
 
