@@ -7,6 +7,7 @@ import { activeServicesFrom, cleanVoiceNotes, readJson, voiceSystem, VOICE_SCHEM
 import { aboutForAi, cleanAbout } from "@/lib/about";
 import { AI_TASKS, checkKestrelAllowance, kestrelGateError, runAiTask } from "@/lib/ai-router";
 import { LABEL_SCHEMA, LABEL_SYSTEM } from "@/lib/inbox";
+import { parseProposalDraft, proposalPrompt, PROPOSAL_SCHEMA, type PromptService } from "@/lib/proposals";
 
 // AI in the App: judges leads (Good / Maybe / No) or writes the personal parts of first emails, a few leads per call.
 // With a sequence (Mail phase 2) the same call writes the first email and every follow-up for the lead in one go.
@@ -17,7 +18,7 @@ import { LABEL_SCHEMA, LABEL_SYSTEM } from "@/lib/inbox";
 export const maxDuration = 60;
 const MAX_PER_CALL = 8, AT_ONCE = AI_TASKS.write.maxConcurrent ?? 3;
 
-type Body = { task?: string; ids?: unknown; offerId?: unknown; sequence?: unknown; samples?: unknown; timeoutMs?: unknown; text?: unknown };
+type Body = { task?: string; ids?: unknown; offerId?: unknown; sequence?: unknown; samples?: unknown; timeoutMs?: unknown; text?: unknown; lead?: unknown; service?: unknown };
 
 export async function POST(request: Request) {
   const started = Date.now();
@@ -82,7 +83,8 @@ export async function POST(request: Request) {
 
   // Task reply_suggest: AI reply options for an incoming email
   if (body.task === "reply_suggest") {
-    const replyText = typeof body.text === "string" ? body.text : "Hi Affan, sounds interesting. Can you send over a proposal and pricing?";
+    const replyText = typeof body.text === "string" ? body.text.trim() : "";
+    if (!replyText) return NextResponse.json({ error: "No reply text." }, { status: 400 });
     const { data: member } = await sb.from("members").select("team_id").eq("user_id", user.id).maybeSingle();
     const teamId = (member as { team_id?: string } | null)?.team_id || "";
     if (!teamId) return NextResponse.json({ error: "Team not found." }, { status: 403 });
@@ -118,6 +120,40 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, data: res.data });
   }
 
+  // Proposals step 1 (database 20261208a): a draft proposal for one lead, from its matched service and what Kestrel
+  // knows about it. Returns only the five text parts; the price is typed by the person (src/lib/proposals.ts).
+  if (body.task === "proposal") {
+    const leadId = typeof body.lead === "string" && /^[0-9a-f-]{36}$/i.test(body.lead) ? body.lead : "";
+    if (!leadId) return NextResponse.json({ error: "Choose a lead." }, { status: 400 });
+    const { data: leadRow } = await sb.from("leads").select("id,team_id,name,category,location,website,matched_service_id,data").eq("id", leadId).maybeSingle();
+    const lead = leadRow as { id: string; team_id: string; name: string | null; category: string | null; location: string | null; website: string | null; matched_service_id: string | null; data: Record<string, unknown> | null } | null;
+    if (!lead) return NextResponse.json({ error: "Lead not found." }, { status: 404 });
+    const wanted = typeof body.service === "string" && /^[0-9a-f-]{36}$/i.test(body.service) ? body.service : lead.matched_service_id;
+    const [{ data: services }, { data: aboutRow }, { data: convs }] = await Promise.all([
+      sb.from("offer_profiles").select("id,name,offer,deliverables,problems_solved,dream_outcome,time_to_result,first_step,active").order("name"),
+      sb.from("team_about").select("*").maybeSingle(),
+      sb.from("campaign_leads").select("id").eq("lead_id", lead.id),
+    ]);
+    const list = (services ?? []) as (NonNullable<PromptService> & { id: string; active?: boolean | null })[];
+    const service = list.find((x) => x.id === wanted) ?? list.find((x) => x.active !== false) ?? null;
+    const convIds = ((convs ?? []) as { id: string }[]).map((c) => c.id);
+    const { data: lastReply } = convIds.length
+      ? await sb.from("mail_replies").select("snippet").in("campaign_lead_id", convIds).eq("kind", "reply").order("received_at", { ascending: false }).limit(1).maybeSingle()
+      : { data: null };
+    const d = (lead.data ?? {}) as { research?: { problem?: string; how?: string; detail?: string; observations?: { fact?: string }[] }; ai?: { buying_trigger?: string } };
+    const { system, user: prompt } = proposalPrompt({
+      lead: { name: lead.name ?? "", category: lead.category ?? "", location: lead.location ?? "", website: lead.website ?? "", trigger: d.ai?.buying_trigger ?? "",
+        research: d.research ? { problem: d.research.problem, how: d.research.how, detail: d.research.detail, observations: (d.research.observations ?? []).map((o) => o.fact ?? "").filter(Boolean) } : null },
+      service: service ? { name: service.name, offer: service.offer ?? "", deliverables: service.deliverables ?? "", problems_solved: service.problems_solved ?? "",
+        dream_outcome: service.dream_outcome ?? "", time_to_result: service.time_to_result ?? "", first_step: service.first_step ?? "" } : null,
+      about: aboutForAi(aboutRow ? cleanAbout(aboutRow) : null),
+      reply: (lastReply as { snippet?: string | null } | null)?.snippet ?? null,
+    });
+    const res = await runAiTask({ sb, teamId: lead.team_id, userId: user.id, task: "proposal", system, user: prompt, schema: PROPOSAL_SCHEMA, maxTokens: 1800, timeoutMs: timeoutOverride });
+    if (!res.ok) return NextResponse.json({ error: res.error }, { status: 500 });
+    return NextResponse.json({ ok: true, data: parseProposalDraft(res.data), service: service?.id ?? null });
+  }
+
   // Task chat: Kestrel Assistant chat
   if (body.task === "chat") {
     const text = typeof body.text === "string" ? body.text.trim() : "Hi! Can you give me one quick tip on writing good cold email icebreakers?";
@@ -141,7 +177,8 @@ export async function POST(request: Request) {
 
   // Task reply_label: AI labeling of incoming email intent
   if (body.task === "reply_label") {
-    const replyText = typeof body.text === "string" ? body.text : "Thanks for reaching out! Let's schedule a call next Tuesday at 2pm.";
+    const replyText = typeof body.text === "string" ? body.text.trim() : "";
+    if (!replyText) return NextResponse.json({ error: "No reply text." }, { status: 400 });
     const { data: member } = await sb.from("members").select("team_id").eq("user_id", user.id).maybeSingle();
     const teamId = (member as { team_id?: string } | null)?.team_id || "";
     if (!teamId) return NextResponse.json({ error: "Team not found." }, { status: 403 });

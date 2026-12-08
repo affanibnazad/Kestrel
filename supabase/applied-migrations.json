@@ -746,6 +746,36 @@
         "at": "2026-12-07",
         "sha256": "d3887f855d241e8e559d0c04f125abdaaeec440c7b9ea83e5007f9c793108b4d"
       }
+    },
+    "20261208a_proposals.sql": {
+      "staging": {
+        "at": "2026-12-07",
+        "sha256": "c8671efd70b8bac3e78cbdb5f21c506617b5938d7f957cb25f966264bd25c502"
+      },
+      "live": {
+        "at": "2026-12-08",
+        "sha256": "c8671efd70b8bac3e78cbdb5f21c506617b5938d7f957cb25f966264bd25c502"
+      }
+    },
+    "20261208b_proposals_accept_version.sql": {
+      "staging": {
+        "at": "2026-12-07",
+        "sha256": "3f4fd3f006fa9bff303bef241be135a4dc062ecec236226982e574830cfaa97d"
+      },
+      "live": {
+        "at": "2026-12-08",
+        "sha256": "3f4fd3f006fa9bff303bef241be135a4dc062ecec236226982e574830cfaa97d"
+      }
+    },
+    "20261208c_proposals_sent_needs_price.sql": {
+      "staging": {
+        "at": "2026-12-07",
+        "sha256": "5af3e03bb18180801bf63794297ab3e15f77c5882c190754c75b4c4bd26a3326"
+      },
+      "live": {
+        "at": "2026-12-08",
+        "sha256": "5af3e03bb18180801bf63794297ab3e15f77c5882c190754c75b4c4bd26a3326"
+      }
     }
   }
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
@@ -61,8 +62,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body suppressHydrationWarning>
         {children}
         <CookieBanner />
-        <Reveal />
-        <SmoothScroll />
+        {/* Both read the address (usePathname) and draw nothing: Suspense lets pages with a runtime address, like /p/<token>, render. */}
+        <Suspense fallback={null}><Reveal /><SmoothScroll /></Suspense>
         <AuthHash />
         <RefCapture />
       </body>

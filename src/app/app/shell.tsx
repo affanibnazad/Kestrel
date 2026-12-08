@@ -1483,7 +1483,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
       {toast ? <div className="app-toast" role="status">{toast}</div> : null}
       <DialogHost />
       {openLead && leads.find((l) => l.id === openLead) ? (
-        <LeadPanel lead={leads.find((l) => l.id === openLead)!} editable={editable} demo={Boolean(demo)} onClose={() => setOpenLead(null)}
+        <LeadPanel lead={leads.find((l) => l.id === openLead)!} editable={editable} demo={Boolean(demo)} toast={setToast} onClose={() => setOpenLead(null)}
           onChange={(patch) => setLeads((all) => all.map((l) => (l.id === openLead ? { ...l, ...patch } : l)))}
           blocked={blocked(leads.find((l) => l.id === openLead)!)} canBlock={canBlock} finding={Boolean(finding)} onFind={() => findEmails([leads.find((l) => l.id === openLead)!])}
           onBlock={async (entry) => { const n = await addDnc([{ entry, reason: "marked in the App" }]); if (n) setToast("Added to Do-not-contact."); }}

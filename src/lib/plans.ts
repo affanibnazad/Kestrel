@@ -14,7 +14,7 @@ export const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFix
 export type PlanId = "starter" | "pro" | "agency";
 export type AnyPlanId = "trial" | PlanId;
 
-// Monthly Kestrel-paid AI actions per plan (score, research, explain, voice, write, qc, reply_suggest, reply_label, spam_fix).
+// Monthly Kestrel-paid AI actions per plan (score, research, explain, voice, write, qc, reply_suggest, reply_label, spam_fix, proposal).
 // Chat has its own daily limit and does not count here. Teams using their own key do not count here.
 export const AI_ALLOWANCE: Record<AnyPlanId, number> = {
   trial: 100,

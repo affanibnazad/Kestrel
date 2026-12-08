@@ -82,13 +82,14 @@ Current: 2.10.2 (`a3bddf70…138976`, 437,481 bytes; safer website reading). 2.1
 | Campaigns, sending, Replies, Pipeline | Built. |
 | Login | Email link, Google, email+password, username+password, forgot password. |
 | Lead sources | CSV and the Chrome extension (main). In-app Maps search is PR 76, unmerged. |
+| Proposals step 1 | Branch `claude/proposals` (8 Dec), not merged. Lead panel → Proposal → Kestrel AI draft, price typed by a person, Get link; client accepts at `/p/<token>`; the lead moves to Won with the price. Migrations 20261208a and 20261208b ran on **staging only**. Checks: `scripts/verify-proposals-db.mjs`, `scripts/verify-proposals-e2e.mjs` (both staging). Page rules: `page-rules/02-leads-and-pipeline-page.md` §4. |
 
 ## What is not built
 
 | Area | State |
 |---|---|
 | Real payments | PR 85 not merged. Old Lemon Squeezy was test mode only and LS is closing. |
-| Anything after a reply | Reply to pipeline routing, proposals, onboarding, project tracking. |
+| Anything after a reply | Reply to pipeline routing, onboarding, project tracking, email alerts when a proposal is accepted. (Proposals step 1 is built, see above.) |
 | Autopilot | Parked. Nav hidden; `/app?view=autopilot` goes to Home. |
 | Standalone Kestrel AI chat | Parked in `parked/kestrel-ai-chat/`. |
 
@@ -96,6 +97,7 @@ Current: 2.10.2 (`a3bddf70…138976`, 437,481 bytes; safer website reading). 2.1
 
 | Item | What to do |
 |---|---|
+| Proposals live (8 Dec) | With Affan's OK: run 20261208a then 20261208b on live, record them in `supabase/applied-migrations.json`, merge the proposals PR, deploy. The staging test team's AI key (Groq) hit `rate_limited` often on 8 Dec; the e2e script waits and retries, and says "skip" for the AI step if Groq never answers. |
 | Deploy PR 88 | Affan: `bash scripts/deploy-vercel.sh`. |
 | Payments (PR 85, branch `claude/project-thread-58629d`) | Billing migrations 20261207d/e run on **staging only**. Paddle **sandbox** account exists (product + 3 prices in staging `plan_prices`). Next: Affan creates sandbox API keys and pastes them into Owner → Payments himself (an AI must not handle keys), then test a sandbox checkout on a staging copy. Previews have Vercel SSO protection, so Paddle webhooks need a bypass param. Not done: discounts on Paddle checkout, bKash reminders, removing Lemon Squeezy. Details: `docs/PAYMENTS.md` on that branch. |
 | bKash | Sandbox only. Live bKash needs a trade licence/TIN, which Affan probably doesn't have. bka.sh and paddle.com are unreachable from cloud and Mac sandboxes; test through a deployed app. |
