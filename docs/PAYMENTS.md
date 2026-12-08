@@ -38,4 +38,5 @@ A sandbox key puts Kestrel in test mode (payments marked "test"). A live key swi
 
 - Discounts for bKash payments (bKash pays full price).
 - Email reminders before a bKash plan ends (only the in-app reminder exists).
+- The old Lemon Squeezy payment receiver `/api/billing/webhook` stays: on 8 Dec 2026 one live team still had an active Lemon subscription. Remove it when none is left (Lemon stops on 31 March 2027).
 - Dropping the old Lemon Squeezy database parts (`ls_*` columns, `lemon_settings`, `ls_webhook`, `ls_commission`, `set_lemon_key`): not used by the App any more; dropping cannot be undone, so it is a later clean-up.
