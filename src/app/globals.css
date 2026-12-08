@@ -29452,18 +29452,106 @@ html:root body .ow-code-in { width: 180px; }
   background: transparent !important;
 }
 
-/* 9 Dec 2026: the page title panel is flat stone now (the colour band is gone), so its small label and
-   paragraph use the normal readable text colours in light and dark, never white on a light panel. */
-.home-hero .eyebrow,
-.page-hero .eyebrow {
-  color: var(--label2) !important;
-  background: var(--tile);
-  box-shadow: none;
+/* Periwinkle moving gradient from Affan's reference (9 Dec 2026): the colours in components/gradient.tsx, deep
+   periwinkle at the top and a pale glow lower down, flowing slowly. White text, a white main button, see-through glass for the
+   top bar, the small label and the Sign in button (1px borders, no drop shadows). Used by the home title area, the
+   inner page titles and the closing call-to-action band, in light and dark. */
+:root {
+  --first-fallback: radial-gradient(70% 45% at 30% 70%, #D2E1F4, transparent 75%),
+    radial-gradient(40% 60% at 0% 30%, #A3C0E8, transparent 70%),
+    linear-gradient(180deg, #7EA5DE 0%, #86A9DF 35%, #B1C9EB 70%, #9EBAE9 100%);
+}
+.home-hero .gradient,
+.page-hero .gradient,
+.cta-band .gradient {
+  display: block !important;
+}
+/* Before the moving colour starts (or with no WebGL), the same colours stand still. */
+.home-hero .backdrop-colour,
+.page-hero .backdrop-colour,
+.cta-band .backdrop-colour,
+.home-hero .gradient[data-fallback],
+.page-hero .gradient[data-fallback],
+.cta-band .gradient[data-fallback] {
+  background: var(--first-fallback) !important;
+}
+.home-hero .backdrop-colour::before,
+.page-hero .backdrop-colour::before,
+.cta-band .backdrop-colour::before,
+.cta-band::after {
+  display: none !important;
+}
+.cta-band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #7EA5DE !important;
+  border: 0 !important;
+}
+.cta-band .backdrop,
+.cta-band .backdrop-colour {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* White words on the colour. :root .site raises the headings above the app-wide ":root[data-look=v2] h1, h2". */
+:root .site .home-hero h1,
+:root .site .page-hero h1,
+:root .site .cta-band h2 {
+  color: #fff !important;
 }
 .home-hero .lead,
-.page-hero .lead {
-  color: var(--label) !important;
+.page-hero .lead,
+.cta-band p {
+  color: rgba(255, 255, 255, 0.92) !important;
 }
+.home-hero .eyebrow,
+.page-hero .eyebrow {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: none;
+}
+/* Buttons: white main button, see-through second button. */
+.home-hero .btn.light,
+.cta-band .btn.light {
+  background: #fff !important;
+  color: #111 !important;
+  border: 0;
+}
+.home-hero .btn.clear,
+.cta-band .btn.clear {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+}
+/* Top bar over the colour, before the page scrolls: see-through glass, white words, white button. */
+.site-header.on-color:not(.scrolled) .header-row {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.site-header.on-color:not(.scrolled) .header-links a,
+.site-header.on-color:not(.scrolled) .hlink,
+.site-header.on-color:not(.scrolled) .brand,
+.site-header.on-color:not(.scrolled) .menu-btn {
+  color: #fff !important;
+}
+.site-header.on-color .btn.light {
+  background: #fff !important;
+  color: #111 !important;
+  border: 0;
+}
+
+/* More detail on the home page (9 Dec 2026): who it is for, plans, safety. */
+.home-detail .card h3 { margin-bottom: 8px; }
+.home-detail .card p { color: var(--label2); font-size: 15px; line-height: 1.55; }
+.home-plans .price { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--label); margin: 6px 0 2px; }
+.home-plans .price small { font-size: 14px; font-weight: 500; color: var(--label2); margin-left: 4px; }
+.home-plans .seats { color: var(--label2); font-size: 14px; margin: 0 0 12px; }
+.home-pay { text-align: center; color: var(--label2); margin: 22px 0 0; }
 
 /* 9 Dec 2026: the sign-in and sign-up side panel is flat too (no colour band), so its text uses the normal
    readable colours and the logo keeps its periwinkle tile, in light and dark. */
@@ -29485,4 +29573,256 @@ html:root body .ow-code-in { width: 180px; }
 .auth-brand .mark {
   --mark-tile: inherit;
   --mark-ink: inherit;
+}
+
+/* ---------- The website in the style of Affan's reference design (9 Dec 2026) ----------
+   White page (always, in every theme: the App keeps light, dark and auto), soft grey tiles with no outline and
+   no drop shadow, real App screens inside the tiles, a glass frame around the title picture, and the three steps
+   as a numbered timeline. The tiles rise up from below as they scroll in (components/reveal.tsx). */
+:root .site {
+  --k-bg: #F7F7F7;
+  --k-surface: #FFFFFF;
+  --k-hover: #ECEDEC;
+  --k-active: #E4E5E4;
+  --k-border: #E2E3E1;
+  --k-text: #1F1E1C;
+  --k-muted: #5F6066;
+  --k-faint: #9A9891;
+  --bg: #F7F7F7;
+  --card: #EFF0EF;
+  --label: #1F1E1C;
+  --label2: #5F6066;
+  --hair: #E2E3E1;
+  --tile: #EFF0EF;
+  --v2-page: #F7F7F7;
+  --v2-card: #EFF0EF;
+  --v2-line: #E2E3E1;
+  --v2-ink: #1F1E1C;
+  --v2-muted: #5F6066;
+  --v2-faint: #9A9891;
+  color-scheme: light;
+  color: #1F1E1C;
+  background: #F7F7F7 !important;
+}
+body:has(.site) {
+  background: #F7F7F7 !important;
+}
+
+/* Soft grey tiles. */
+:root .site main .card {
+  background: #EFF0EF !important;
+  border: 0 !important;
+  border-radius: 28px !important;
+  box-shadow: none !important;
+}
+:root .site main .card::after {
+  display: none !important;
+}
+:root .site main .home-features .card.is-new {
+  border: 1px solid #7EA5DE !important;
+}
+
+/* Glass frame around the title picture. */
+.home-hero .glass-frame {
+  padding: 12px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+.home-hero .glass-frame .site-shot {
+  border: 0;
+  border-radius: 20px;
+}
+
+/* What Kestrel does: four big tiles, a real App screen on top that fades out, then the title and one line. */
+.rtiles {
+  margin-top: 44px;
+  gap: 24px !important;
+}
+.rtile {
+  background: #EFF0EF;
+  border-radius: 28px;
+  padding: 44px 32px 36px;
+  text-align: center;
+  overflow: hidden;
+}
+.rtile-vis {
+  max-width: 540px;
+  height: 300px;
+  margin: 0 auto 28px;
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent);
+  mask-image: linear-gradient(180deg, #000 72%, transparent);
+}
+.rtile-vis img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+:root .site .rtile h3 {
+  margin: 0 0 10px;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.rtile p {
+  margin: 0 auto;
+  max-width: 440px;
+  color: var(--label2);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* How it works: the big title on the left, numbered steps on a dashed line on the right. */
+.steps-tl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+}
+.steps-tl-head {
+  position: sticky;
+  top: 140px;
+  text-align: left;
+}
+:root .site .steps-tl-head h2,
+.steps-tl-head .intro {
+  text-align: left;
+  margin-left: 0;
+}
+.steps-tl-head .eyebrow {
+  margin-left: 0;
+}
+.tl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 40px;
+}
+.tl > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 24px;
+}
+.tl > li::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 56px;
+  bottom: -36px;
+  border-left: 1px dashed #A8A8A8;
+}
+.tl > li:last-child::before {
+  bottom: 0;
+}
+.tl-num {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #4A4A4A, #161616);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+}
+.tl-card {
+  background: #EFF0EF;
+  border-radius: 28px;
+  padding: 32px;
+}
+:root .site .tl-card h3 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.tl-card p {
+  margin: 0;
+  color: var(--label2);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.tl-card ul {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.tl-card ul li {
+  background: #fff;
+  border-radius: 9999px;
+  padding: 10px 18px;
+  font-size: 14.5px;
+  color: #1F1E1C;
+}
+
+@media (max-width: 900px) {
+  .steps-tl {
+    grid-template-columns: 1fr;
+  }
+  .steps-tl-head {
+    position: static;
+    text-align: center;
+  }
+  :root .site .steps-tl-head h2,
+  .steps-tl-head .intro {
+    text-align: center;
+    margin-left: auto;
+  }
+  .rtile {
+    padding: 28px 18px 26px;
+  }
+  .rtile-vis {
+    height: 200px;
+    margin-bottom: 22px;
+  }
+  .home-hero .glass-frame {
+    padding: 6px;
+    border-radius: 18px;
+  }
+  .home-hero .glass-frame .site-shot {
+    border-radius: 13px;
+  }
+  .tl-card {
+    padding: 24px 20px;
+  }
+}
+:root .site .home-plans .price {
+  display: block;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #1F1E1C;
+  margin: 8px 0 4px;
+  padding: 0;
+}
+:root .site .home-plans .price small {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--label2);
+  margin-left: 6px;
+}
+
+/* Title picture: the app screen alone, rising and growing as the page scrolls (components/scroll-tilt.tsx). */
+:root .site .home-hero .tilt .site-shot {
+  border: 0;
+  border-radius: clamp(14px, 1.4cqi, 22px);
+}
+
+/* More blue under the title picture (Affan, 9 Dec 2026): the colour band runs well past the picture's bottom edge. */
+:root .site .home-hero .hero-shot {
+  margin-bottom: 0 !important;
+}
+:root .site .home-hero {
+  padding-bottom: clamp(56px, 7vw, 112px) !important;
 }

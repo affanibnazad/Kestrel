@@ -71,8 +71,9 @@ void main(){
 }`;
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-// Kestrel palette: one soft periwinkle blue in five shades (light glow to deeper blue), calm and premium.
-const PALETTE = ["#7EA5DE", "#8BAEE2", "#A3C0E8", "#6F98D8", "#D4E3FA"];
+// Kestrel periwinkle (Affan's reference, 9 Dec 2026): deep periwinkle at the top, a pale blue-white glow lower down,
+// flowing slowly. Colours sampled from the reference: #7EA5DE core, #A3C0E8 sides, #D2E1F4 / #E8EFFB glow.
+const PALETTE = ["#7EA5DE", "#8BAEE2", "#D2E1F4", "#7FA6DD", "#E8EFFB"];
 
 export default function Gradient({ className = "", speed = 1 }: { className?: string; speed?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
