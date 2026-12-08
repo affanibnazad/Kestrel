@@ -687,6 +687,12 @@
         "sha256": "c219d21c36160c1046dbbe4ef592ebe247425b2212416dc61eaf85a05bbad841"
       }
     },
+    "20261207a_google_places.sql": {
+      "staging": {
+        "at": "2026-12-08",
+        "sha256": "95e5e8d5e8b9c8eac6a08221f37f7f68d1b5cde5e7a86b5b3774d6d5fdf4dff6"
+      }
+    },
     "20261207b_progress_quality.sql": {
       "staging": {
         "at": "2026-12-07",
