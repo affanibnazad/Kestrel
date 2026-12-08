@@ -2029,7 +2029,7 @@ function PlanView({ account }: { account: Account | null }) {
               : "."}
         </p>
       ) : null}
-      {account?.active === false && !hasFree ? <p className="plan-msg lock-msg">Your trial has ended, so Kestrel is read-only. Your leads are safe and you can still export them. Pick a plan below to unlock adding leads, the extension and AI again.</p> : null}
+      {account?.active === false && !hasFree ? <p className="plan-msg lock-msg">Your team has no active plan, so Kestrel is read-only. Your leads are safe and you can still export them. Pick a plan below to unlock adding leads, the extension and AI again.</p> : null}
       {endsSoon !== null && endsSoon <= 7 && account?.active !== false ? <p className="plan-msg lock-msg">Your bKash plan ends {endsSoon <= 0 ? "today" : `in ${endsSoon} day${endsSoon === 1 ? "" : "s"}`}. {owner ? "Pay again below to keep going: the new months start when the current ones end." : "Ask your team owner to pay again."}</p> : null}
       {owner && prices?.bkash ? (
         <div className="in"><span>Pay with <Tip text="Card: Paddle charges US dollars every month until you cancel. bKash: pay in taka for 1, 3 or 12 months at a time; Kestrel reminds you before it ends. bKash cannot renew by itself." /></span>

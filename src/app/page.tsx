@@ -48,7 +48,7 @@ export default function Home() {
   return (
     <div className="site">
       <JsonLd data={jsonLd} />
-      <SiteHeader onColor />
+      <SiteHeader />
       <section className="home-hero">
         <Backdrop />
         <div className="wrap hero-inner">
@@ -56,8 +56,8 @@ export default function Home() {
           <h1><Words text="Find the right clients. Faster." delay={120} /></h1>
           <p className="lead appear d2">Kestrel finds businesses that need what you sell, matches each one to your service, writes a personal email, sends it, and brings the replies back.</p>
           <div className="cta appear d3">
-            <Link className="btn light" href="/signup">Get started</Link>
-            <Link className="btn clear" href="/login">Sign in</Link>
+            <Link className="btn go" href="/signup">Get started</Link>
+            <Link className="btn glass" href="/login">Sign in</Link>
           </div>
         </div>
         <div className="wrap hero-shot appear d4">

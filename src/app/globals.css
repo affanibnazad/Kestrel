@@ -29451,3 +29451,38 @@ html:root body .ow-code-in { width: 180px; }
 .u-app .side .logo:has(svg.mark) {
   background: transparent !important;
 }
+
+/* 9 Dec 2026: the page title panel is flat stone now (the colour band is gone), so its small label and
+   paragraph use the normal readable text colours in light and dark, never white on a light panel. */
+.home-hero .eyebrow,
+.page-hero .eyebrow {
+  color: var(--label2) !important;
+  background: var(--tile);
+  box-shadow: none;
+}
+.home-hero .lead,
+.page-hero .lead {
+  color: var(--label) !important;
+}
+
+/* 9 Dec 2026: the sign-in and sign-up side panel is flat too (no colour band), so its text uses the normal
+   readable colours and the logo keeps its periwinkle tile, in light and dark. */
+.auth-panel,
+.auth-brand,
+.auth-points span,
+.auth-foot a {
+  color: var(--label);
+}
+.auth-pitch h2 {
+  text-shadow: none;
+}
+.auth-points li {
+  border-left-color: var(--k-border);
+}
+.auth-foot {
+  color: var(--label2);
+}
+.auth-brand .mark {
+  --mark-tile: inherit;
+  --mark-ink: inherit;
+}

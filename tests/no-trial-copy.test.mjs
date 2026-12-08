@@ -27,3 +27,21 @@ test("AI says the team has no active plan", () => {
 test("the demo bar does not offer a free trial", () => {
   assert.doesNotMatch(read("src/app/app/shell.tsx"), /Start Free Trial/);
 });
+
+test("sign-up and the Plan page do not speak of a trial for a team with no plan", () => {
+  assert.match(read("src/app/signup/form.tsx"), /<legend>Your plan<\/legend>/);
+  assert.doesNotMatch(read("src/app/signup/form.tsx"), /after your trial/i);
+  assert.match(read("src/app/app/shell.tsx"), /Your team has no active plan, so Kestrel is read-only\./);
+  assert.doesNotMatch(read("src/app/app/shell.tsx"), /Your trial has ended/);
+});
+
+test("the home hero text is readable: no white text on the flat title panel", () => {
+  const css = read("src/app/globals.css");
+  assert.match(css, /\.home-hero \.lead,\n\.page-hero \.lead \{\n  color: var\(--label\) !important;\n\}/);
+  assert.doesNotMatch(read("src/app/page.tsx"), /<SiteHeader onColor/);
+});
+
+test("the sign-in side panel text is readable: no white text on the flat panel", () => {
+  const css = read("src/app/globals.css");
+  assert.match(css, /\.auth-panel,\n\.auth-brand,\n\.auth-points span,\n\.auth-foot a \{\n  color: var\(--label\);\n\}/);
+});

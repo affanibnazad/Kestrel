@@ -121,7 +121,7 @@ export default function SignupForm({ ready, joinCode, teamName, plan: startPlan,
             </div>
           </fieldset>
           <fieldset>
-            <legend>Plan after your trial</legend>
+            <legend>Your plan</legend>
             <div className="plan-pick" role="radiogroup" aria-label="Plan">
               {PLANS.map((p) => (
                 <label key={p.id} className={`pp${f.plan === p.id ? " on" : ""}`}>
