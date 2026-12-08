@@ -56,7 +56,7 @@ New migration files are named `YYYYMMDDx_name.sql`. A migration that has run is 
 | 81 | Site download 2.10.0 | Merged, superseded by 87 |
 | 82, 83 | Probe false alarms fixed; 084 recorded as run on live | Merged. All migrations on main are now on live (probe 7 Dec). |
 | 84 | Extension 2.10.1: generic job words, 11 Companies House presets, with-website/with-email counts in search progress (migration 20261207b, on staging + live) | Merged, live |
-| 85 | Payments rebuild: own billing layer, Paddle cards, bKash | **Open draft.** See open items. |
+| 85 | Payments rebuild: own billing layer, Paddle cards, bKash | Merged. |
 | 86 | Email+password and username+password login, forgot password, `/reset-password` (migration 20261207c_usernames, on staging + live). Live Supabase "Reset password" email template replaced with `supabase/emails/reset-password.html`. | Merged, live |
 | 87 | Site download 2.10.1 | Merged, live (download verified: exact size and SHA-256) |
 | 88 | Settings → General shows the account, username/password forms and **Log out** (Log out was only on an unlinked profile page) | Merged, **not deployed yet** as of 14:25 UTC |
@@ -88,7 +88,7 @@ Current: 2.10.2 (`a3bddf70…138976`, 437,481 bytes; safer website reading). 2.1
 
 | Area | State |
 |---|---|
-| Real payments | PR 85 not merged. Old Lemon Squeezy was test mode only and LS is closing. |
+| Real payments | Paddle (cards) + bKash are built; Paddle **live** needs Paddle's website approval and Affan's live keys. Offers and creator codes are Paddle discounts (branch `claude/paddle-discounts`, 8 Dec, migration 20261208d on staging only). Not done: bKash discounts, bKash email reminders, dropping the old `ls_*` columns and Lemon functions. |
 | Anything after a reply | Reply to pipeline routing, onboarding, project tracking, email alerts when a proposal is accepted. (Proposals step 1 is built, see above.) |
 | Autopilot | Parked. Nav hidden; `/app?view=autopilot` goes to Home. |
 | Standalone Kestrel AI chat | Parked in `parked/kestrel-ai-chat/`. |
@@ -99,7 +99,7 @@ Current: 2.10.2 (`a3bddf70…138976`, 437,481 bytes; safer website reading). 2.1
 |---|---|
 | Proposals live (8 Dec) | With Affan's OK: run 20261208a then 20261208b on live, record them in `supabase/applied-migrations.json`, merge the proposals PR, deploy. The staging test team's AI key (Groq) hit `rate_limited` often on 8 Dec; the e2e script waits and retries, and says "skip" for the AI step if Groq never answers. |
 | Deploy PR 88 | Affan: `bash scripts/deploy-vercel.sh`. |
-| Payments (PR 85, branch `claude/project-thread-58629d`) | Billing migrations 20261207d/e run on **staging only**. Paddle **sandbox** account exists (product + 3 prices in staging `plan_prices`). Next: Affan creates sandbox API keys and pastes them into Owner → Payments himself (an AI must not handle keys), then test a sandbox checkout on a staging copy. Previews have Vercel SSO protection, so Paddle webhooks need a bypass param. Not done: discounts on Paddle checkout, bKash reminders, removing Lemon Squeezy. Details: `docs/PAYMENTS.md` on that branch. |
+| Payments | Merged (PR 85). Paddle sandbox keys are in staging Owner → Payments. Discounts: `claude/paddle-discounts` — each offer is one Paddle discount (no code, only Kestrel applies it at card checkout). Check: `scripts/verify-paddle-discounts.mjs` (staging, real Paddle sandbox). The Paddle API key needs Discounts read + write permission. Details: `docs/PAYMENTS.md`. |
 | bKash | Sandbox only. Live bKash needs a trade licence/TIN, which Affan probably doesn't have. bka.sh and paddle.com are unreachable from cloud and Mac sandboxes; test through a deployed app. |
 | Google Maps real test | Extension 2.10.1 Maps business-page lookups not yet proven on a real run. |
 | Gmail restricted scope | OAuth uses `https://mail.google.com/` (restricted): needs Google verification and a yearly security assessment before public users. Kestrel's Google app status is unchecked. |
