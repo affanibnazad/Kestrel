@@ -3,17 +3,17 @@ import Link from "next/link";
 import PageHero from "@/components/page-hero";
 import SiteFooter from "@/components/site-footer";
 import OfferBanner from "@/components/offer-banner";
-import { LAUNCH as INTRO, PLANS, TRIAL_DAYS, introPrice, money } from "@/lib/plans";
+import { LAUNCH as INTRO, PLANS, introPrice, money } from "@/lib/plans";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: `Kestrel plans for freelancers, agencies and B2B teams. Try every feature free for ${TRIAL_DAYS} days, no card needed.`,
+  description: `Kestrel plans for freelancers, agencies and B2B teams. Pay by card or bKash. Cancel any time.`,
   alternates: { canonical: "/pricing" },
 };
 
 const QA: [string, string][] = [
-  ["What happens after the free trial?", `Your trial lasts ${TRIAL_DAYS} days and includes every Pro feature. At the end you choose a plan to keep collecting leads and using AI. Nothing is charged until you choose one. Without a plan your leads stay safe and you can still export them.`],
-  ["Do I need a card to start?", "No. You only need your work email."],
+  ["How do I start?", "Create your account, then choose a plan in the App. Kestrel opens as soon as the plan is paid. An access code from Kestrel also opens it."],
+  ["What if my plan ends?", "Your leads stay safe and you can still see and export them. Choose a plan again to keep collecting leads, sending and using AI."],
   ["Is AI included in the price?", "Kestrel uses your own AI key (Claude, ChatGPT, Gemini or OpenRouter), or your coding assistant with no key at all. You pay your AI provider directly for what you use."],
   ["Can I change plans later?", "Yes. The team owner can move up or down at any time from the App."],
   ["How do I pay?", "By card through Paddle, our payment partner. It handles VAT and sends your receipts. Card plans renew monthly and you can cancel any time from Plan and billing in the App. In Bangladesh you can also pay with bKash for 1, 3 or 12 months."],
@@ -22,7 +22,7 @@ const QA: [string, string][] = [
 export default function PricingPage() {
   return (
     <div className="site">
-      <PageHero eyebrow={INTRO.percent ? `Launch offer: ${INTRO.percent}% off for ${INTRO.months} months` : "Pricing"} title="Simple plans that grow with your team" text={`Start with a ${TRIAL_DAYS}-day free trial. No card needed.`} />
+      <PageHero eyebrow={INTRO.percent ? `Launch offer: ${INTRO.percent}% off for ${INTRO.months} months` : "Pricing"} title="Simple plans that grow with your team" text="Choose the plan that fits your team. Pay by card or bKash, and cancel any time." />
       <main>
         <section className="section">
           <div className="wrap">
@@ -42,7 +42,7 @@ export default function PricingPage() {
                   ) : <p className="price-amount"><b>{money(p.price)}</b><span>per month</span></p>}
                   <p className="price-seats">{p.seats}</p>
                   <ul className="checks">{p.points.map((x) => <li key={x}>{x}</li>)}</ul>
-                  <Link className={`btn ${p.id === "pro" ? "go" : "glass"}`} href={`/signup?plan=${p.id}`}>Start free trial</Link>
+                  <Link className={`btn ${p.id === "pro" ? "go" : "glass"}`} href={`/signup?plan=${p.id}`}>Get started</Link>
                 </article>
               ))}
             </div>

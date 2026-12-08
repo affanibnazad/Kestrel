@@ -101,7 +101,7 @@ type ResolveError = { error: string; isDbError?: boolean; code?: string; custome
 // Turn those into honest messages; anything else is a database/config problem.
 export function kestrelGateError(message: string): ResolveError {
   if (/PLAN_NEEDED/i.test(message)) {
-    return { error: message, code: "plan_needed", customer: "Your free trial has ended. Choose a plan to keep using AI." };
+    return { error: message, code: "plan_needed", customer: "Your team has no active plan. Choose a plan to keep using AI." };
   }
   if (/Only people who can change leads/i.test(message)) {
     return { error: message, code: "role_not_allowed", customer: "Viewers cannot run AI. Ask the team owner to change your role." };

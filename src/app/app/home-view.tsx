@@ -8,7 +8,6 @@ import { BarChart } from "@/components/kit-charts";
 import { RANGES, countByDay, dayLabel, mailByDay, pctLabel, type Change, type MailDay, type Range } from "@/lib/dashboard";
 import { funnelBottlenecks, funnelNextSteps, type FunnelSummary } from "@/lib/funnel";
 import { aboutReady, cleanAbout } from "@/lib/about";
-import { TRIAL_DAYS } from "@/lib/plans";
 import { csvCell } from "@/lib/csv-cell";
 import type { LeadRow } from "@/lib/leads";
 import { BizAvatar, siteOfEmail } from "./biz";
@@ -133,7 +132,7 @@ export default function HomeView({ account, leads, loaded, email, go, demo, onSp
     { done: ext || fromExtension, label: "Install the Kestrel extension", help: "The extension collects leads in your own browser from Google Maps, Search, YouTube, OpenStreetMap and more. Download it, unzip, and load it in Brave or Chrome (about one minute).", action: ["Download", () => go("get")] },
     { done: ext, label: "Connect the extension to this App", help: "Your leads then arrive here by themselves, and your team shares one search progress.", action: ["Connect", () => go("get")] },
     { done: leads.length > 0, label: "Run your first search", help: "Open the extension on Google Maps or Search and collect your first leads, or import leads to try the App.", action: ["Find leads", () => go("import")] },
-    { done: Boolean(account?.chosen_plan) || (account?.plan ?? "trial") !== "trial", label: "Choose a plan", help: `Your ${TRIAL_DAYS}-day trial includes everything. Pick the plan you want to keep.`, action: ["See plans", () => go("plan")] },
+    { done: Boolean(account?.chosen_plan) || (account?.plan ?? "trial") !== "trial", label: "Choose a plan", help: "Pick the plan for your team to start using Kestrel.", action: ["See plans", () => go("plan")] },
     { done: (account?.members?.length ?? 0) > 1, label: "Invite your team", help: "Send your team's join link. Everyone works on the same leads.", action: ["Invite", () => go("team")] },
   ];
   const doneCount = steps.filter((s) => s.done).length;

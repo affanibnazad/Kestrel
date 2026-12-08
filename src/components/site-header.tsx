@@ -36,8 +36,8 @@ export default function SiteHeader({ onColor = false }: { onColor?: boolean }) {
           {NAV.map((n) => <Link key={n.href} href={n.href} className={path === n.href ? "on" : ""}>{n.label}</Link>)}
         </nav>
         <div className="header-end">
-          <Link className="hlink" href="/login">Log in</Link>
-          <Link className={`btn small ${onColor ? "light" : "go"}`} href="/pricing#plans">Start free trial</Link>
+          <Link className="hlink" href="/login">Sign in</Link>
+          <Link className={`btn small ${onColor ? "light" : "go"}`} href="/signup">Get started</Link>
           <button type="button" className="menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="menu" /></button>
         </div>
       </div>
@@ -45,7 +45,7 @@ export default function SiteHeader({ onColor = false }: { onColor?: boolean }) {
       {open ? (
         <nav className="mobile-nav" aria-label="Mobile">
           {NAV.map((n) => <Link key={n.href} href={n.href} onClick={() => setOpen(false)}>{n.label}</Link>)}
-          <Link href="/login" onClick={() => setOpen(false)}>Log in</Link>
+          <Link href="/login" onClick={() => setOpen(false)}>Sign in</Link>
         </nav>
       ) : null}
     </header>

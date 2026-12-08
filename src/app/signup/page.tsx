@@ -4,21 +4,22 @@ import { createClient } from "@supabase/supabase-js";
 import AuthLayout from "@/components/auth-layout";
 import { Tip } from "@/components/ui";
 import { SUPABASE_KEY, SUPABASE_URL, supabaseReady } from "@/lib/supabase/config";
-import { TRIAL_DAYS, type PlanId } from "@/lib/plans";
+import { type PlanId } from "@/lib/plans";
 import SignupForm from "./form";
 
 export const metadata: Metadata = {
-  title: "Start your free trial",
-  description: `Create your Kestrel account and try every feature free for ${TRIAL_DAYS} days. No card needed.`,
+  title: "Create your Kestrel account",
+  description: "Create your Kestrel account, then choose a plan. Pay by card or bKash, or use an access code.",
   alternates: { canonical: "/signup" },
 };
 
-// Sign up: a new account starts a free trial (with the plan picked on Pricing); with ?team=CODE it joins that team.
+// Sign up: a new account, then Choose a plan (no trial for new teams since 9 Dec 2026; the plan picked on Pricing is kept);
+// with ?team=CODE it joins that team.
 export default function SignupPage({ searchParams }: PageProps<"/signup">) {
   return (
     <AuthLayout
-      title={<>Create your account <Tip text="We email you a one-time link instead of a password. Your trial starts when you open it." /></>}
-      sub={`${TRIAL_DAYS}-day free trial with every feature. No card needed.`}
+      title={<>Create your account <Tip text="We email you a one-time link instead of a password. Then you choose a plan." /></>}
+      sub="Choose a plan after you sign up. Pay by card or bKash, or use an access code."
     >
       <Suspense fallback={<SignupForm ready={supabaseReady} joinCode="" teamName={null} plan="pro" />}>
         <WithTeam searchParams={searchParams} />

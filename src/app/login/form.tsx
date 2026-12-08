@@ -80,8 +80,8 @@ export default function LoginForm({ ready, linkError }: { ready: boolean; linkEr
       const again = await sb.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: callback() } });
       setState("error");
       setMessage(again.error
-        ? "There is no Kestrel account for this email yet. Start a free trial, or ask your team owner for the team join link."
-        : "If you started signing up with this email, we have sent your confirmation email again: open it to finish. Otherwise, start a free trial.");
+        ? "There is no Kestrel account for this email yet. Get started to make one, or ask your team owner for the team join link."
+        : "If you started signing up with this email, we have sent your confirmation email again: open it to finish. Otherwise, get started to make an account.");
       return;
     }
     setState("error");
@@ -125,7 +125,7 @@ export default function LoginForm({ ready, linkError }: { ready: boolean; linkEr
         </form>
       )}
       {message ? <p className="login-note bad" role="alert">{message}</p> : null}
-      <p className="auth-alt">New to Kestrel? <Link href="/pricing#plans">Start a free trial</Link></p>
+      <p className="auth-alt">New to Kestrel? <Link href="/signup">Get started</Link></p>
     </div>
   );
 }

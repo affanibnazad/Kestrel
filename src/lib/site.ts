@@ -24,7 +24,7 @@ export const NAV = [
 ];
 
 export const FOOTER = [
-  { title: "Product", links: [["/features", "Features"], ["/how-it-works", "How it works"], ["/use-cases", "Use cases"], ["/security", "Security"], ["/pricing", "Pricing"], ["/pricing#plans", "Start free trial"]] },
+  { title: "Product", links: [["/features", "Features"], ["/how-it-works", "How it works"], ["/use-cases", "Use cases"], ["/security", "Security"], ["/pricing", "Pricing"], ["/signup", "Get started"]] },
   { title: "Resources", links: [["/help", "Help centre"], ["/help#install", "Get the extension"], ["/help#ai", "AI guides"], ["/help#safety", "Safe collecting"]] },
   { title: "Company", links: [["/about", "About"], ["/creators", "Creator program"], ["/contact", "Contact"]] },
   { title: "Legal", links: [["/privacy", "Privacy Policy"], ["/terms", "Terms of Service"], ["/cookies", "Cookie Policy"], ["/acceptable-use", "Acceptable Use"], ["/dpa", "Data Processing"], ["/subprocessors", "Sub-processors"]] },

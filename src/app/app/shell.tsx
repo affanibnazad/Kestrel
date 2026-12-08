@@ -1328,7 +1328,7 @@ export default function AppShell({ email, loading = false, preview = false, acco
             </div>
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
               <a href="/login" className="btn small" style={{ borderRadius: "9999px", textDecoration: "none", fontSize: "12px", padding: "4px 12px" }}>Sign In</a>
-              <a href="/signup" className="btn go small" style={{ borderRadius: "9999px", textDecoration: "none", fontSize: "12px", padding: "4px 12px" }}>Start Free Trial</a>
+              <a href="/signup" className="btn go small" style={{ borderRadius: "9999px", textDecoration: "none", fontSize: "12px", padding: "4px 12px" }}>Get started</a>
             </div>
           </div>
         ) : null}
@@ -1989,7 +1989,7 @@ function PlanView({ account }: { account: Account | null }) {
   }
   return (
     <div className="app-page">
-      <header className="head"><div><h1>Plan and billing <Tip text="Your free trial includes everything. After it ends, choose a plan to keep collecting leads and using AI. Card payments are handled by Paddle: cards, VAT or sales tax, and receipts. Cancel any time. In Bangladesh you can also pay with bKash, 1, 3 or 12 months at a time." /></h1><span className="sub">{free || status}</span></div>
+      <header className="head"><div><h1>Plan and billing <Tip text="Choose a plan to collect leads, send and use AI. Teams that started before 9 December keep their free trial to its end date. Card payments are handled by Paddle: cards, VAT or sales tax, and receipts. Cancel any time. In Bangladesh you can also pay with bKash, 1, 3 or 12 months at a time." /></h1><span className="sub">{free || status}</span></div>
         <div className="head-actions">
           {owner && account?.billing_portal ? <a className="btn glass small" href={account.billing_portal} target="_blank" rel="noreferrer">Manage billing</a> : null}
           {owner ? <button type="button" className="btn glass small" onClick={() => { setCodeMsg(""); setCodeOpen(true); }}>Have an access code?</button> : null}
