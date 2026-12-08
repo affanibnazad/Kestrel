@@ -776,6 +776,12 @@
         "at": "2026-12-08",
         "sha256": "5af3e03bb18180801bf63794297ab3e15f77c5882c190754c75b4c4bd26a3326"
       }
+    },
+    "20261208d_paddle_discounts.sql": {
+      "staging": {
+        "at": "2026-12-08",
+        "sha256": "21ea11fc6fde1e43ee623607f1d0680a04dc4d8d39b2e0988473f97cf030d1fe"
+      }
     }
   }
 }
