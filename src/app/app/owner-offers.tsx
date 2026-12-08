@@ -11,19 +11,19 @@ import { offerText } from "@/lib/offers";
 
 // Owner → Offers (Kestrel admins, database 046 + 20261208d). Make offers without touching code or Paddle:
 // "Everyone" (pricing page + applied at checkout), "Code" (typed at sign-up or on the Plan page), and the one "Creators"
-// offer every creator's code gives. Kestrel makes each offer as a Paddle discount (with the Paddle key from Owner →
-// Payments) and adds it to the team's card checkout.
+// offer every creator's code gives. At a card checkout Kestrel adds the team's offer to the Paddle checkout itself, so
+// nothing is made in Paddle.
 type Kind = "everyone" | "code" | "creators";
 type Offer = { id: string; name: string; code: string | null; kind: Kind; amount_type: "percent" | "fixed"; amount: number; duration: "once" | "repeating" | "forever";
   months: number | null; plans: string[]; starts_at: string | null; ends_at: string | null; max_uses: number | null; active: boolean; live: boolean;
-  paddle_discount_id: string | null; paddle_synced_at: string | null; paddle_error: string | null; uses: number; paying: number };
+  uses: number; paying: number };
 type Creator = { id: string; name: string; code: string; status: string };
 type Data = { offers: Offer[]; creators: Creator[] };
-type Draft = Omit<Offer, "live" | "paddle_discount_id" | "paddle_synced_at" | "paddle_error" | "uses" | "paying" | "id"> & { id: string | null };
+type Draft = Omit<Offer, "live" | "uses" | "paying" | "id"> & { id: string | null };
 
 const KIND_NAME: Record<Kind, string> = { everyone: "Everyone", code: "Code only", creators: "Creators" };
 const HELP = {
-  page: "Make discounts here. Kestrel makes the same discount in Paddle and adds it to the team's card checkout, so the customer sees the lower price. A Paddle sandbox key (Owner → Payments) makes test discounts.",
+  page: "Make discounts here. Kestrel adds the team's discount to its card checkout in Paddle, so the customer sees the lower price. Nothing needs to be made in Paddle. bKash payments are full price.",
   kind: "Everyone: shown on the pricing page and applied at checkout by itself (one at a time). Code only: people type the code at sign-up or on the Plan page. Creators: the discount every creator's code gives.",
   duration: "Once: only the first payment. For N months: every payment for that many months. Forever: every payment.",
   plans: "Leave all unticked for every plan.",
@@ -68,7 +68,7 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
     if (await post({ action: "save", offer: draft }, "save")) setDraft(null);
   }
   async function remove(o: Offer) {
-    if (!await askConfirm(`Delete “${o.name}”? Its code ${o.code} stops working, and its Paddle discount is archived.`)) return;
+    if (!await askConfirm(`Delete “${o.name}”? Its code ${o.code} stops working for new checkouts.`)) return;
     post({ action: "delete", id: o.id }, "delete");
   }
 
@@ -77,18 +77,13 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
   const creatorOffer = d.offers.find((o) => o.kind === "creators");
   const others = d.offers.filter((o) => o.kind !== "creators");
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((x) => (x ? { ...x, [k]: v } : x));
-  // The offer's state in Paddle, with "Try again" when it is not made or had a problem.
-  const paddle = (o: Offer) => (
-    <>{o.paddle_error ? <span className="ow-tag t-red" title={o.paddle_error}><i />Problem</span> : !o.active ? "—" : o.paddle_discount_id ? <span className="ow-tag t-green"><i />Ready</span> : <span className="ow-tag t-orange"><i />Not made</span>}
-      {o.paddle_error || (!o.paddle_discount_id && o.active) ? <small><button type="button" className="ow-link" disabled={Boolean(busy)} onClick={() => post({ action: "sync", id: o.id }, "sync")}>Try again</button></small> : null}</>
-  );
   const sel = (children: React.ReactNode, value: string, onChange: (v: string) => void, disabled = false) => (
     <span className="ow-select"><select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>{children}</select><ChevronDown size={16} className="ow-caret" aria-hidden="true" /></span>
   );
 
   return (
     <>
-      <p className="ow-note">Make discounts here. Kestrel makes the same discount in Paddle and adds it at checkout, so the price matches. <Tip text={HELP.page} /></p>
+      <p className="ow-note">Make discounts here. Kestrel adds them to the card checkout in Paddle, so the price matches. <Tip text={HELP.page} /></p>
 
       {creatorOffer ? (
         <section className="ow-panel">
@@ -99,7 +94,7 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
             </span>
           </div>
           <p className="ow-note">Every creator code gives <b>{offerText(creatorOffer)}</b>.</p>
-          <p className="ow-muted">{d.creators.length} creators · Paddle: {paddle(creatorOffer)}</p>
+          <p className="ow-muted">{d.creators.length} creators</p>
         </section>
       ) : null}
 
@@ -111,7 +106,7 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
         {others.length ? (
           <div className="ow-panel ow-flush"><div className="ow-scroll">
             <table className="ow-table">
-              <thead><tr><th>Offer</th><th>Who</th><th>Discount</th><th>Dates</th><th className="num">Used</th><th>Paddle</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th>Offer</th><th>Who</th><th>Discount</th><th>Dates</th><th className="num">Used</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{others.map((o) => (
                 <tr key={o.id}>
                   <td><b>{o.name}</b><small className="ow-mono">{o.code}</small></td>
@@ -119,7 +114,6 @@ export default function OwnerOffers({ toast }: { toast: (t: string) => void }) {
                   <td className="wrap">{offerText(o)}<small>{o.plans.length ? o.plans.map((p) => PLANS.find((x) => x.id === p)?.name ?? p).join(", ") : "All plans"}</small></td>
                   <td>{o.starts_at ? `From ${new Date(o.starts_at).toLocaleDateString()}` : "Now"}<small>{o.ends_at ? `to ${new Date(o.ends_at).toLocaleDateString()}` : "No end"}</small></td>
                   <td className="num">{o.uses}{o.max_uses ? ` / ${o.max_uses}` : ""}<small>{o.paying} paying</small></td>
-                  <td>{paddle(o)}</td>
                   <td className="end"><span className="ow-acts"><button type="button" className="ow-link" onClick={() => setDraft({ ...o })}>Edit</button><button type="button" className="ow-link bad" onClick={() => remove(o)}>Delete</button></span></td>
                 </tr>))}</tbody>
             </table>

@@ -32,5 +32,13 @@ checkout ignored them and customers paid full price. Goal: finish payments as so
 - Database: new `offers.paddle_discount_id / paddle_synced_at / paddle_error`, `offer_mark_paddle()`, `checkout_paddle_discount(plan)`; `offers_admin()` returns Paddle fields and plan price ids, no Lemon block.
 - The Lemon receiver `/api/billing/webhook` is archived only if a read-only live check shows no team paying through Lemon.
 
+## Change during the build (8 Dec 2026)
+The staging Paddle key had no permission for saved discounts, and Affan could not sign in to Paddle to make a new key.
+Paddle also accepts a one-off `discount` object on the checkout transaction, which works with the existing key (tested on
+the sandbox: Pro $19.00 with −$1.90 for the first 2 payments). So the build uses that instead of saved discounts:
+nothing is synced to Paddle, Owner → Offers only saves offers, and `checkout_offer(plan)` gives checkout the offer.
+"Max teams" is checked by Kestrel when a checkout starts (Paddle's usage limit is not used); two checkouts opened at
+the same moment could pass the limit by one, which is acceptable for promotional offers.
+
 ## Left to the builder
 Wording of notes in Owner → Offers; test script shape (real Paddle sandbox on staging, no mocks).

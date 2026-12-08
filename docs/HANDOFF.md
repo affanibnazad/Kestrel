@@ -88,7 +88,7 @@ Current: 2.10.2 (`a3bddf70…138976`, 437,481 bytes; safer website reading). 2.1
 
 | Area | State |
 |---|---|
-| Real payments | Paddle (cards) + bKash are built; Paddle **live** needs Paddle's website approval and Affan's live keys. Offers and creator codes are Paddle discounts (branch `claude/paddle-discounts`, 8 Dec, migration 20261208d on staging only). Not done: bKash discounts, bKash email reminders, dropping the old `ls_*` columns and Lemon functions. |
+| Real payments | Paddle (cards) + bKash are built; Paddle **live** needs Paddle's website approval and Affan's live keys. Offers and creator codes discount card checkouts (branch `claude/paddle-discounts`, 8 Dec, migration 20261208d on staging only). Not done: bKash discounts, bKash email reminders, dropping the old `ls_*` columns and Lemon functions. |
 | Anything after a reply | Reply to pipeline routing, onboarding, project tracking, email alerts when a proposal is accepted. (Proposals step 1 is built, see above.) |
 | Autopilot | Parked. Nav hidden; `/app?view=autopilot` goes to Home. |
 | Standalone Kestrel AI chat | Parked in `parked/kestrel-ai-chat/`. |
@@ -99,7 +99,7 @@ Current: 2.10.2 (`a3bddf70…138976`, 437,481 bytes; safer website reading). 2.1
 |---|---|
 | Proposals live (8 Dec) | With Affan's OK: run 20261208a then 20261208b on live, record them in `supabase/applied-migrations.json`, merge the proposals PR, deploy. The staging test team's AI key (Groq) hit `rate_limited` often on 8 Dec; the e2e script waits and retries, and says "skip" for the AI step if Groq never answers. |
 | Deploy PR 88 | Affan: `bash scripts/deploy-vercel.sh`. |
-| Payments | Merged (PR 85). Paddle sandbox keys are in staging Owner → Payments. Discounts: `claude/paddle-discounts` — each offer is one Paddle discount (no code, only Kestrel applies it at card checkout). Check: `scripts/verify-paddle-discounts.mjs` (staging, real Paddle sandbox). The Paddle API key needs Discounts read + write permission. Details: `docs/PAYMENTS.md`. |
+| Payments | Merged (PR 85). Paddle sandbox keys are in staging Owner → Payments. Discounts: `claude/paddle-discounts` — Kestrel adds the team's offer to the Paddle checkout as a one-off discount; nothing is made in Paddle. Check: `scripts/verify-paddle-discounts.mjs` (staging, real Paddle sandbox, 10/10 on 8 Dec). Details: `docs/PAYMENTS.md`. |
 | bKash | Sandbox only. Live bKash needs a trade licence/TIN, which Affan probably doesn't have. bka.sh and paddle.com are unreachable from cloud and Mac sandboxes; test through a deployed app. |
 | Google Maps real test | Extension 2.10.1 Maps business-page lookups not yet proven on a real run. |
 | Gmail restricted scope | OAuth uses `https://mail.google.com/` (restricted): needs Google verification and a yearly security assessment before public users. Kestrel's Google app status is unchecked. |

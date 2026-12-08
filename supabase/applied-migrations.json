@@ -780,7 +780,7 @@
     "20261208d_paddle_discounts.sql": {
       "staging": {
         "at": "2026-12-08",
-        "sha256": "714d4e7ab8ad16c95022a8e275733da86a23a26ecada01f99541085e39540a0f"
+        "sha256": "e2ddd5c7a39df0ea9cb131fdc315c8a124e3a238717300f1b3a1443dc3a89cf2"
       }
     }
   }

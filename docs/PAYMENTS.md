@@ -10,7 +10,7 @@ Lemon Squeezy is removed from the App (8 Dec 2026); its old files are in `docs/a
 | Card payments (USD) | Paddle. `src/lib/billing/paddle.ts`, `/api/billing/checkout`, `/pay`, `/api/billing/paddle` (webhook), `/api/billing/portal` |
 | bKash (BDT, prepaid 1, 3 or 12 months) | database `20261207e_billing_bkash.sql`. `src/lib/billing/bkash.ts`, `/api/billing/checkout?provider=bkash`, `/api/billing/bkash` (callback: executes on bKash's server, database checks id and amount), `/api/billing/bkash/refund` (Owner → Payments) |
 | Keys and prices | Owner → Payments. Keys go to Supabase Vault; the server reads them with `billing_config(MAIL_SERVER_SECRET)` |
-| Offers and creator codes | database `20261208d_paddle_discounts.sql`. Owner → Offers makes one Paddle discount per offer (the creator offer too) with no code and `enabled_for_checkout: false`, so only Kestrel applies it. `/api/billing/checkout` asks `checkout_paddle_discount(plan)` (creator > team's code > offer for everyone) and passes `discount_id`. Off or deleted = archived in Paddle (Paddle has no delete). Card only; bKash pays full price |
+| Offers and creator codes | database `20261208d_paddle_discounts.sql`. `/api/billing/checkout` asks `checkout_offer(plan)` (creator > team's code > offer for everyone) and adds it to the Paddle transaction as a one-off `discount` (`checkoutDiscount()` in `paddle.ts`). Nothing is made in Paddle, and no extra key permission is needed. Paddle keeps a recurring discount on the subscription (for N months = the first N payments). Card only; bKash pays full price. Check: `scripts/verify-paddle-discounts.mjs` |
 | Creator commission | `billing_commission()` on each paid payment, in US cents before tax; reversed on refund |
 
 ## Set up Paddle (clicks only)
@@ -18,7 +18,7 @@ Lemon Squeezy is removed from the App (8 Dec 2026); its old files are in `docs/a
 1. Make a Paddle **sandbox** account (sandbox-vendors.paddle.com). Live comes later, after Paddle approves the website.
 2. Paddle → Catalog: one product "Kestrel", with three monthly prices: Starter $9, Pro $19, Agency $49.
 3. Paddle → Checkout → Checkout settings: default payment link `https://<site>/pay`.
-4. Paddle → Developer tools → Authentication: make an API key (permissions: transactions, subscriptions, customers, prices and products read, **discounts read + write**) and a client-side token.
+4. Paddle → Developer tools → Authentication: make an API key and a client-side token.
 5. Paddle → Developer tools → Notifications: new destination `https://<site>/api/billing/paddle`, all `subscription.*`,
    `transaction.completed`, `adjustment.created`, `adjustment.updated` events. Copy its secret key.
 6. Kestrel → Owner → Payments: paste the API key, webhook secret and client-side token, then each price's `pri_…` id.

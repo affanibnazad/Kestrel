@@ -1,7 +1,5 @@
--- Rollback of 20261208d_paddle_discounts.sql: back to the 046 versions (Lemon Squeezy fields). Keeps the new columns'
--- data unless the last line is run.
-drop function if exists public.checkout_paddle_discount(text);
-drop function if exists public.offer_mark_paddle(uuid, text, text);
+-- Rollback of 20261208d_paddle_discounts.sql: back to the 046 Owner → Offers data (with the Lemon Squeezy fields).
+drop function if exists public.checkout_offer(text);
 create or replace function public.offers_admin() returns json
 language sql stable security definer set search_path = public as $$
   select case when not coalesce(public.is_admin(), false) then null else json_build_object(
@@ -18,13 +16,3 @@ language sql stable security definer set search_path = public as $$
     'lemon', (select json_build_object('has_key', s.secret_id is not null, 'last4', s.last4, 'store_id', s.store_id, 'test_mode', s.test_mode,
         'checked_at', s.checked_at, 'check_ok', s.check_ok, 'check_note', s.check_note) from lemon_settings s where s.id)) end;
 $$;
-create or replace function public.offer_delete(o_id uuid) returns text
-language plpgsql security definer set search_path = public as $$
-declare ls text;
-begin
-  if not coalesce(public.is_admin(), false) then raise exception 'Only Kestrel admins can change offers'; end if;
-  delete from offers where id = o_id and kind <> 'creators' returning ls_discount_id into ls;
-  if not found then raise exception 'Offer not found (the creator offer cannot be deleted, only changed)'; end if;
-  return ls;
-end $$;
--- alter table public.offers drop column if exists paddle_discount_id, drop column if exists paddle_synced_at, drop column if exists paddle_error;
