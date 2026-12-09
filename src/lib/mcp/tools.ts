@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Row-level security decides what it can see and change: only their current team, with their role.
 export type Account = { team_id: string; team_name: string; role: string; plan: string; active: boolean; full_name?: string; access_until?: string | null };
 
-export function buildKestrelMcp(sb: SupabaseClient, acct: Account, ctx: { origin: string; token: string }): McpServer {
+export function buildKestrelMcp(sb: SupabaseClient, acct: Account, ctx: { origin: string; token: string; userId?: string }): McpServer {
   const s = new McpServer({ name: "kestrel", version: "2.0.0" }, {
     instructions: "Kestrel is the user's B2B lead research and cold email app. These tools work in the user's own Kestrel team only. "
       + "For AI scoring and email writing, call get_ai_task, do the work yourself following its instructions, then save_ai_results. "
@@ -41,7 +41,8 @@ export function buildKestrelMcp(sb: SupabaseClient, acct: Account, ctx: { origin
     try { return out(await fn(a, await gate())); } catch (e) { return fail((e as Error).message); }
   };
   // Tools that email people or cannot be undone are marked destructive, so Claude Code / Codex always ask the person first.
-  const RISKY = new Set(["start_campaign", "add_leads_to_campaign", "stop_campaign", "reply", "remove_do_not_contact"]);
+  // set_approval too: approving is the person's own check before outreach, so the AI app must ask them each time.
+  const RISKY = new Set(["start_campaign", "add_leads_to_campaign", "stop_campaign", "reply", "remove_do_not_contact", "set_approval"]);
   const tool = (name: string, description: string, shape: z.ZodRawShape, fn: (a: Record<string, unknown>, acct: Account) => Promise<unknown>, readOnly = false) =>
     s.registerTool(name, { description, inputSchema: shape, annotations: { readOnlyHint: readOnly, destructiveHint: RISKY.has(name), openWorldHint: RISKY.has(name) } }, safe(fn) as never);
   // The App's own server routes (AI checks, finding emails, replies), called as this person with their own sign-in.
@@ -96,9 +97,10 @@ export function buildKestrelMcp(sb: SupabaseClient, acct: Account, ctx: { origin
   }, true);
   tool("find_leads", "Search leads by words (name, category, location) and filters. Returns up to 500 with ids, plus the total that match. added_since (YYYY-MM-DD) keeps only leads added since that day.", {
     query: z.string().max(120).optional(), fit: z.enum(["Good", "Maybe", "No"]).optional(), tier: z.enum(["A", "B", "C"]).optional(),
-    has_email: z.boolean().optional(), not_scored: z.boolean().optional(), no_written_email: z.boolean().optional(), list_id: z.string().regex(UUID).optional(),
+    has_email: z.boolean().optional(), not_scored: z.boolean().optional(), no_written_email: z.boolean().optional(),
+    approved: z.boolean().optional().describe("true: approved for outreach; false: not approved yet"), researched: z.boolean().optional().describe("true: website research done; false: not yet"), list_id: z.string().regex(UUID).optional(),
     added_since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), limit: z.number().int().min(1).max(500).optional() }, async (a) => {
-    let q = T("leads").select("id,name,category,location,email,website,verdict,score,tier,status,created_at", { count: "exact" }).neq("status", "removed").order("created_at", { ascending: false }).limit(Number(a.limit) || 50);
+    let q = T("leads").select("id,name,category,location,email,website,verdict,score,tier,status,outreach_approved,researched:data->research->>at,created_at", { count: "exact" }).neq("status", "removed").order("created_at", { ascending: false }).limit(Number(a.limit) || 50);
     if (a.added_since) q = q.gte("created_at", `${a.added_since}T00:00:00Z`);
     for (const w of words(String(a.query ?? ""))) q = q.or(`name.ilike.%${w}%,category.ilike.%${w}%,location.ilike.%${w}%`);
     if (a.fit) q = q.eq("verdict", String(a.fit));
@@ -106,21 +108,28 @@ export function buildKestrelMcp(sb: SupabaseClient, acct: Account, ctx: { origin
     if (a.has_email) q = q.not("email", "is", null);
     if (a.not_scored) q = q.is("verdict", null);
     if (a.no_written_email) q = q.is("data->outreach", null);
+    if (a.approved === true) q = q.eq("outreach_approved", true);
+    if (a.approved === false) q = q.or("outreach_approved.is.null,outreach_approved.eq.false");
+    if (a.researched === true) q = q.not("data->research", "is", null);
+    if (a.researched === false) q = q.is("data->research", null);
     if (a.list_id) { const { data: l } = await T("list_leads").select("lead_id").eq("list_id", String(a.list_id)).limit(5000); q = q.in("id", ((l ?? []) as { lead_id: string }[]).map((x) => x.lead_id)); }
     const r = await q;
-    const rows = (r.data ?? []) as { id: string; email: string | null; name: string | null }[];
+    const rows = (r.data ?? []) as { id: string; email: string | null; name: string | null; outreach_approved?: boolean | null; researched?: string | null }[];
     const st = rows.length ? await campaignState(rows.map((x) => x.id)) : {};
     return db(r, { total_matching: r.count ?? null, showing: rows.length,
-      leads: outside(rows.map((x) => ({ ...x, name_from_email: nameFromEmail(x.email, x.name) || null, campaign: st[x.id] ?? null }))) });
+      leads: outside(rows.map(({ outreach_approved, researched, ...x }) => ({ ...x, approved: Boolean(outreach_approved), researched: Boolean(researched), name_from_email: nameFromEmail(x.email, x.name) || null, campaign: st[x.id] ?? null }))) });
   }, true);
   tool("get_lead", "One lead in detail, with its written emails if any.", { lead_id: z.string().regex(UUID) }, async (a) => {
-    const r = await T("leads").select("id,name,category,location,email,phone,website,verdict,reason,score,tier,status,source,data").eq("id", String(a.lead_id)).maybeSingle();
+    const r = await T("leads").select("id,name,category,location,email,phone,website,verdict,reason,score,tier,status,source,outreach_approved,data").eq("id", String(a.lead_id)).maybeSingle();
     if (!r.data) throw new Error("Lead not found.");
-    const { data: d, id, verdict, score, tier, status, source, ...details } = r.data as Record<string, unknown> & { data?: Record<string, unknown> };
+    const { data: d, id, verdict, score, tier, status, source, outreach_approved, ...details } = r.data as Record<string, unknown> & { data?: Record<string, unknown> };
     const st = (await campaignState([String(id)]))[String(id)] ?? null;
-    return { lead: { id, verdict, score, tier, status, source, has_written_email: Boolean(d?.outreach), campaign: st,
+    const research = d?.research as { problem?: string; how?: string; observations?: { fact?: string; quote?: string }[] } | undefined;
+    return { lead: { id, verdict, score, tier, status, source, approved: Boolean(outreach_approved), researched: Boolean(research), has_written_email: Boolean(d?.outreach), campaign: st,
       name_from_email: nameFromEmail(String((details as { email?: string }).email ?? ""), String((details as { name?: string }).name ?? "")) || null },
-      details: outside({ ...details, website_text: String(d?.description ?? "").slice(0, 600), contacts: d?.contacts ?? [], emails: d?.emails ?? [], written: d?.outreach ?? null }) };
+      details: outside({ ...details, website_text: String(d?.description ?? "").slice(0, 600), contacts: d?.contacts ?? [], emails: d?.emails ?? [],
+        research: research ? { problem: research.problem ?? "", how: research.how ?? "", observations: (research.observations ?? []).map((o) => o.quote || o.fact || "").filter(Boolean).slice(0, 8) } : null,
+        written: d?.outreach ?? null }) };
   }, true);
   tool("lists", "The team's lead lists, with how many leads each has and how many are Good, Maybe or No.", {}, async () => {
     const r = await T("lists").select("id,name").order("name");
@@ -195,6 +204,45 @@ export function buildKestrelMcp(sb: SupabaseClient, acct: Account, ctx: { origin
     task: z.enum(["score", "emails"]), offer_id: z.string().regex(UUID), sequence: z.string().max(40).optional(),
     results: z.array(z.object({ lead_id: z.string().regex(UUID), answer: z.record(z.unknown()) })).min(1).max(50) }, async (a) => {
     const r = await app("/api/mcp/ai-save", a); if (r.error) throw new Error(String(r.error)); return r;
+  });
+
+  // ---- Lead Brain (Affan, 9 Dec 2026): the same steps as the App's Lead Brain map, usable from Claude.
+  tool("lead_brain", "Where your leads are in Lead Brain: collected, researched, scored, waiting for your approval, approved without emails, ready to send (approved with written emails, not in a campaign) and in a campaign.", {}, async () => {
+    const head = { count: "exact" as const, head: true };
+    const live = () => T("leads").select("id", head).neq("status", "removed");
+    const notApproved = "outreach_approved.is.null,outreach_approved.eq.false";
+    const [all, unscored, researched, good, toApprove, approved, approvedNoEmail, ready, inCampaign] = await Promise.all([
+      live(), live().is("verdict", null), live().not("data->research", "is", null), live().eq("verdict", "Good"),
+      live().eq("verdict", "Good").or(notApproved), live().eq("outreach_approved", true),
+      live().eq("outreach_approved", true).is("data->outreach", null),
+      live().eq("outreach_approved", true).not("data->outreach", "is", null).not("email", "is", null),
+      T("campaign_leads").select("lead_id", head)]);
+    const n = (r: { count: number | null }) => r.count ?? 0;
+    return { leads: n(all), not_scored: n(unscored), researched: n(researched), good_fit: n(good), waiting_for_your_approval: n(toApprove),
+      approved: n(approved), approved_but_no_written_email: n(approvedNoEmail), ready_to_send: n(ready), in_a_campaign: n(inCampaign),
+      steps: "Collect, then research (research_leads), score (get_ai_task score), you approve (set_approval), write (get_ai_task emails), then a campaign. ready_to_send counts approved leads that have written emails and an email address; some may already be in a campaign." };
+  }, true);
+  tool("research_leads", "Research leads' websites with Kestrel's research bot (the Research step), so emails can quote real facts. Up to 8 leads per call; uses the team's AI the same way as the Research button.", {
+    lead_ids: z.array(z.string().regex(UUID)).min(1).max(8), offer_id: z.string().regex(UUID).optional().describe("Default: the team's current offer") }, async (a) => {
+    const r = await app("/api/ai", { task: "research", ids: a.lead_ids, offerId: a.offer_id ?? "current" });
+    if (r.error && !Array.isArray(r.done)) throw new Error(String(r.error));
+    const done = (Array.isArray(r.done) ? r.done : []) as { id?: string }[];
+    return { researched: done.map((x) => x.id).filter(Boolean), skipped: r.skipped ?? [], ...(r.remaining ? { not_done_yet: r.remaining, next: "Call research_leads again with not_done_yet." } : {}) };
+  });
+  tool("set_approval", "Approve leads for outreach, put them back to Review (undo an approval), or reject them (removed). Same as the Approved / Review / Rejected badge in Leads. Approving is the person's own decision: ask the user first and name the leads.", {
+    lead_ids: ids, state: z.enum(["approved", "review", "rejected"]) }, async (a) => {
+    const list = a.lead_ids as string[];
+    if (a.state === "approved") {
+      const r = await T("leads").update({ outreach_approved: true, outreach_approved_at: new Date().toISOString(), outreach_approved_by: ctx.userId ?? null }).in("id", list);
+      db(r, null);
+      db(await T("leads").update({ status: "new" }).in("id", list).eq("status", "removed"), null);   // an approved lead is never left removed
+      return { approved: list.length };
+    }
+    const off = { outreach_approved: false, outreach_approved_at: null, outreach_approved_by: null };
+    if (a.state === "rejected") return db(await T("leads").update({ ...off, status: "removed" }).in("id", list), { rejected: list.length });
+    db(await T("leads").update(off).in("id", list), null);
+    db(await T("leads").update({ status: "new" }).in("id", list).eq("status", "removed"), null);
+    return { back_to_review: list.length };
   });
 
   // ---- change things (your role and plan decide what is allowed)
