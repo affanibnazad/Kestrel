@@ -601,7 +601,7 @@ async function openPlacePages(leads, query) {
       await navigate(`${lead.url}?hl=en`);
       await countUse("mapsPlace");
       tried += 1;
-      const page = await call(engine.tab, ["pages/maps.js"], (o) => globalThis.__quarryMaps(o), [{ scrollRounds: 0, maxPerSearch: 1,
+      const page = await call(engine.tab, ["pages/maps.js"], (o) => globalThis.__quarryMaps(o), [{ scrollRounds: 0, maxPerSearch: 1, waitRounds: 40,
         rules: QuarryRules.get("maps"), blocked: QuarryRules.get("google")["re:blocked"] }]);
       if (HALT[page.status]) return { tried, found, halt: page.status };
       if (L.applyPlacePage(lead, page.places[0])) found += 1;
@@ -1343,6 +1343,14 @@ async function init() {
     cfg.limits.siteWorkers = Math.max(cfg.limits.siteWorkers, 6);
     cfg.limits.siteTimeout = Math.min(cfg.limits.siteTimeout, 8);
     saveCfg();
+  }
+  // 2.10.3: Maps business pages are off by default. Settings and playbooks that still hold the 2.10.0 default
+  // (15 or 30) are switched to 0 once; a number you chose yourself is kept.
+  if (!(await DB.get("placePagesChecked", false))) {
+    if (L.placePagesOff(cfg)) { saveCfg(); log("Maps business pages are now off by default, so searches are faster. Turn them on under Limits → Business pages per Maps search."); }
+    const books = await DB.get("playbooks", {});
+    if (Object.values(books).map((b) => L.placePagesOff(b)).some(Boolean)) await DB.set("playbooks", books);
+    await DB.set("placePagesChecked", true);
   }
   UI.fillMark($("brand"));
   $("brand").append(UI.el("button", { class: "ver", title: "What's New", text: QuarryGate.version(), onclick: () => QuarryGate.whatsNew() }));

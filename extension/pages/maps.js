@@ -19,7 +19,10 @@ globalThis.__quarryMaps = async (options) => {
   // address, only a website or phone, so those count too (7 Dec 2026).
   const placeReady = () => one(document, "placeAddress", 'button[data-item-id="address"]') || one(document, "placeSite", 'a[data-item-id="authority"]')
     || one(document, "placePhone", 'button[data-item-id^="phone"]');
-  for (let i = 0; i < 120 && !feed; i++) {
+  // How long to wait for the page: 120 x 150 ms = 18 s for a search. A business page passes fewer rounds (2.10.3),
+  // so a page with no contact line costs a few seconds, not 18.
+  const waitRounds = Number(options.waitRounds) > 0 ? Number(options.waitRounds) : 120;
+  for (let i = 0; i < waitRounds && !feed; i++) {
     feed = one(document, "feed", 'div[role="feed"]');
     if (feed || placeReady()) break;
     await sleep(150);
