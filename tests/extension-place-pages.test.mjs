@@ -60,16 +60,33 @@ describe("Refine: need website / phone with business pages", () => {
 });
 
 describe("defaults and safety presets", () => {
-  it("business pages are on with a cap, and have their own daily limit", () => {
-    assert.equal(L.DEFAULTS.limits.placeLookups, 15);
+  it("business pages are off by default (2.10.3), and keep their own daily limit", () => {
+    assert.equal(L.DEFAULTS.limits.placeLookups, 0);
     assert.equal(L.DEFAULTS.safety.daily.mapsPlace, 300);
-    assert.equal(L.SAFETY_PRESETS.safe.limits.placeLookups, 15);
+    assert.equal(L.SAFETY_PRESETS.safe.limits.placeLookups, 0);
+    assert.equal(L.SAFETY_PRESETS.balanced.limits.placeLookups, 0);
     assert.equal(L.SAFETY_PRESETS.balanced.daily.mapsPlace, 600);
+    assert.deepEqual(L.needsPlacePage([lead()], L.DEFAULTS.limits.placeLookups), []);
   });
   it("old saved settings get the new defaults", () => {
     const cfg = L.mergeDefaults({ limits: { delaySec: 60 }, safety: { daily: { maps: 10 } } });
-    assert.equal(cfg.limits.placeLookups, 15); assert.equal(cfg.limits.delaySec, 60);
+    assert.equal(cfg.limits.placeLookups, 0); assert.equal(cfg.limits.delaySec, 60);
     assert.equal(cfg.safety.daily.mapsPlace, 300); assert.equal(cfg.safety.daily.maps, 10);
+  });
+  it("settings still on the 2.10.0 default (15 or 30) are switched off once; your own number is kept", () => {
+    for (const old of [15, 30]) {
+      const cfg = L.mergeDefaults({ limits: { placeLookups: old } });
+      assert.equal(L.placePagesOff(cfg), true);
+      assert.equal(cfg.limits.placeLookups, 0);
+      assert.equal(L.placePagesOff(cfg), false);
+    }
+    for (const own of [0, 5, 20, 60]) {
+      const cfg = L.mergeDefaults({ limits: { placeLookups: own } });
+      assert.equal(L.placePagesOff(cfg), false);
+      assert.equal(cfg.limits.placeLookups, own);
+    }
+    assert.equal(L.placePagesOff(null), false);
+    assert.equal(L.placePagesOff({}), false);
   });
   it("the daily cap stops business pages", () => {
     assert.match(L.safetyBlock("mapsPlace", { mapsPlace: 300 }, {}, { daily: { mapsPlace: 300 } }), /Maps business page/);

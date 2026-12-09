@@ -1,6 +1,16 @@
 // What's New. Add the newest version at the top. Short, plain lines.
 globalThis.QuarryChangelog = [
   {
+    version: "2.10.3",
+    date: "2026-12-09",
+    title: "Faster Maps searches again",
+    items: [
+      "Maps business pages are now off by default. Opening up to 15 of them made each search take minutes longer and loaded many more Google pages, which raises the chance of a Google check.",
+      "If you never changed this number, it is now 0. If you set your own number, it is kept. Turn the pages on under Limits → Business pages per Maps search.",
+      "When business pages are on, a page that shows no website, phone or address is skipped after about 6 seconds (before: 18).",
+    ],
+  },
+  {
     version: "2.10.2",
     date: "2026-12-08",
     title: "Safer website reading",

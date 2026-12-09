@@ -43,7 +43,7 @@
       pick: { maps: { keywords: [], places: [], country: "" }, search: { keywords: [], places: [], country: "" }, osm: { keywords: [], places: [], country: "" } },
       youtube: { source: "niches", list: "", terms: [], countries: [], addWord: true, matchCountry: true, keepUnknown: false, minSubs: 1000, maxSubs: 500000, minVideos: 10, pages: 3 } },
     limits: { delaySec: 45, maxPerSearch: 120, maxPerRun: 0, maxPerDay: 300, maxSearches: 15, breakEvery: 5, breakMin: 10,
-      maxRunMin: 90, scrollRounds: 40, sitePages: 3, siteWorkers: 4, siteTimeout: 8, failStop: 2, placeLookups: 15 },
+      maxRunMin: 90, scrollRounds: 40, sitePages: 3, siteWorkers: 4, siteTimeout: 8, failStop: 2, placeLookups: 0 },
     safety: { level: "safe", jitter: true, blockSignedIn: true, respectRobots: true, cooldownHours: 12, daily: { maps: 60, mapsPlace: 300, search: 30, youtube: 40, ytChannels: 400, osm: 100, jobs: 500, companies: 1000, podcasts: 50 } },
     osm: { server: "" },
     jobs: { from: "leads", scope: "good", max: 100, boards: "", words: "" },
@@ -67,9 +67,9 @@
 
   // ---- safety: pacing presets, daily caps and pauses that protect your Google account and IP
   const SAFETY_PRESETS = {
-    safe: { limits: { delaySec: 45, maxSearches: 15, breakEvery: 5, breakMin: 10, maxRunMin: 90, maxPerDay: 300, failStop: 2, siteWorkers: 4, scrollRounds: 40, placeLookups: 15 },
+    safe: { limits: { delaySec: 45, maxSearches: 15, breakEvery: 5, breakMin: 10, maxRunMin: 90, maxPerDay: 300, failStop: 2, siteWorkers: 4, scrollRounds: 40, placeLookups: 0 },
       daily: { maps: 60, mapsPlace: 300, search: 30, youtube: 40, ytChannels: 400, osm: 100, jobs: 500, companies: 1000, podcasts: 50 }, cooldownHours: 12 },
-    balanced: { limits: { delaySec: 25, maxSearches: 30, breakEvery: 8, breakMin: 6, maxRunMin: 150, maxPerDay: 500, failStop: 3, siteWorkers: 6, scrollRounds: 60, placeLookups: 30 },
+    balanced: { limits: { delaySec: 25, maxSearches: 30, breakEvery: 8, breakMin: 6, maxRunMin: 150, maxPerDay: 500, failStop: 3, siteWorkers: 6, scrollRounds: 60, placeLookups: 0 },
       daily: { maps: 120, mapsPlace: 600, search: 60, youtube: 80, ytChannels: 800, osm: 200, jobs: 1000, companies: 2000, podcasts: 100 }, cooldownHours: 6 },
   };
   function applySafety(cfg, level) {
@@ -708,6 +708,17 @@
     return "";
   }
 
+  // 2.10.3 (9 Dec 2026): business pages are off by default. In 2.10.0 they were on (15 per search on Safe, 30 on
+  // Balanced): each search took minutes longer and loaded many more Google pages. Settings that still hold the old
+  // default are switched to 0 once; any other number was chosen by you and is kept. Returns true when it changed.
+  const OLD_PLACE_DEFAULTS = [15, 30];
+  function placePagesOff(cfg) {
+    const lim = cfg && cfg.limits;
+    if (!lim || !OLD_PLACE_DEFAULTS.includes(Number(lim.placeLookups))) return false;
+    lim.placeLookups = 0;
+    return true;
+  }
+
   // Maps leads whose results card showed no website link (7 Dec 2026). Many cards hide it; the business's own page
   // (/maps/place/...) usually has it. Returns the leads worth opening, at most `max`, in list order.
   function needsPlacePage(leads, max) {
@@ -1095,7 +1106,7 @@
     ANY_COUNTRY, ytSearchUrl, ytInitialData, ytConfig, ytFind, ytText, parseCount, ytChannels, ytAbout, ytLinkUrl, ytQueue, ytCheck, shortCount, parseChannelInput,
     SAFETY_PRESETS, applySafety, pace, todayKey, usageToday, safetyBlock, isPrivateHost, PRIVATE_URL_RES,
     normalizeSiteInput, findEmails, findPhones, cleanWebsite, socialFromUrl, findSocials, parseSite, siteAddress, applySiteAddress, emailKind, rankEmails, setEmails,
-    applyScore, applyRules, mergeContacts, normName, companyKeys, dupIndex, mergeSighting, WINDOW_SOURCES, windowState, windowBlock, pruneSearchLog, mergeSearchLog, parseRobots, robotsAllows, normalizeDnc, dncIndex, dncBlocks, parseDncCsv, featureOn, unescapeHtml, cleanLeadText, mergeLead, mergeCoverage, mergeSafetyState, dataQuality, RULE_FIELDS, RULE_OPS, NO_VALUE, ruleMatches, preFilter, postFilter, needsPlacePage, applyPlacePage, placeKey, newLead, leadsToCsv, exportFolder, mergeDefaults, COLUMNS, COLUMN_NAMES, EXPORT_PRESETS, buildExport, serializeExport, parseCsv, IMPORT_FIELDS, guessMapping, leadFromRow, findDuplicates, absorb };
+    applyScore, applyRules, mergeContacts, normName, companyKeys, dupIndex, mergeSighting, WINDOW_SOURCES, windowState, windowBlock, pruneSearchLog, mergeSearchLog, parseRobots, robotsAllows, normalizeDnc, dncIndex, dncBlocks, parseDncCsv, featureOn, unescapeHtml, cleanLeadText, mergeLead, mergeCoverage, mergeSafetyState, dataQuality, RULE_FIELDS, RULE_OPS, NO_VALUE, ruleMatches, preFilter, postFilter, needsPlacePage, applyPlacePage, placePagesOff, placeKey, newLead, leadsToCsv, exportFolder, mergeDefaults, COLUMNS, COLUMN_NAMES, EXPORT_PRESETS, buildExport, serializeExport, parseCsv, IMPORT_FIELDS, guessMapping, leadFromRow, findDuplicates, absorb };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.QuarryLib = api;
 })(globalThis);
