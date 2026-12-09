@@ -28,7 +28,7 @@ async function handle(request: Request) {
   const { data: account } = await sb.rpc("my_account");
   if (!(account as Account | null)?.team_id) return signIn(request, "No Kestrel team for this account.");
 
-  const server = buildKestrelMcp(sb, account as Account, { origin: trustedOrigin(request.url), token: m[1] });
+  const server = buildKestrelMcp(sb, account as Account, { origin: trustedOrigin(request.url), token: m[1], userId: user.id });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   try {

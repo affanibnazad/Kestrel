@@ -155,16 +155,17 @@ if (token) {
   check("account answers for the test team", !acc.json?.result?.isError && /team/i.test(txt), txt.slice(0, 60).replace(/\s+/g, " "));
 }
 
-// ---- All 36 tools (Task 4), on the staging test team. One reversible change, put back at the end.
+// ---- All 39 tools (Task 4), on the staging test team. One reversible change, put back at the end.
 const TOOLS = ["account", "overview", "find_leads", "get_lead", "lists", "offers", "sequences", "campaigns", "campaign", "email_accounts", "conversations",
   "do_not_contact", "autopilot", "get_ai_task", "save_ai_results", "send_test", "find_emails", "set_fit", "keep_or_remove", "add_to_list",
   "add_do_not_contact", "remove_do_not_contact", "save_offer", "save_sequence", "create_campaign", "update_campaign", "set_campaign_accounts",
-  "restore_campaign", "start_campaign", "add_leads_to_campaign", "pause_campaign", "stop_campaign", "set_reply_stage", "mark_reply_done", "reply", "save_autopilot"];
+  "restore_campaign", "start_campaign", "add_leads_to_campaign", "pause_campaign", "stop_campaign", "set_reply_stage", "mark_reply_done", "reply", "save_autopilot",
+  "lead_brain", "research_leads", "set_approval"];   // Lead Brain tools (9 Dec 2026)
 if (token) {
   let n = 10;
   const call = async (name, args = {}) => { const r = await rpc("tools/call", { name, arguments: args }, token, n++); const t = r.json?.result?.content?.[0]?.text ?? ""; let j = null; try { j = JSON.parse(t); } catch { /* text */ } return { err: !!r.json?.result?.isError || !r.json?.result, text: t, json: j }; };
   const listed = ((await rpc("tools/list", {}, token, 9)).json?.result?.tools ?? []).map((t) => t.name).sort();
-  check("tools/list has exactly the 36 Kestrel tools", JSON.stringify(listed) === JSON.stringify([...TOOLS].sort()), `${listed.length}`);
+  check("tools/list has exactly the 39 Kestrel tools", JSON.stringify(listed) === JSON.stringify([...TOOLS].sort()), `${listed.length}`);
   for (const name of ["overview", "lists", "offers", "sequences", "campaigns", "email_accounts", "conversations", "do_not_contact"]) {
     const r = await call(name); check(`read: ${name}`, !r.err, r.err ? r.text.slice(0, 80) : "");
   }
@@ -172,6 +173,29 @@ if (token) {
   const leadId = found.json?.leads?.untrusted_data?.[0]?.id;   // lead details come labelled as written by others
   check("read: find_leads", !found.err && !!leadId, found.err ? found.text.slice(0, 80) : "");
   if (leadId) { const g = await call("get_lead", { lead_id: leadId }); check("read: get_lead", !g.err, g.err ? g.text.slice(0, 80) : ""); }
+  // Lead Brain (9 Dec 2026): stage counts, the approval and research flags, and undoing an approval. The lead is put back.
+  const brain = await call("lead_brain");
+  check("read: lead_brain has the steps", !brain.err && typeof brain.json?.waiting_for_your_approval === "number" && typeof brain.json?.ready_to_send === "number", brain.err ? brain.text.slice(0, 80) : "");
+  const flagged = found.json?.leads?.untrusted_data?.[0];
+  check("find_leads shows approved and researched", typeof flagged?.approved === "boolean" && typeof flagged?.researched === "boolean");
+  if (leadId) {
+    const was = (await call("get_lead", { lead_id: leadId })).json?.lead ?? {};
+    try {
+      const ap = await call("set_approval", { lead_ids: [leadId], state: "approved" });
+      const g1 = (await call("get_lead", { lead_id: leadId })).json?.lead;
+      check("write: set_approval approved", !ap.err && g1?.approved === true, ap.err ? ap.text.slice(0, 80) : "");
+      const inList = await call("find_leads", { approved: true, limit: 500 });
+      check("find_leads approved:true finds it", (inList.json?.leads?.untrusted_data ?? []).some((x) => x.id === leadId));
+      const back = await call("set_approval", { lead_ids: [leadId], state: "review" });
+      const g2 = (await call("get_lead", { lead_id: leadId })).json?.lead;
+      check("write: set_approval review undoes the approval", !back.err && g2?.approved === false && g2?.status === was.status, back.err ? back.text.slice(0, 80) : "");
+    } finally {
+      if (was.approved) await call("set_approval", { lead_ids: [leadId], state: "approved" });
+    }
+    const rs = await call("research_leads", { lead_ids: [leadId] });
+    check("research_leads answers (researched or a reason)", !rs.err && Array.isArray(rs.json?.researched) && Array.isArray(rs.json?.skipped), rs.text.slice(0, 120));
+    console.log(`     research_leads: ${rs.json?.researched?.length ?? 0} researched, skipped: ${JSON.stringify(rs.json?.skipped ?? []).slice(0, 160)}`);
+  }
   const offer = (await call("offers")).json?.offers?.[0]?.id;
   if (leadId && offer) { const t = await call("get_ai_task", { task: "score", lead_ids: [leadId], offer_id: offer }); check("get_ai_task gives scoring instructions", !t.err && /score|fit/i.test(t.text), t.err ? t.text.slice(0, 80) : ""); }
   else console.log("skip get_ai_task (no lead or offer on the staging test team)");
@@ -200,8 +224,8 @@ if (token) {
     await c.connect(new StreamableHTTPClientTransport(new URL(`${APP}/api/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
     const tl = await c.listTools();
     const acc = await c.callTool({ name: "account", arguments: {} });
-    check("official MCP client: connect, list 36 tools, call account", tl.tools.length === 36 && !acc.isError, `${tl.tools.length}`);
-  } catch (e) { check("official MCP client: connect, list 36 tools, call account", false, String(e?.message ?? e).slice(0, 100)); }
+    check("official MCP client: connect, list every tool, call account", tl.tools.length === TOOLS.length && !acc.isError, `${tl.tools.length}`);
+  } catch (e) { check("official MCP client: connect, list every tool, call account", false, String(e?.message ?? e).slice(0, 100)); }
   finally { await c.close().catch(() => {}); }
 }
 export { token, rpc };
