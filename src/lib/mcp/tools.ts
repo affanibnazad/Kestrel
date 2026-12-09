@@ -41,7 +41,8 @@ export function buildKestrelMcp(sb: SupabaseClient, acct: Account, ctx: { origin
     try { return out(await fn(a, await gate())); } catch (e) { return fail((e as Error).message); }
   };
   // Tools that email people or cannot be undone are marked destructive, so Claude Code / Codex always ask the person first.
-  const RISKY = new Set(["start_campaign", "add_leads_to_campaign", "stop_campaign", "reply", "remove_do_not_contact"]);
+  // set_approval too: approving is the person's own check before outreach, so the AI app must ask them each time.
+  const RISKY = new Set(["start_campaign", "add_leads_to_campaign", "stop_campaign", "reply", "remove_do_not_contact", "set_approval"]);
   const tool = (name: string, description: string, shape: z.ZodRawShape, fn: (a: Record<string, unknown>, acct: Account) => Promise<unknown>, readOnly = false) =>
     s.registerTool(name, { description, inputSchema: shape, annotations: { readOnlyHint: readOnly, destructiveHint: RISKY.has(name), openWorldHint: RISKY.has(name) } }, safe(fn) as never);
   // The App's own server routes (AI checks, finding emails, replies), called as this person with their own sign-in.
@@ -228,7 +229,7 @@ export function buildKestrelMcp(sb: SupabaseClient, acct: Account, ctx: { origin
     const done = (Array.isArray(r.done) ? r.done : []) as { id?: string }[];
     return { researched: done.map((x) => x.id).filter(Boolean), skipped: r.skipped ?? [], ...(r.remaining ? { not_done_yet: r.remaining, next: "Call research_leads again with not_done_yet." } : {}) };
   });
-  tool("set_approval", "Approve leads for outreach, put them back to Review (undo an approval), or reject them (removed). Same as the Approved / Review / Rejected badge in Leads.", {
+  tool("set_approval", "Approve leads for outreach, put them back to Review (undo an approval), or reject them (removed). Same as the Approved / Review / Rejected badge in Leads. Approving is the person's own decision: ask the user first and name the leads.", {
     lead_ids: ids, state: z.enum(["approved", "review", "rejected"]) }, async (a) => {
     const list = a.lead_ids as string[];
     if (a.state === "approved") {
